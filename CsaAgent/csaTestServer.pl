@@ -6,9 +6,8 @@
 # FJT 11 Jan 2004, based on earlier HTTP-based csaClient by GJB
 
 # Development notes:
-#   - Test calls completely omitting optional parameters (not just leaving
-#     them blank); seems like we might need a different way of loading
-#     call parameters, because omitted ones cause an error in the current system.
+#   - Before reading incoming arguments, first check whether there are
+#     ANY arguments at all by looking at @_.
 #   - Improve comments for each call, including call and return parameters
 #     for each procedure
 #   - Why doesn't the stand-alone .exe work on a machine other than
@@ -71,10 +70,6 @@ sub ps {
      my $index = 0;
      foreach my $proc (@info) {
           if (defined $proc->{ExecutablePath}) {
-               #$procId[$index] = $proc->{Handle};
-               #$path[$index] = $proc->{ExecutablePath};
-               #$userTime[$index] = $proc->{UserModeTime};
-               #$index++;
                push @procId,   $proc->{Handle};
                push @path,     $proc->{ExecutablePath};
                push @userTime, $proc->{UserModeTime};
@@ -84,26 +79,6 @@ sub ps {
      return SOAP::Data->name('procId' => \@procId),
 	    SOAP::Data->name('path' => \@path),
             SOAP::Data->name('userTime' => \@userTime);
-}
-
-# Alternate implementation of ps that returns two hashes
-# serialized as maps.
-sub ps2 {
-     my %procId;
-     my %userTime;
-
-     my $pi = Win32::Process::Info->new();
-     my @info = $pi->GetProcInfo();
-
-     foreach my $proc (@info) {
-          if (defined $proc->{ExecutablePath}) {
-               $procId{$proc->{ExecutablePath}} = $proc->{Handle};
-               $userTime{$proc->{ExecutablePath}} = $proc->{UserModeTime};
-          }
-     }
-
-     return SOAP::Data->name('procId')   -> type(map => \%procId),
-	    SOAP::Data->name('userTime') -> type(map => \%userTime);
 }
 
 

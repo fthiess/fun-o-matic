@@ -49,31 +49,6 @@ if ($command eq 'ps') {
 }
 
 
-# Test alternate ps function, which should returned two named maps
-elsif ($command eq 'ps2') {
-    print "*** Starting test of $command\n";
-    
-    $response = $soap->ps2;
-    
-    if ($response->fault) {
-        print "$command failed: ", $response->faultstring, "\n";
-    }
-
-    my $arghash = $response->method;
-    my %procId   = %{$arghash->{'procId'}};
-    my %userTime = %{$arghash->{'userTime'}};
-    
-    print "Running Processes:\n",
-        "PID   User Mode Time  Path to Executable\n";
-    my @pathSortedByPid = sort {$procId{$a} <=> $procId{$b}} (keys %procId);
-    foreach my $path (@pathSortedByPid) {
-        printf "%4d   %11.6f    %s\n",$procId{$path},$userTime{$path},$path;
-    }
-    
-    print "*** Test of $command finished\n";
-}
-
-
 # Test kill function
 
 elsif ($command eq 'kill') {
@@ -120,7 +95,7 @@ elsif ($command eq 'play') {
     my $sound = $ARGV[1];
     
     $response = $soap->play(SOAP::Data->type('string')->name('soundFile' => $sound));
-    
+
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
     }
