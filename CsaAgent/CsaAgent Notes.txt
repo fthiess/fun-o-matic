@@ -89,5 +89,7 @@ To force a resync:
 
 ----------------------------------------------------------------
 Other things we want to know how to do:
- - How to make a window to a directory or share open
- - How to open IE at a specific site
+- How to make a window open to a directory or share
+- How to open IE to a specific website
+- How to launch a program from a link
+- Get DeepFreeze CLI working
