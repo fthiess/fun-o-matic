@@ -35,14 +35,8 @@
 #   - Test everything again, with vigor!  Also check for memory leaks
 #   - Write API module that can be used by anyone without needing
 #     to know anything about SOAP
-#   - Is there a way to get the name of the caller of a sub?
 #   - See if authenticate method of bypassing null parameter problem will
 #     work for other subs
-#   - For shutdown and blockInput, setting the action argument
-#     to 0 or 1 seems crude
-#   - Do things break if ALL parameters are deleted from config?
-#   - Test token cache
-#   - Experiment with whether we really need all the "use"s
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -50,10 +44,12 @@
 #     looks odd, and may have interoperability problems.  However,
 #     SOAP::Lite doesn't seem to be able to do the coercion we want
 #     on an inner part of a nested structure.
+#   - After API is done, use it to test token cache
 # Long-Term Improvements:
-#   - Consider changing to Kerberos for authentication
 #   - Find a way to get the caller's IP and include it in the
 #     authentication hash, and to use it to implement an ACL
+#   - Maybe add command name to authentication token to limit usefulness
+#     of man-in-the-middle attacks
 #   - Remote upgrade capability
 #   - Test interoperability with PHP, Python, Java, and .NET
 #   - Create WSDL description
@@ -62,7 +58,6 @@
 
 use strict;
 
-use SOAP::Lite;
 use SOAP::Transport::HTTP;
 
 use Crypt::CBCeasy qw(Rijndael);
@@ -78,21 +73,15 @@ $main::configFile  = "$Bin/csa.cfg";   # Name of config file used by CSA
 $main::configKey   = 'my key';         # Encryption key used on the config file
 $main::authWindow  =  20;              # Authentication time window, seconds
 $main::authGCLimit =  50;              # Max size of token cache before we garbage collect
-%main::config =
+my %defaultConfig =
     (AuthPassword => 'CHANGE_ME'   # Authentication password
     );
 
 qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::ip = $1;
 
 
-# As part of the default configuration, try pinging for a host named
-# "syslog".  If one answers, we use it as the default syslog server.
-my $p = Net::Ping->new('udp');  # We use UDP in case we don't have Admin priviledges
-$main::config{Syslog} = 'syslog' if $p->ping('syslog');
-$p->close();
-
-# Read the config file, if there is one, and use its contents to
-# overwrite the default configuration
+# Read the config file, if there is one; if there isn't set up
+# default configuration
 my ($rawText, $configText);
 
 if (-e $main::configFile) {
@@ -124,6 +113,15 @@ if (-e $main::configFile) {
         CsaUtil::alarm();
     }
 }
+else {
+    # If there's no config file, use defaults
+    %main::config = %defaultConfig;
+    
+    # Create a default syslog server if one named "syslog" responds to pings
+    my $p = Net::Ping->new('udp');  # We use UDP in case we don't have Admin priviledges
+    $main::config{Syslog} = 'syslog' if $p->ping('syslog');
+    $p->close();
+}
 
 # Create a SOAP daemon; in the actual application, we'll set
 # up as a Windows service, instead
@@ -146,7 +144,6 @@ $main::daemon->handle;
 
 package CsaAgent;
 
-use SOAP::Lite;
 use base qw(SOAP::Server::Parameters);
 
 use Crypt::CBCeasy qw(Rijndael);         # config
@@ -169,7 +166,7 @@ use Win32API::Registry 0.21 qw( :ALL );  # shutdown
 #######################################################################
 # version: Returns the version number of CsaAgent
 sub version {
-    CsaUtil::authenticate('version', pop);
+    CsaUtil::authenticate(pop);
     return SOAP::Data->name(csaVersion => "CsaAgent version $VERSION");
 }
 #######################################################################
@@ -185,7 +182,7 @@ sub ps {
     my (@procId, @userTime, @path);
     
     my $envelope = pop;
-    CsaUtil::authenticate('ps', $envelope);
+    CsaUtil::authenticate($envelope);
 
     my $pi = Win32::Process::Info->new();
     my @info = $pi->GetProcInfo();
@@ -212,7 +209,7 @@ sub kill {
     my @pidList;
     
     my $envelope = pop;
-    CsaUtil::authenticate('kill', $envelope);
+    CsaUtil::authenticate($envelope);
     
     (@_ > 1) or die "No message specified"; 
     my $pidListRef = $envelope->method->{pidList};
@@ -232,7 +229,7 @@ sub kill {
 # idle: returns time since last user input event (keyboard or mouse)
 #       and time since system started, both in seconds.
 sub idle {
-    CsaUtil::authenticate('idle', pop);
+    CsaUtil::authenticate(pop);
     
     Win32::API::Struct->typedef('LASTINPUTINFO', qw(
                                 UINT cbSize;
@@ -262,7 +259,7 @@ sub idle {
 #         Win32::API method because Win32::Sound is broken).
 sub volume {
     my $envelope = pop;
-    CsaUtil::authenticate('volume', $envelope);
+    CsaUtil::authenticate($envelope);
     
     Win32::API::Type->typedef('MMRESULT', 'DWORD');
     Win32::API::Type->typedef('HWAVEOUT', 'DWORD');
@@ -311,7 +308,7 @@ sub play {
     my $soundFile;
     
     my $envelope = pop;
-    CsaUtil::authenticate('play', $envelope);
+    CsaUtil::authenticate($envelope);
      
     if (@_ > 1) {
         $soundFile = $envelope->method->{soundFile};
@@ -341,7 +338,7 @@ sub play {
 #      Text-to-Speech API.
 sub say {
     my $envelope = pop;
-    CsaUtil::authenticate('say', $envelope);
+    CsaUtil::authenticate($envelope);
     
     (@_ > 1) or die "No message specified";   
     my $message = $envelope->method->{message};
@@ -360,7 +357,7 @@ sub beep {
     my ($frequency, $duration);
     
     my $envelope = pop;
-    CsaUtil::authenticate('beep', $envelope);
+    CsaUtil::authenticate($envelope);
     
     if (@_ > 1) {  
         ($frequency, $duration) = @{$envelope->method}{qw(frequency duration)};
@@ -383,7 +380,7 @@ sub beep {
 #         of flags and result.
 sub msgBox {
     my $envelope = pop;
-    CsaUtil::authenticate('msgBox', $envelope);
+    CsaUtil::authenticate($envelope);
     
     (@_ > 1) or die "No message specified";
     my ($message, $flags, $title) =
@@ -404,7 +401,7 @@ sub cmd {
     my ($command, $directory);
     
     my $envelope = pop;
-    CsaUtil::authenticate('cmd', $envelope);
+    CsaUtil::authenticate($envelope);
     
     if (@_ > 1) {
         ($command, $directory) = @{$envelope->method}{qw(command directory)};
@@ -427,7 +424,7 @@ sub launch {
     my ($application, $arguments, $directory);
     
     my $envelope = pop;
-    CsaUtil::authenticate('launch', $envelope);
+    CsaUtil::authenticate($envelope);
     
     if (@_ > 1) {
         ($application, $arguments, $directory) =
@@ -456,7 +453,7 @@ sub launch {
 #           and 1 for reboot.
 sub shutdown {
     my $envelope = pop;
-    CsaUtil::authenticate('shutdown', $envelope);
+    CsaUtil::authenticate($envelope);
     
     (@_ > 1) or die "No action specified";   
     my ($action, $delay, $force, $message) =
@@ -487,7 +484,7 @@ sub shutdown {
 #             or unblocks it (action=0)
 sub blockInput {
     my $envelope = pop;
-    CsaUtil::authenticate('blockInput', $envelope);
+    CsaUtil::authenticate($envelope);
     
     (@_ > 1) or die "No action specified";   
     my $action = $envelope->method->{action};
@@ -513,7 +510,7 @@ sub blockInput {
 #         same drive.
 sub drives {
     my $envelope = pop;
-    CsaUtil::authenticate('drives', $envelope);
+    CsaUtil::authenticate($envelope);
     
     my (@roots, @names, @serialNumbers, @fsTypes, @driveTypes);
     my ($volName, $volNameBufSize, $serialNum, $maxNameLen, $fsFlags, $fsType, $fsTypeBufSize);
@@ -567,7 +564,7 @@ sub putFiles {
     my $resultText;
     
     my $envelope = pop;
-    CsaUtil::authenticate('putFiles', $envelope);
+    CsaUtil::authenticate($envelope);
     
     (@_ > 1) or die "No parameters specified";
     my ($login, $password, $server, $srcPath, $tgtPath) =
@@ -602,7 +599,7 @@ sub getFiles {
     my $resultText;
     
     my $envelope = pop;
-    CsaUtil::authenticate('getFiles', $envelope);
+    CsaUtil::authenticate($envelope);
     
     (@_ > 1) or die "No parameters specified";
     my ($login, $password, $server, $srcPath, $tgtPath) =
@@ -655,7 +652,7 @@ sub config {
     my ($parameter, @parameters, $value, @values);
     
     my $envelope = pop;
-    CsaUtil::authenticate('config', $envelope);
+    CsaUtil::authenticate($envelope);
 
     if (@_ > 1) {
         my $argshash = $envelope->method;
@@ -800,16 +797,21 @@ sub alarm {
 # If the token is invalid, an alarm will be sounded and, if configured,
 # a message will be sent to syslog.  All token data will be extracted
 # from the header of the SOAP message CsaAgent is responding to.
-# Arguments: name of command being executed and SOAP envelope.
-# Note that if the AuthPassword config parameter has been deleted,
-# then authentication will be disabled
+# Authenticate's only argument is the SOAP envelope of the command to
+# be authenticated.  Note that if the AuthPassword config parameter
+# has been deleted, then authentication will be disabled
 {
     my %tokenCache;
     
     sub authenticate {
-        my ($cmd, $envelope) = @_;
-        my $password = $main::config{AuthPassword};
+        my ($envelope) = @_;
         
+        my ($pack, $file, $line, $subname, $hasargs, $wantarray,
+            $evaltext, $is_require) = caller(1);
+        $subname =~ s/CsaAgent:://;
+        
+        my $password = $main::config{AuthPassword};
+
         my $headerHash = $envelope->header;
         my $timeStamp = $headerHash->{timeStamp};
         my $authToken = $headerHash->{authToken};
@@ -832,7 +834,7 @@ sub alarm {
                 }
         }
         
-        CsaUtil::syslog("Authentication failure executing command $cmd", "alert");
+        CsaUtil::syslog("Authentication failure executing command $subname", "alert");
         CsaUtil::alarm();
         die "Authentication failure";
     }

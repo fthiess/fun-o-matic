@@ -314,6 +314,7 @@ elsif ($command eq 'config') {
                             &authentication,
                             SOAP::Data->name(parameters => \@p),
                             SOAP::Data->name(values     => \@v));
+            $password = $v[0] if $p[0] == "AuthPassword";
         }
         else {
             $response = $soap->config(
@@ -422,6 +423,7 @@ exit;
 #######################################################################
 # Returns a SOAP::Header object containing authentication information
 sub authentication {
+    return if $password eq "";
     my $timeStamp = time;
     my $authToken = sha1_base64($password, $timeStamp, $targetIp).'=';
     return SOAP::Header->name(timeStamp => $timeStamp),
