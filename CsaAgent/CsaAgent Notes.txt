@@ -42,8 +42,16 @@ To open an IE window to a website:
 For example:
    explorer http://windowsupdate.microsoft.com
 ----------------------------------------------------------------
-
-
+To delete a directory
+    rmdir /s /q <dir>
+----------------------------------------------------------------
+To delete a file
+    del /f /q <file>
+    del /f /q/ /s <file or dir> (to recursively delete in dirs)
+----------------------------------------------------------------
+Shortcuts: shortcuts are always addressed as ending in ".lnk",
+even though the ".lnk" is never visible.
+----------------------------------------------------------------
 
 =======
 Other things we want to know how to do:
@@ -51,4 +59,6 @@ Other things we want to know how to do:
 - Get DeepFreeze CLI working
 - How to see what programs are on the "recent" list
 - How to force items in Start Menu to be sorted
+- How to force trash to be emptied
+
 
