@@ -32,6 +32,7 @@
 #   - See if authenticate method of bypassing null parameter problem will
 #     work for other subs
 #   - Get consistent: is it csaAgent or CsaAgent?
+#   - Work out whether we need the duplicate "use" statements
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -59,12 +60,13 @@ use strict;
 
 use SOAP::Transport::HTTP;
 
-use Crypt::CBCeasy qw(Rijndael);
-use Crypt::Rijndael;
-use Digest::SHA1 qw(sha1_base64);
+use Crypt::CBCeasy qw(Rijndael);   # For config file encryption
+use Crypt::Rijndael;               # For config file encryption
+use Digest::SHA1 qw(sha1_base64);  # For config file integrity check
 use FindBin qw($Bin);
-use MIME::Base64;
+use MIME::Base64;                  # For config file integrity check
 use Net::Ping;
+use Socket;                        # Has some functions needed to decode address of incoming SOAP commands
 #use Win32::Service;
 
 our $VERSION = '2.0a1';
@@ -136,7 +138,22 @@ $main::daemon = SOAP::Transport::HTTP::Daemon
 
 print "csaAgent daemon now running at ", $main::daemon->url, "\n\n";
 
-$main::daemon->handle;
+#$main::daemon->handle;
+my ($c, $a, $r);
+while ( ($c, $a) = $main::daemon->accept ) {
+    my ($port, $packedAddr) = unpack_sockaddr_in($a);
+    $main::peerAddr = inet_ntoa($packedAddr);
+
+    while ($r = $c->get_request) {
+        $main::daemon->request($r);
+        $main::daemon->SOAP::Transport::HTTP::Server::handle;
+        $c->send_response($main::daemon->response);
+    }
+    $c->close;
+    undef $c;
+}
+exit;
+
 
 #######################################################################
 #######################################################################
@@ -273,6 +290,7 @@ sub volume {
 
     if (@_ > 1) {
         $newVolume = $envelope->method->{newVolume};
+        print "Received volume command with arg=$newVolume\n";
         }
 
     if (defined $newVolume) {
@@ -728,7 +746,7 @@ use Win32::API;
     
     sub authenticate {
         my ($envelope) = shift;
-        
+
         my ($pack, $file, $line, $subname, $hasargs, $wantarray,
             $evaltext, $is_require) = caller(1);
         $subname =~ s/.*:://;
@@ -757,7 +775,9 @@ use Win32::API;
                 }
         }
         
-        CsaUtil::syslog("Authentication failure executing command $subname", "alert");
+        CsaUtil::syslog(
+            "Authentication failure executing command $subname from $main::peerAddr",
+            "alert");
         CsaUtil::alarm();
         die "Authentication failure";
     }
