@@ -428,7 +428,7 @@ for (my $row=0; $row < scalar @grid; $row++) {
     for (my $col=0; $col < scalar @{$grid[$row]}; $col++) {
         $station = $grid[$row][$col];
 	if ($station) {
-	    autoEscape(0);
+	    autoEscape(0);  # Because CGI.pm didn't plan on spans inside a label
             print td( checkbox({ name    => 'actOn',
                                  checked => 0,
                                  value   => "$station,",

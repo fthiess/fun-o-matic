@@ -25,6 +25,7 @@ body {
 }
 
 .stationName {
+    font: normal 12px Arial, sans-serif;;
 }
 
 .procList {
