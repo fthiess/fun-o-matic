@@ -1349,7 +1349,49 @@ sub dbWrite {
         $sth7->execute;
         
         # If the player is a member of a clan, update their clan's cumulative stats
+        if (defined $clanID) {
+            print $players[$i]{name}, " is a member of clan $clanID\n";
+            $sth8->bind_param(1, $clanID);
+            $sth8->execute;
+            
+            $sth8->bind_col( 1, \$pLastSeen);
+            $sth8->bind_col( 2, \$pScore);
+            $sth8->bind_col( 3, \$pHK);
+            $sth8->bind_col( 4, \$pBK);
+            $sth8->bind_col( 5, \$pSK);
+            $sth8->bind_col( 6, \$pTK);
+            $sth8->bind_col( 7, \$pDeaths);
+            $sth8->bind_col( 8, \$pFC);
+            $sth8->bind_col( 9, \$pFD);
+            $sth8->bind_col(10, \$pCTF);
+            $sth8->bind_col(11, \$pAlive1);
+            $sth8->bind_col(12, \$pAlive2);
+            $sth8->bind_col(13, \$pSkill);
+            $sth8->bind_col(14, \$pRounds);
+            $sth8->fetch;
+            
+            $pLastSeen = $pLastSeen > $logBaseTime + $settings{roundStartTime}
+                ? $pLastSeen
+                : $logBaseTime + $settings{roundStartTime};
+
+            $sth9->bind_param( 1, $pLastSeen,                          SQL_INTEGER);
+            $sth9->bind_param( 2, $pScore  + $players[$i]{score},      SQL_INTEGER);
+            $sth9->bind_param( 3, $pHK     + $players[$i]{humanKills}, SQL_INTEGER);
+            $sth9->bind_param( 4, $pBK     + $players[$i]{botKills},   SQL_INTEGER);
+            $sth9->bind_param( 5, $pSK     + $players[$i]{sks},        SQL_INTEGER);
+            $sth9->bind_param( 6, $pTK     + $players[$i]{tks},        SQL_INTEGER);
+            $sth9->bind_param( 7, $pDeaths + $players[$i]{deaths},     SQL_INTEGER);
+            $sth9->bind_param( 8, $pFC     + $players[$i]{flags},      SQL_INTEGER);
+            $sth9->bind_param( 9, $pFD     + $players[$i]{defences},   SQL_INTEGER);
+            $sth9->bind_param(10, $pCTF    + $players[$i]{CTF},        SQL_INTEGER);
+            $sth9->bind_param(11, $pAlive1 + $players[$i]{aliveTeam1}, SQL_FLOAT);
+            $sth9->bind_param(12, $pAlive2 + $players[$i]{aliveTeam2}, SQL_FLOAT);
+            $sth9->bind_param(13, $pSkill  + $addedSkill,              SQL_FLOAT);
+            $sth9->bind_param(14, $pRounds + 1,                        SQL_INTEGER);
+            $sth9->bind_param(15, $clanID,                             SQL_INTEGER);
         
+            $sth9->execute;
+        }
     }
     $sth2->finish; $sth3->finish; $sth4->finish; $sth5->finish;
     $sth6->finish; $sth7->finish; $sth8->finish; $sth9->finish;
