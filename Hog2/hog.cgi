@@ -105,7 +105,6 @@ my @hogCmds = (
     ['play',         "Play a sound", "[Sound file]", "", ""],
     ['say',          "Text-to-speech", "Message to speak", "", ""],
     ['beep',         "Beep PC speaker", "[Beep frequency (Hz)]", "[Beep duration (ms)]", "[Repetitions]"],
-    ['msgBox',       "Display message box", "Message", "Flags", "Window title"],
     ['cmd',          "Run an NT command", "Command", "[Directory to run in]", ""],
     ['launch',       "Launch an application", "Application path", "[Arguments]", "[Directory to run in]"],
     ['shutdown',     "Shutdown PC", "", "", ""],
@@ -516,12 +515,6 @@ sub execMethod {
     elsif ($command eq 'beep') {
         my $success= $csa->beep($arg1, $arg2);
         $output = $success ? "beep succeeded" : "beep FAILED";
-    }
-    ###########################################################
-    elsif ($command eq 'msgBox') {
-        my ($success, $answer) = $csa->msgBox($arg1, $arg2, $arg3);
-        $output = $success ? "msgBox succeeded" : "msgBox FAILED";
-        $output .= br . "Returned value = $answer";
     }
     ###########################################################
     elsif ($command eq 'cmd') {
