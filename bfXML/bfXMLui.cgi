@@ -252,7 +252,6 @@ sub roundInfo {
     
     my $roundID = param('round');
     
-    
     my $sth1;
     $sth1 = $dbh->prepare("SELECT
                                 logBaseTime, engine, roundStartTime, roundEndTime, chatLog,
@@ -394,10 +393,11 @@ HEADER
     print textarea({name=>'Chat Log', default=>$chatLog, rows=>20, cols=>80});
     
     print hr, h1('Kill Map:');
+    print;
     killMap($roundID);
     print img{src=>$resultFile};
     
-    print hr, h1('More cool stuff will go here later (like a cross-kill grid and range chart');
+    print hr, h1('More cool stuff will go here later (like a cross-kill grid and range chart)');
     return;
 }
 
@@ -420,7 +420,7 @@ sub killMap {
     my $victimColor;
     my ($px, $pz);
 
-    my $roundID = shift @ARGV;
+    my $roundID = shift;
     
     my $sth1;
     
