@@ -17,7 +17,7 @@ my %gameSignatures = (
     'battlefield 1942\bf1942.exe'                       => 'BF1942',
     'battlefield vietnam\bfvietnam.exe'                 => 'BFV',
     'command and conquer generals\generals.exe'         => 'C&C: Generals',
-    'command & conquer generals zero hour\generals.exe' => 'Generals: Zero Hour',
+    'command & conquer generals zero hour\generals.exe' => 'Gen: Zero Hour',
     'command and conquer generals\blitzkrieg2.exe'      => 'Blitzkreig2',
     'diablo ii\game.exe'                                => 'Diablo II',
     'everquest\eqgame.exe'                              => 'EverQuest',
@@ -27,14 +27,14 @@ my %gameSignatures = (
     'counter-strike\hl.exe'                             => 'Counter-Strike',
     'counter-strike\cstrike.exe'                        => 'Counter-Strike',
     'day of defeat\hl.exe'                              => 'Day of Defeat',
-    'deathmatch classic\hl.exe'                         => 'Deathmatch Classic',
+    'deathmatch classic\hl.exe'                         => 'Deathmatch',
     'half-life\hl.exe'                                  => 'Half Life Engine',
     'opposing force\hl.exe'                             => 'Opposing Force',
     'ricochet\hl.exe'                                   => 'Ricochet',
     'team fortress classic\hl.exe'                      => 'TFC',
     'planetside\planetside.exe'                         => 'PlanetSide',
     'starcraft\starcraft.exe'                           => 'StarCraft',
-    'starwarsgalaxies\swgclient_r.exe'                  => 'Star Wars Galaxies',
+    'starwarsgalaxies\swgclient_r.exe'                  => 'Star Wars Gal',
     'launchpad\_aunchpad.exe'                           => 'SOE Launchpad',
     'launchpad\launchpad.exe'                           => 'SOE Launchpad',
     'system\ut2003.exe'                                 => 'UT2003',
@@ -51,13 +51,13 @@ my %gameSignatures = (
     'winmx\winmx.exe'                                   => 'WinMX',
     'aim\aimwdi~1.exe'                                  => 'AIM',
     'aim\aim.exe'                                       => 'AIM',
-    'internet explorer\iexplore.exe'                    => 'Internet Explorer',
+    'internet explorer\iexplore.exe'                    => 'Internet Expl',
     'system32\notepad.exe'                              => 'Notepad',
     'accessories\wordpad.exe'                           => 'Wordpad',
     'ventrilo\ventrilo.exe'                             => 'Ventrilo',
     'teamspeak2_rc2\teamspeak.exe'                      => 'TeamSpeak',
     'mirc\mirc.exe'                                     => 'MIRC',
-    'windows media player\wmplayer.exe'                 => 'Windows Media Player',
+    'windows media player\wmplayer.exe'                 => 'Win Media Player',
     'quickt~1\quicktimeplayer.exe'                      => 'QuickTime Player',
     'hyperbowl\hyperbowl.exe'                           => 'Hyperbowl',
     'the labyrinth plus! edition\thelabyrinth.exe'      => 'Labyrinth',
@@ -92,16 +92,31 @@ my %ignoreSignatures = (
 );
 
 # Hash mapping machine states to icon files to display representing those states
+my $iconDir = 'images';
 my %icons = (
-    'off'                  => 'icon0.gif',
-    'inactive'             => 'icon1.gif',
-    'maintenance'          => 'icon2.gif',
-    'no charge'            => 'icon3.gif',
-    'windows\explorer.exe' => 'icon4.gif',   # A hack: all active machines run this process
-    'in use'               => 'icon5.gif',   # Another hack: this entry only used internally
+    'off'                     => 'icon0.gif',
+    'inactive'                => 'icon0.gif',
+    'maintenance'             => 'icon1.gif',
+    'no charge'               => 'icon1.gif',
+    'c:\windows\explorer.exe' => 'icon1.gif',   # A hack: all active machines run this process
+    'in use'                  => 'icon2.gif',   # Another hack: this entry only used internally
+    'no data'                 => 'icon0.gif',   # Also only used internally
 );
 
-my (@items, $signature, $station, $state, $name);
+# 2D array giving layout of game stations in the grid that will be displayed
+my @grid = (
+    [ 1,  0,  0,  0],
+    [ 2,  9, 16, 23],
+    [ 3, 10, 17, 24],
+    [ 4, 11, 18,  0],
+    [ 5, 12, 19, 25],
+    [ 6, 13, 20, 26],
+    [ 7, 14, 21,  0],
+    [ 8, 15, 22, 27],
+);
+
+my (@items, $signature, $station, $state, $name, $icon);
+my (@stationIcon, @stationProc);
 
 # Later we'll use /var/www/html/ShowGames/usage.csv
 my $showGamesFile = shift @ARGV;
@@ -110,7 +125,13 @@ my $showGamesFile = shift @ARGV;
 # Read the usage.csv file created by ShowGames and parse it
 #######################################################################
 
-open USAGE, $showGamesFile;
+# Initialize the status arrays, because sometimes ShowGames misses stations
+for (my $i=1; $i<=27; $i++) {
+    $stationIcon[$i] = $icons{'no data'};
+    $stationProc[$i] = '';
+}
+
+open USAGE, $showGamesFile or die "Can't open data file $showGamesFile";
 
 while (<USAGE>) {
     chomp; @items = split /, /;
@@ -120,41 +141,33 @@ while (<USAGE>) {
     
     my $station = $items[6];
     $station =~ s/Station //;    # Gives us a numeric station number (1-27)
-    
-    if ($signature eq 'off') {
-        $state = 0;
-    }
-    elsif ($signature eq 'maintenance') {
-        $state = 3;
-    }
-    elsif ($signature eq 'no charge') {
-        $state = 4;
-    }
-    elsif ($signature eq 'inactive') {
-        $state = 5;
+
+    if ($icon = $icons{$signature}) {
+	$stationIcon[$station] = $icon;
     }
     else {
-        $state = 1;
         next if $signature =~ /.*\.(tmp)|(dat)$/;    # Some general processes to ignore
         $signature =~ s/.*\\(.*\\.*$)/$1/;           # Convert process path to "signature"
         next if $ignoreSignatures{$signature};
-        $state = 2;
+        $stationIcon[$station] = $icons{'in use'};
         if ($name = $gameSignatures{$signature}) {
-            #print "$station: $name\n";
+            $stationProc[$station] = $name;          # FIX THIS? If several programs running, you only see last one
         }
         else {
-            $name = $signature;
+	    $signature =~ s/.*\\(.*)$/$1/;           # Strip unknowns down to filename
+            $stationProc[$station] = $signature;
         }
     }
 }
 
 close USAGE;
 
+
 #######################################################################
-# Create the web display
+# Preliminaries for setting up the web display
 #######################################################################
 
-print header;
+print header, "\n";
 
 print <<EOF;
 <SCRIPT LANGUAGE="JavaScript">
@@ -183,48 +196,47 @@ print start_html("Hand o' God II"),
     textfield('arg1'), '  ', textfield('arg2'), '  ', textfield('arg3'), p,
     start_table({border=>'1', style=>"border-collapse: collapse", width=>'800'}), "\n";
 
+#######################################################################
+# Now print the game station grid
+#######################################################################
 
-print start_Tr;
-
-print td( checkbox({name=>'actOn', checked=>0, value=>'Cyber-01', label=>'Cyber-01'}), br,
-	  img({src=>'icons/state2.gif'}),
-	  span({style=>'vertical-align: top'}, font({size=>'+1'}, i("Counter-Strike"))) ), "\n";
-print td( checkbox({name=>'actOn', checked=>0, value=>'Cyber-02', label=>'Cyber-02'}), br,
-	  img({src=>'icons/state2.gif'}),
-	  span({style=>'vertical-align: top'}, font({size=>'+1'}, i("BF1942"))) ), "\n";
-print td( checkbox({name=>'actOn', checked=>0, value=>'Cyber-03', label=>'Cyber-03'}), br,
-	  img({src=>'icons/state0.gif'}),
-	  span({style=>'vertical-align: top'}, font({size=>'+1'}, i(""))) ), "\n";
-print td( checkbox({name=>'actOn', checked=>0, value=>'Cyber-04', label=>'Cyber-04'}), br,
-	  img({src=>'icons/state1.gif'}),
-	  span({style=>'vertical-align: top'}, font({size=>'+1'}, i(""))) ), "\n";
-
-print end_Tr;
+for (my $row=0; $row < scalar @grid; $row++) {
+    print start_Tr, "\n";
+    for (my $col=0; $col < scalar @{$grid[$row]}; $col++) {
+        $station = $grid[$row][$col];
+	if ($station) {
+	    my $pcName = sprintf("Cyber-%02d", $station);
+	    print td( {width=>'25%'},          # This really ought to be computed, not fixed
+		      checkbox({name=>'actOn', checked=>0, value=>$station, label=>$pcName}), br,
+		      img({src=>"$iconDir/".$stationIcon[$station]}),
+		      span({style=>'vertical-align: top'}, font({size=>'+1'}, i($stationProc[$station]))) ), "\n";
+	}
+	else {
+	    print td;
+	}
+    }
+    print end_Tr, "\n";
+}
 
 print end_table;
-    
+
+#######################################################################
+# Action buttons at the bottom of the display
+#######################################################################
+
 print p, submit(name=>'Execute'), " ",
       button({name=>'Check All', onClick=>'checkAll(document.cmdEntry.actOn)'}), " ",
       reset(name=>'Reset'), "\n",
       end_form;
 
+#######################################################################
+# And here's where we execute the commands that we've been given
+#######################################################################
+
 if (param()) {
-    print "Your name is ", em(param('name')), p,
-	  "The keywords are: ",em(join(", ", param('words'))), p,
-	  "Your favorite color is ", em(param('color')), hr;
+    print hr;
+    print "Received command=", param('command'), br, "\n";
+    print "with arguments '", param('arg1'), "', '", param('arg2'), "', and '", param('arg3'), "'", br, "\n";
+    print "to act on stations: ", param('actOn'), "\n";
 }
-
-#function CheckAll()
-#{
-#    var ml = document.messageList;
-#    var len = ml.elements.length;
-#    for (var i = 0; i < len; i++) {
-#	var e = ml.elements[i];
-#	if (e.name == "Mid") {
-#	    Check(e);
-#	}
-#    }
-#    ml.toggleAll.checked = true;
-#}
-
 
