@@ -33,6 +33,7 @@
 # - Screen capture
 # - Add processor and/or bandwidth utilization to some CsaMethod's returned data
 # - Figure out why CsaAgent.pm doesn't get correct local IP on Louie
+# - Why does volume command sometimes affect Counter-Strike, and sometimes not?
 
 # Features for Hog3:
 # - Integration with Librarian and Customer Database
@@ -446,7 +447,7 @@ print end_Tr;
 print end_table;
 
 print p,
-      submit({name=>'Execute', value=>'Execute', onClick=>"return SafetyCheck"}), " ",
+      submit({name=>'Execute', value=>'Execute', onClick=>"javascript: return SafetyCheck"}), " ",
       submit({name=>'Refresh', value=>'Refresh'}), " ",
       button({name=>'Check All', onClick=>'CheckAll(document.cmdEntry.actOn)'}), " ",
       button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'}), br, br, "\n";
