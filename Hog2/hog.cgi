@@ -20,6 +20,8 @@
 # - Do we need a timeout check?  When someone reboots a PC after a SOAP
 #   command has been sent but before the PC has responded, it takes a long
 #   time for things to clear up.
+# - Improve JavaScript quality
+# - General code review and clean-up
 
 # New CsaAgent Features / Improvements
 # - Consider adding a "killByName" feature to CsaAgent to kill processes by
@@ -392,11 +394,13 @@ function SafetyCheck() {
         }
     }
     if (total < 2) { return true; }
-    var doIt = confirm("You selected "+total+" boxes.");
+    var doIt = confirm("Execute against "+total+" stations?");
     if (doIt) {
+        alert("Returning true");
         return true;
     }
     else {
+        alert("Returning false");
         return false;
     }
 }
