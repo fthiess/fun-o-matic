@@ -103,6 +103,12 @@ my %defaultProcesses =
     'c:\windows\system32\ati2evxx.exe' => 1,
     'c:\program files\ati technologies\ati control panel\atiptaxx.exe' => 1,
     'c:\windows\pchealth\helpctr\binaries\helpsvc.exe' => 1,
+    'c:\cygwin\bin\cygrunsrv.exe' => 1,
+    'c:\perl\bin\pdkdebug.exe' => 1,
+    'c:\cygwin\usr\sbin\inetd.exe' => 1,
+    'c:\cygwin\bin\cygrunsrv.exe' => 1,
+    'c:\cygwin\usr\sbin\sshd.exe' => 1, 
+    'C:\WINDOWS\System32\ATICAV~1.SCR' => 1,
 );
 
 # read current station availability status
