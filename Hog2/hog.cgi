@@ -162,10 +162,10 @@ print header,
 print start_javascript();
 
 print <<END;
-var cmdDesc  = new Array()
-var arg1Desc = new Array()
-var arg2Desc = new Array()
-var arg3Desc = new Array()
+var cmdDesc  = new Array();
+var arg1Desc = new Array();
+var arg2Desc = new Array();
+var arg3Desc = new Array();
 
 function UpdateHelp(which) {
     document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex];
@@ -216,10 +216,10 @@ function SafetyCheck() {
 END
 
 for (my $i=0; $i < @hogCmds; $i++) {
-    print "cmdDesc[$i] =\"$hogCmds[$i][1]\"\n";
-    print "arg1Desc[$i]=\"$hogCmds[$i][2]\"\n";
-    print "arg2Desc[$i]=\"$hogCmds[$i][3]\"\n";
-    print "arg3Desc[$i]=\"$hogCmds[$i][4]\"\n";
+    print "cmdDesc[$i] =\"$hogCmds[$i][1]\";\n";
+    print "arg1Desc[$i]=\"$hogCmds[$i][2]\";\n";
+    print "arg2Desc[$i]=\"$hogCmds[$i][3]\";\n";
+    print "arg3Desc[$i]=\"$hogCmds[$i][4]\";\n";
 }
 
 print end_javascript();
@@ -305,7 +305,7 @@ print end_table, end_form, end_div;
 # Force initial display of help text
 #######################################################################
 
-print javascript( 'UpdateHelp(document.cmdEntry.command)' );
+print javascript( 'UpdateHelp(document.cmdEntry.command);' );
 
 #######################################################################
 # And here's where we execute the commands the user has selected
@@ -400,11 +400,11 @@ if (param('Execute')) {
     print end_div;   # End of "results" class
     print br, i("Total execution time: ", tv_interval( $totalStartTime ), " seconds"), br;
     
-    print javascript( "document.getElementById('working').innerHTML=''" );
+    print javascript( "document.getElementById('working').innerHTML='';" );
     
     # For some reason we're getting error "xxx.play is not a function, on SOME browsers
     #print javascript( "PlaySound('allDone')" ) if defined $allDoneSnd;
-    print javascript( "document.allDone.play()" ) if defined $allDoneSnd;
+    print javascript( "document.allDone.play();" ) if defined $allDoneSnd;
 }
 
 print end_html;
@@ -621,7 +621,7 @@ sub execMethod {
 sub SwitchIcon {
     my ($station, $newIcon) = @_;
     
-    print javascript( "document.images['icon$station'].src = '$rsrcDir/$newIcon'" );
+    print javascript( "document.images['icon$station'].src = '$rsrcDir/$newIcon';" );
 
     return;
 }
