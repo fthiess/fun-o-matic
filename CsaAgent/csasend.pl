@@ -136,10 +136,6 @@ print "say: Success=$success, Response to say: $answer\n";
 print "beep: Success=$success, Response to beep: $answer\n";
 
 #######################################################################
-#($success, $answer) = $obj->msgBox('Test window message', 4, 'Test Window Title');
-#print "msgBox: Success=$success, result=$answer\n";
-
-#######################################################################
 ($success, $answer) = $obj->cmd('dir "c:/program files"', '');
 print "cmd: Success=$success, Response to cmd: $answer\n";
 

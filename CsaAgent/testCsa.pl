@@ -479,25 +479,6 @@ elsif ($command eq 'blockInput') {
     print "*** Test of $command finished\n";
 }
 
-# Test msgBox function
-elsif ($command eq 'msgBox') {
-    print "*** Starting test of $command\n";
-
-    $response = $soap->msgBox(
-            &authentication,
-            SOAP::Data->type('string')->name(message  => $ARGV[1]),
-            SOAP::Data->type('int')->name(flags  => $ARGV[2]),
-            SOAP::Data->type('string')->name(title  => $ARGV[3]));
-    
-    if ($response->fault) {
-        print "$command failed: ", $response->faultstring, "\n";
-    }
-    
-    print "Returned result is: ", $response->method->{result}, "\n";
-    
-    print "*** Test of $command finished\n";
-}
-
 
 # No more tests
 

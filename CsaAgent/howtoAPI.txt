@@ -192,19 +192,6 @@ the default values for any that are not specified are frequency=2000 Hz,
     $success = $csa->beep(5000, 750, 3);
 
 -----------------------------------------------------------------------
-MSGBOX:
-
-Displays a standard message dialog box on the remote machine, and returns
-which button in the dialog box was pressed by the user.  The method takes
-three arguments: the message to be displayed, a numeric flag coding for
-the type of box to display (and some other options), and the title of
-the dialog box window.  Coding of the flag and returned value is described
-in the documentation for the Win32 Perl module.  IMPORTANT: this method
-blocks until the user presses one of the buttons in the dialog box!
-
-    ($success, $answer) = $csa->msgBox('Are you l33t?', 4, 'A Question');
-
------------------------------------------------------------------------
 CMD:
 
 Executes a Windows command on the remote machine, and returns the text output

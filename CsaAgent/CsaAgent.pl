@@ -204,7 +204,7 @@ use FindBin qw( $Bin );                  # config, play
 use MIME::Base64;                        # config
 use Net::FTP;                            # putFiles, getFiles
 use Time::HiRes qw( time usleep );       # authCheck, beep
-use Win32;                               # idle, msgBox, reportAll
+use Win32;                               # idle, reportAll
 use Win32::OLE;                          # say
 use Win32::Process;                      # launch
 use Win32::Process::Info;                # ps, reportAll, killName
@@ -505,27 +505,6 @@ sub beep {
     }
     
     return;
-}
-#######################################################################
-
-#######################################################################
-# msgBox: Display a standard Windows message box and return the user's
-#         input to the caller.  Coding of flags and result is in
-#         the documentation of the Win32 module.
-sub msgBox {
-    my $envelope = pop;
-    CsaUtil::authenticate($envelope);
-    
-    (@_ > 1) or die "msgBox: No message specified";
-    my ($message, $flags, $title) =
-	@{$envelope->method}{qw(message flags title)};
-    defined $message or die "msgBox: No message specified";
-    $flags = 0     if not defined $flags;
-    $title = "CSA" if not defined $title;
-
-    my $result = Win32::MsgBox($message, $flags, $title);
-    
-    return SOAP::Data -> type('int') -> name(result => $result);
 }
 #######################################################################
 

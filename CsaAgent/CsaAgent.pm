@@ -250,23 +250,6 @@ sub beep {
 }
 
 #######################################################################
-sub msgBox {
-    my $self = shift;
-
-    my $soapObj = $self->{soapObj};
-
-    my $response = $soapObj->msgBox( Utilities::authentication($self),
-                                     SOAP::Data->type('string')->name(message => $_[0]),
-                                     SOAP::Data->type('int')   ->name(flags   => $_[1]),
-                                     SOAP::Data->type('string')->name(title   => $_[2]));
-
-    if ($response->fault) {
-        return wantarray ? (0, $response->faultstring) : 0;
-        }
-    return wantarray ? (1, $response->method->{result}) : 1;
-}
-
-#######################################################################
 sub cmd {
     my $self = shift;
 

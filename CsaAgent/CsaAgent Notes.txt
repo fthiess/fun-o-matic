@@ -133,6 +133,8 @@ CsaAgent Change Log:
  - Added argument to beep method to specify repetitions
  - Changed name of "kill" method to "killPID"
  - Added the following methods: killName, reportAll
+ - Got rid of msgBox method: philosophy of CsaAgent isn't
+   compatible with doing user interface things
  - Make volume method take to action if new volume is out of range,
    rather than just setting volume to 0 or 255 (to be more resilient
    in the face of a Hog user inadvertently leaving an argument
