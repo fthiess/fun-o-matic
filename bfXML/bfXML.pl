@@ -39,16 +39,18 @@
 # - Read settings from a config file (Config::Properties ?)
 # - Log file
 # - Monitor a folder for new completed log files
-# - Handicaping: make kills/deaths of better players worth more
-# - What happens when zlib errors out? Any graceful way to catch it?
-# - Record favorite weapons, favorite kits, favorite vehicles
 # - Check out what units are for range calculation; do they vary
 #   depending on map scale?
 # - Clan ranking
+# - Name aliases
+# - What happens when zlib errors out? Any graceful way to catch it?
+
+# Long Term:
+# - Handicaping: make kills/deaths of better players worth more
+# - Record favorite weapons, favorite kits, favorite vehicles
 # - Track heals and repairs
 # - Consider doing something with team size data; maybe a bonus for
 #   being on an undersized team?
-# - Name aliases
 
 # Design Decisions:
 # - Log files must have their original names to be loaded in the database;
