@@ -372,7 +372,7 @@ function PlaySound(soundobj) {
 END
 
 #print end_javascript();
-print <<END
+print <<END;
 //  End --></script>
 END
 
