@@ -6,6 +6,8 @@
 # Version 1 by Greg Bloom: used HTTP CsaClient
 # Version 2 by Forrest Thiessen: using SOAP CsaAgent, adding PC status display, multithreading
 
+# Note: Because this program uses threading, it's unlikely to work correctly on Windows
+
 # Development Notes:
 # - Add non-Csa functions: ping, wakeup, mode setting
 # - Add variable descriptive text over argument boxes ("magic menu")
@@ -331,13 +333,6 @@ if (param()) {
     my $arg2    = param('arg2');  undef $arg2 if $arg2 eq '';
     my $arg3    = param('arg3');  undef $arg3 if $arg3 eq '';
     
-    print hr;
-
-    #foreach my $stn (@actOn) {
-    #    my $pcName = sprintf("Cyber-%02d", $stn);
-    #    print h1("Result from $pcName:");
-    #    print execMethod($stn, $command, $arg1, $arg2, $arg3);
-    #}
     
     # Run the method on each requested station in different threads
     print "Starting threads";
@@ -350,7 +345,7 @@ if (param()) {
     }
     print br, "All threads now running", br;
     
-    # Now we need to track the status of each thread so we can update grid icons
+    # Wait until all threads have finished executing
     print "Waiting for all threads to finish";
     my $allFinished;
     do {
@@ -367,21 +362,13 @@ if (param()) {
     print br, "All threads finished.", br;
     
     # Now collect and print results from each thread
+    print hr;
+    
     foreach my $thrRef (@hogThreads) {
 	print h1("Result from " . ${$thrRef}[0]);
 	print ${$thrRef}[1]->join;
     }
 
-
-    
-    
-    # Now collect and print results from each thread
-#    foreach my $thr (threads->list) {
-#        next if not $thr->tid;
-#        #print h1("Result from $pcName:");
-#        print $thr->join;
-#    }
-    
     print end_html;
 }
 
@@ -564,7 +551,3 @@ sub execMethod {
 	return $output;
 }
     
-
-
-
-

@@ -6,6 +6,8 @@
 # Version 1 by Greg Bloom: used HTTP CsaClient
 # Version 2 by Forrest Thiessen: using SOAP CsaAgent, adding PC status display, multithreading
 
+# Note: Because this program uses threading, it's unlikely to work correctly on Windows
+
 # Development Notes:
 # - Add non-Csa functions: ping, wakeup, mode setting
 # - Add variable descriptive text over argument boxes ("magic menu")
@@ -37,6 +39,8 @@ use CGI qw( :standard *table *Tr *pre );
 use CGI::Carp qw( fatalsToBrowser );
 use FindBin qw( $Bin );
 use Time::HiRes qw( time );
+use threads;
+use Thread::Running;
 use lib qw(.);                 # Must have a copy of CsaAgent.pm in the same directory for now
 use CsaAgent;
 
@@ -329,31 +333,71 @@ if (param()) {
     my $arg2    = param('arg2');  undef $arg2 if $arg2 eq '';
     my $arg3    = param('arg3');  undef $arg3 if $arg3 eq '';
     
-    print hr;
-
-    my $csa;
+    
+    # Run the method on each requested station in different threads
+    print "Starting threads";
+    my @hogThreads;
     foreach my $stn (@actOn) {
         my $pcName = sprintf("Cyber-%02d", $stn);
-        print h1("Result from $pcName:");
+        push @hogThreads,
+             [$pcName, threads->new(\&execMethod, $stn, $command, $arg1, $arg2, $arg3)];
+        print ".";
+    }
+    print br, "All threads now running", br;
+    
+    # Wait until all threads have finished executing
+    print "Waiting for all threads to finish";
+    my $allFinished;
+    do {
+	print ".";
+        sleep 1;
+        $allFinished = 1;
+	foreach my $thrRef (@hogThreads) {
+            if (${$thrRef}[1]->running) {
+                $allFinished = 0;
+                last;
+            }
+        }
+    } until $allFinished;
+    print br, "All threads finished.", br;
+    
+    # Now collect and print results from each thread
+    print hr;
+    
+    foreach my $thrRef (@hogThreads) {
+	print h1("Result from " . ${$thrRef}[0]);
+	print ${$thrRef}[1]->join;
+    }
 
-        $csa = CsaAgent->new($stationIP[$stn], $csaPort, $csaPassword);
+    print end_html;
+}
 
+exit;
+
+#######################################################################
+# Subroutine to execute a method on a specific PC
+#######################################################################
+sub execMethod {
+        my ($stn, $command, $arg1, $arg2, $arg3) = @_;
+        my $output;
+        
+        my $csa = CsaAgent->new($stationIP[$stn], $csaPort, $csaPassword);
 
         if ($command eq 'version') {
             my ($success, $result) = $csa->version;
-	    print "Success=$success, Result:", br, $result;
+	    $output = "Success=$success, Result:" . br . $result;
         }
         
         elsif ($command eq 'authCheck') {
             my @result = $csa->authCheck;
             my $success = shift @result;
-            print "authCheck: Success=$success", br,
-                  "       epochTime =", $result[0], br
-                  "       deltaTime =", $result[1], br,
-                  "      authWindow =", $result[2], br,
-                  "   CsaAgent's IP =", $result[3], br,
-                  "         Peer IP =", $result[4], br,
-                  "\n";
+            $output = "authCheck: Success=$success" . br .
+                      "       epochTime =" . $result[0] . br .
+                      "       deltaTime =" . $result[1] . br .
+                      "      authWindow =" . $result[2] . br .
+                      "   CsaAgent's IP =" . $result[3] . br .
+                      "         Peer IP =" . $result[4] . br .
+                      "\n";
         }
         
         elsif ($command eq 'ps') {
@@ -364,94 +408,94 @@ if (param()) {
             my @memory   = @$memRef;
             my @path     = @$pathRef;
             
-            print "Running Processes:", br, "\n", start_pre,
-                  "PID   Name                   User Mode Time  Memory   Path to Executable\n";
+            $output = "Running Processes:" . br . "\n" . start_pre .
+                      "PID   Name                   User Mode Time  Memory   Path to Executable\n";
             my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
             foreach my $index (@indexSortedByPid) {
-                printf "%4d  %-20s   %11.6f    %6dK   %s\n",
-                    $procId[$index],
-                    $name[$index],
-                    $userTime[$index],
-                    int($memory[$index]/1024),
-                    $path[$index];
+                $output .= sprintf "%4d  %-20s   %11.6f    %6dK   %s\n",
+                           $procId[$index],
+                           $name[$index],
+                           $userTime[$index],
+                           int($memory[$index]/1024),
+                           $path[$index];
             }
-            print end_pre;
+            $output .= end_pre;
         }
         
         elsif ($command eq 'kill') {
             my ($success, $answer) = $csa->kill( [$arg1, $arg2, $arg3] );
-            print "kill: Success=$success, Response to kill: $answer", br, "\n";
+            $output = "kill: Success=$success, Response to kill: $answer" . br . "\n";
         }
         
         elsif ($command eq 'idle') {
             my ($success, $idleTime, $sinceStart) = $csa->idle;
-            print "idle: Success=$success, idleTime=$idleTime, sinceStart=$sinceStart", br, "\n";
+            $output = "idle: Success=$success, idleTime=$idleTime, sinceStart=$sinceStart" . br . "\n";
         }
         
         elsif ($command eq 'volume') {
             my ($success, $left, $right) = $csa->volume($arg1);
-            print "volume: Success=$success, Reply=$left/$right", br, "\n";
+            $output = "volume: Success=$success, Reply=$left/$right" . br . "\n";
         }
         
         elsif ($command eq 'play') {
             my ($success, $answer) = $csa->play($arg1);
             if ($success) {
-                print "play succeeded!\n  List of sounds returned:", br, "\n", start_pre;
+                $output = "play succeeded!  List of sounds returned:" . br . "\n" . start_pre;
                 foreach my $sound ( @$answer ) {
-                            print "    $sound\n";
+                            $output .= "    $sound\n";
                 }
-                print end_pre;
+                $output .= end_pre;
             }
             else {
-                print "play failed: $answer", br, "\n";
+                $output = "play failed: $answer" . br . "\n";
             }
         }
         
         elsif ($command eq 'say') {
             my ($success, $answer) = $csa->say($arg1);
-            print "say: Success=$success, Response to say: $answer", br, "\n";
+            $output = "say: Success=$success, Response to say: $answer" . br . "\n";
         }
         
         elsif ($command eq 'beep') {
             my ($success, $answer) = $csa->beep($arg1, $arg2);
-            print "beep: Success=$success, Response to beep: $answer", br, "\n";
+            $output = "beep: Success=$success, Response to beep: $answer" . br . "\n";
         }
         
         elsif ($command eq 'msgBox') {
             my ($success, $answer) = $csa->msgBox($arg1, $arg2, $arg3);
-            print "msgBox: Success=$success, result=$answer", br, "\n";
+            $output = "msgBox: Success=$success, result=$answer" . br . "\n";
         }
         
         elsif ($command eq 'cmd') {
             my ($success, $answer) = $csa->cmd($arg1, $arg2);
-            print "cmd: Success=$success, Response to cmd:", br, "\n";
-            print pre( escapeHTML($answer) );
+            $output = "cmd: Success=$success, Response to cmd:" . br . "\n";
+            $output .= pre( escapeHTML($answer) );
         }
         
         
         elsif ($command eq 'launch') {
             my ($success, $answer) = $csa->launch($arg1, $arg2, $arg3);
-            print "launch: Success=$success, Response to launch: $answer", br, "\n";
+            $output = "launch: Success=$success, Response to launch: $answer" . br . "\n";
         }
         
         elsif ($command eq 'shutdown') {
             my ($success, $answer) = $csa->shutdown;
-            print "shutdown: Success=$success, Response to shutdown: $answer", br, "\n";
+            $output = "shutdown: Success=$success, Response to shutdown: $answer" . br . "\n";
         }
         
         elsif ($command eq 'reboot') {
             my ($success, $answer) = $csa->reboot;
-            print "reboot: Success=$success, Response to reboot: $answer", br, "\n";
+            $output = "reboot: Success=$success, Response to reboot: $answer" . br . "\n";
         }
         
         elsif ($command eq 'blockInput') {
             my $success = $csa->blockInput;
-            print "blockInput: Success=$success", br, "\n";
+            $output = "blockInput: Success=$success" . br . "\n";
         }
         
         elsif ($command eq 'unBlockInput') {
             my $success = $csa->unBlockInput;
-            print "unBlockInput: Success=$success", br, "\n";
+            $output = "unBlockInput: Success=$success" . br . "\n";
         }
         
         elsif ($command eq 'drives') {
@@ -463,59 +507,47 @@ if (param()) {
             my @fsType       = @$fsTypeRef;
             my @driveType    = @$driveTypeRef;
             
-            print "Drives:", br, start_pre, "\n",
-                  "ROOT   NAME          SERIAL NUMBER  FILE SYS    TYPE\n";
+            $output = "Drives:" . br . start_pre . "\n" .
+                      "ROOT   NAME          SERIAL NUMBER  FILE SYS    TYPE\n";
             foreach my $index (0..scalar(@root)-1) {
-                printf "%3s  %-15s %12d   %-8s  %s\n",
+                $output .= sprintf "%3s  %-15s %12d   %-8s  %s\n",
                     $root[$index],$drName[$index],$serialNumber[$index],$fsType[$index],$driveType[$index];
             }
-            print end_pre;
+            $output .= end_pre;
         }
         
         elsif ($command eq 'putFiles') {
             my ($success, $answer) = $csa->putFiles($arg1, $arg2);
-            print "putFiles: Success=$success, Response=", br, "\n";
-            print pre( escapeHTML($answer) );
+            $output = "putFiles: Success=$success, Response=" . br . "\n";
+            $output .= pre( escapeHTML($answer) );
         }
         
         elsif ($command eq 'getFiles') {
             my ($success, $answer) = $csa->getFiles($arg1, $arg2);
-            print "getFiles: Success=$success, Response=", br, "\n";
-            print pre( escapeHTML($answer) );
+            $output = "getFiles: Success=$success, Response=" . br . "\n";
+            $output .= pre( escapeHTML($answer) );
         }
         
         elsif ($command eq 'config') {
             my ($success, my $paramRef, my $valueRef) = $csa->config;
             if ($success) {
-                print "Config command succeeded; returned configuration:", br, start_pre, "\n";
+                $output = "Config command succeeded; returned configuration:" . br . start_pre . "\n";
                 foreach my $index (0..scalar(@$paramRef)-1) {
-                    print "     ${$paramRef}[$index] = ${$valueRef}[$index]\n";
+                    $output .= "     ${$paramRef}[$index] = ${$valueRef}[$index]\n";
                 }
-                print end_pre;
+                $output .= end_pre;
             }
             else {
-                print "Config command failed: $paramRef", br, "\n";
+                $output = "Config command failed: $paramRef" . br . "\n";
             }
         }
 
-
 	else {
-	    print "Command not recognized or not implemented", br, "\n";
+	    $output = "Command not recognized or not implemented" . br . "\n";
 	}
-        print hr;
-    }
+
+        $output .= hr;
+
+	return $output;
+}
     
-}
-
-
-
-print end_html;
-
-exit;
-
-#######################################################################
-# Subroutine to execute a method on a specific PC
-
-sub execMethod {
-}
-
