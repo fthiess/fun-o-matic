@@ -5,15 +5,15 @@
 # daemon for testing purposes.
 # FJT 11 Jan 2004, based on earlier HTTP-based csaClient by GJB
 
-# Features added since last HTTP-based version:
-#   - Changed interface from WWW to SOAP
-#   - Persistent (and encrypted) configuration
-#   - Authentication of commands
+# Features added since final HTTP-based version (called csaClient):
+#   - Changed interface from HTTP to SOAP
+#   - Persistent (and encrypted) agent configuration
+#   - Cryptographic authentication of commands
 #   - Security warnings optionally logged to a remote syslog server
 #   - New functions: idle, beep, drives, getFiles, blockInput, msgBox
 #   - Fixed volume function so that it works correctly
-#   - Added compression on large data returns
-#   - Error checking, so that failures will be both graceful and reported
+#   - Added compression on large responses
+#   - More error checking, so that failures will be both graceful and reported
 
 # General principles:  (1) All arguments to functions must be named; since
 # they are interpreted based on their names, their order in the invoking
@@ -25,12 +25,10 @@
 # extra arguments, beyond those required by a function, will be ignored.
 # (6) All function calls are authenticated by validating a token carried
 # in the SOAP envelope header; the token can only be created by someone
-# who knows the internal authentication password.
+# who knows the agent's internal authentication password.
 
 # Immediate To-Do:
 #   - Test everything again, with vigor!  Also check for memory leaks
-#   - Write API module that can be used by anyone without needing
-#     to know anything about SOAP
 #   - See if authenticate method of bypassing null parameter problem will
 #     work for other subs
 #   - Get consistent: is it csaAgent or CsaAgent?
@@ -54,6 +52,8 @@
 #     more responsive
 #   - We ping the default syslog server to see if it exists, but
 #     Net::Ping apparently only works if running as a Windows admin
+#   - Currently, a command window flashes open and closed when csaAgent
+#     is executing a command; can it be hidden or done away with?
 
 use strict;
 
@@ -192,9 +192,9 @@ sub ps {
 
     foreach my $proc (@info) {
         if (defined $proc->{ExecutablePath}) {
-            push @procId,   $proc->{Handle};
-            push @path,     $proc->{ExecutablePath};
-            push @userTime, $proc->{UserModeTime};
+                push @procId,   $proc->{Handle};
+                push @path,     $proc->{ExecutablePath};
+                push @userTime, $proc->{UserModeTime};
         }
     }
 
@@ -739,7 +739,7 @@ use Win32::API;
         my $timeStamp = $headerHash->{timeStamp};
         my $authToken = $headerHash->{authToken};
     
-        return if not defined $password;       # Authentication disabled
+        return if not defined $password;       # Authentication disabled if no password set
     
         if (defined $timeStamp and
             defined $authToken and
@@ -753,7 +753,7 @@ use Win32::API;
                             delete $tokenCache{$at} if abs ($tm - time) > $main::authWindow;
                         }
                     }
-                    return;  # Token has properly authenticated
+                    return;  # Token is good, we're properly authenticated
                 }
         }
         
