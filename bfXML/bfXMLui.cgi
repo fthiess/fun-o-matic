@@ -69,21 +69,42 @@ exit;
 # The following subroutines implement the user interface commands
 #######################################################################
 sub playerList {
+    my @columns =
+            #Width,Param,      DB Field Name, Column Heading
+            ([17, 'name',     'name',         'Player'],
+             [ 5, 'skill',    'skill',        'Skill'],
+             [ 5, 'score',    'score',        'Score'],
+             [ 5, 'rounds',   'rounds',       'Rounds'],
+             [ 5, 'hk',       'hk',           'HK'],
+             [ 5, 'bk',       'bk',           'BK'],
+             [ 5, 'sk',       'sk',           'SK'],
+             [ 5, 'tk',       'tk',           'TK'],
+             [ 5, 'deaths',   'deaths',       'Deaths'],
+             [ 5, 'fc',       'fc',           'FC'],
+             [ 5, 'fd',       'fd',           'FD'],
+             [ 5, 'ctf',      'ctf',          'CTF'],
+             [ 8, 'alive1',   'aliveTeam1',   'Alive 1'],
+             [ 8, 'alive2',   'aliveTeam2',   'Alive 2'],
+             [11, 'lastSeen', 'lastSeen',     'Last Seen'],
+            );
+
     my $sortBy = param('sortBy');
     $sortBy = 'skill' if not defined $sortBy;
-    
+    my $sqlSortBy = ValidateSort(\@columns, $sortBy);
+
     my $sortDir = param('sortDir');
-    $sortDir = 'DESC' if not defined $sortDir;
+    $sortDir = 'DESC' unless $sortDir eq 'ASC';
     
     my $row = param('row');
     $row = 1 if not defined $row;
-    
+
+
     my $sth1;
     $sth1 = $dbh->prepare("SELECT playerID, name, clanID, lastSeen, score, hk, bk, sk, tk,
                                 deaths, fc, fd, ctf, aliveTeam1, aliveTeam2,
                                 skill, rounds
                             FROM players
-                            ORDER BY $sortBy $sortDir");
+                            ORDER BY $sqlSortBy $sortDir");
     my ($ppid, $name, $clanID, $lastSeen, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $rounds);
     
     $sth1->execute;
@@ -107,25 +128,8 @@ sub playerList {
     $sth1->bind_col(17, \$rounds);
     
     print h1('Players in Cyberscape DC/BFV Database');
-       
-    my @headers = ([17, 'name',       'Player'],
-                   [ 5, 'skill',      'Skill'],
-                   [ 5, 'score',      'Score'],
-                   [ 5, 'rounds',     'Rounds'],
-                   [ 5, 'hk',         'HK'],
-                   [ 5, 'bk',         'BK'],
-                   [ 5, 'sk',         'SK'],
-                   [ 5, 'tk',         'TK'],
-                   [ 5, 'deaths',     'Deaths'],
-                   [ 5, 'fc',         'FC'],
-                   [ 5, 'fd',         'FD'],
-                   [ 5, 'ctf',        'CTF'],
-                   [ 8, 'aliveTeam1', 'Alive 1'],
-                   [ 8, 'aliveTeam2', 'Alive 2'],
-                   [11, 'lastSeen',   'Last Seen'],
-                  );
 
-    PrintHeading('playerList', \@headers, $sortBy, $sortDir);
+    PrintHeading('playerList', \@columns, $sortBy, $sortDir);
     
     while ($sth1->fetch) {
         print "<tr onMouseOver=\"this.style.backgroundColor=\'#eeeeee\';\" onMouseOut=\"this.style.backgroundColor=\'\';\">";
@@ -135,7 +139,7 @@ sub playerList {
                  [$score, $rounds, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, Hms($alive1), Hms($alive2)]
                  );
         my ($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $isdst) = localtime($lastSeen);
-        printf "<td align=\"center\">%4d-%2d-%2d %2d:%02d</td>", $year+1900, $mon, $mday, $hour, $min;
+        printf "<td align=\"center\">%4d-%02d-%02d %02d:%02d</td>", $year+1900, $mon, $mday, $hour, $min;
         print "</tr>\n";
     }
     print "</table></font>\n";
@@ -146,9 +150,36 @@ sub playerList {
 
 #######################################################################
 sub playerHistory {
-    
+    my @columns =
+            #Width,Param,    DB Field Name,                               Column Heading
+            ([14, 'date',   'rounds.logBaseTime+rounds.roundStartTime',  'Date'],
+             [10, 'mod',    'rounds.mod',                                'Mod'],
+             [10, 'map',    'rounds.map',                                'Map'],
+             [ 8, 'mode',   'rounds.gameMode',                           'Mode'],
+             [ 6, 'length', 'rounds.roundEndTime-rounds.roundStartTime', 'Length'],
+             [ 5, 'skill',  'results.skill',                             'Skill'],
+             [ 4, 'score',  'results.score',                             'Score'],
+             [ 4, 'hk',     'results.hk',                                'HK'],
+             [ 4, 'bk',     'results.bk',                                'BK'],
+             [ 4, 'sk',     'results.sk',                                'SK'],
+             [ 4, 'tk',     'results.tk',                                'TK'],
+             [ 4, 'deaths', 'results.deaths',                            'Deaths'],
+             [ 4, 'fc',     'results.fc',                                'FC'],
+             [ 4, 'fd',     'results.fd',                                'FD'],
+             [ 4, 'ctf',    'results.ctf',                               'CTF'],
+             [ 5, 'alive1', 'results.aliveTeam1',                        'Alive 1'],
+             [ 5, 'alive2', 'results.aliveTeam2',                        'Alive 2'],
+            );
+
     my $ppid = param('player');
-    
+
+    my $sortBy = param('sortBy');
+    $sortBy = 'date' if not defined $sortBy;
+    my $sqlSortBy = ValidateSort(\@columns, $sortBy);
+
+    my $sortDir = param('sortDir');
+    $sortDir = 'DESC' unless $sortDir eq 'ASC';
+
     my $sth1;
     $sth1 = $dbh->prepare("SELECT
                                 results.roundID, results.aliasID,
@@ -160,10 +191,11 @@ sub playerHistory {
                             FROM
                                 results, rounds
                             WHERE
-                                results.playerID = $ppid  AND
-                                results.roundID = rounds.roundID
+                                results.playerID = $ppid
+                              AND
+                                results.roundID  = rounds.roundID
                             ORDER BY
-                                rounds.logBaseTime + rounds.roundStartTime DESC");
+                                $sqlSortBy $sortDir");
     my ($roundID, $aliasID, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $station);
     my ($logBaseTime, $roundStartTime, $roundEndTime, $engine, $mod, $map, $gameMode);
     
@@ -194,50 +226,8 @@ sub playerHistory {
 
     print h1("Player History:");
 
-    print <<HEADER;
-    <font face ="sans-serif" size="1">
-    <table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse" bordercolor="#111111" width="100%">
-      <tr>
-        <font size ="2">
-        <td width="14%" align="center">Date</td>
-        <td width="10%" align="center">Mod</td>
-        <td width="10%" align="center">Map</td>
-        <td width="8%" align="center">Mode</td>
-        <td width="6%" align="center">Length</td>
-        <td width="5%" align="center">Skill</td>
-        <td width="4%" align="center">Score</td>
-        <td width="4%" align="center">HK</td>
-        <td width="4%" align="center">BK</td>
-        <td width="4%" align="center">SK</td>
-        <td width="4%" align="center">TK</td>
-        <td width="4%" align="center">Deaths</td>
-        <td width="4%" align="center">FC</td>
-        <td width="4%" align="center">FD</td>
-        <td width="4%" align="center">CTF</td>
-        <td width="5%" align="center">Alive1</td>
-        <td width="5%" align="center">Alive2</td>
-        </font>
-      </tr>
-HEADER
-    my @headers = ([14, '',           'Date'],
-                   [10, 'mod',        'Mod'],
-                   [10, 'map',        'Map'],
-                   [ 8, 'gameMode',   'Mode'],
-                   [ 6, '',           'Length'],
-                   [ 5, 'skill',      'Skill'],
-                   [ 4, 'score',      'Score'],
-                   [ 4, 'hk',         'HK'],
-                   [ 4, 'bk',         'BK'],
-                   [ 4, 'sk',         'SK'],
-                   [ 4, 'tk',         'TK'],
-                   [ 4, 'deaths',     'Deaths'],
-                   [ 4, 'fc',         'FC'],
-                   [ 4, 'fd',         'FD'],
-                   [ 4, 'ctf',        'CTF'],
-                   [ 5, 'aliveTeam1', 'Alive 1'],
-                   [ 5, 'aliveTeam2', 'Alive 2'],
-                  );
-        
+    PrintHeading("playerHistory&player=$ppid", \@columns, $sortBy, $sortDir);
+    
     while ($sth1->fetch) {
         my $color = $neutralColor;
         if (($alive1)/($alive1+$alive2) < 0.4) {
@@ -248,7 +238,7 @@ HEADER
         }
         
         my ($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $isdst) = localtime( $logBaseTime + $roundStartTime );
-        my $date = sprintf "%2d-%2d-%4d %2d:%02d", $mon, $mday, $year+1900, $hour, $min;
+        my $date = sprintf "%4d-%02d-%02d %02d:%02d", $year+1900, $mon, $mday, $hour, $min;
         
         print "<tr onMouseOver=\"this.style.backgroundColor=\'#eeeeee\';\" onMouseOut=\"this.style.backgroundColor=\'\';\">";
         print td( a({href=>"$myURL?show=roundInfo&round=$roundID", bgcolor=>$color}, $date) );
@@ -269,9 +259,33 @@ HEADER
 
 #######################################################################
 sub roundInfo {
+    my @columns =
+            #Width,Param,    DB Field Name,                               Column Heading
+            ([28, 'name',   'players.name',                              'Player'],
+             [ 9, 'skill',  'results.skill',                           'Skill'],
+             [ 7, 'score',  'results.score',                             'Score'],
+             [ 4, 'hk',     'results.hk',                                'HK'],
+             [ 4, 'bk',     'results.bk',                                'BK'],
+             [ 4, 'sk',     'results.sk',                                'SK'],
+             [ 4, 'tk',     'results.tk',                                'TK'],
+             [ 4, 'deaths', 'results.deaths',                            'Deaths'],
+             [ 4, 'kd',     '',                            'K/D'],
+             [ 4, 'fc',     'results.fc',                                'FC'],
+             [ 4, 'fd',     'results.fd',                                'FD'],
+             [ 4, 'ctf',    'results.ctf',                               'CTF'],
+             [ 8, 'alive1', 'results.aliveTeam1',                        'Alive 1'],
+             [ 8, 'alive2', 'results.aliveTeam2',                        'Alive 2'],
+            );
 
     my $roundID = param('round');
-    
+
+    my $sortBy = param('sortBy');
+    $sortBy = 'skill' if not defined $sortBy;
+    my $sqlSortBy = ValidateSort(\@columns, $sortBy);
+
+    my $sortDir = param('sortDir');
+    $sortDir = 'DESC' unless $sortDir eq 'ASC';
+
     my $sth1;
     $sth1 = $dbh->prepare("SELECT
                                 logBaseTime, engine, roundStartTime, roundEndTime, chatLog,
@@ -281,29 +295,14 @@ sub roundInfo {
                                 rounds
                             WHERE
                                 roundID = $roundID");
-    my ($logBaseTime, $engine, $roundStartTime, $roundEndTime, $chatLog, $serverName, $mod, $map, $gameMode);
-    my ($timeLimit, $scoreLimit, $coopSkill, $coopCPU, $finalTicketsTeam1, $finalTicketsTeam2);
     
     $sth1->execute;
     
-    $sth1->bind_col( 1, \$logBaseTime);
-    $sth1->bind_col( 2, \$engine);
-    $sth1->bind_col( 3, \$roundStartTime);
-    $sth1->bind_col( 4, \$roundEndTime);
-    $sth1->bind_col( 5, \$chatLog);
-    $sth1->bind_col( 6, \$serverName);
-    $sth1->bind_col( 7, \$mod);
-    $sth1->bind_col( 8, \$map);
-    $sth1->bind_col( 9, \$gameMode);
-    $sth1->bind_col(10, \$timeLimit);
-    $sth1->bind_col(11, \$scoreLimit);
-    $sth1->bind_col(12, \$coopSkill);
-    $sth1->bind_col(13, \$coopCPU);
-    $sth1->bind_col(14, \$finalTicketsTeam1);
-    $sth1->bind_col(15, \$finalTicketsTeam2);
-
-    $sth1->fetch;
-
+    my ($logBaseTime, $engine, $roundStartTime, $roundEndTime, $chatLog,
+        $serverName, $mod, $map, $gameMode, $timeLimit, $scoreLimit,
+        $coopSkill, $coopCPU, $finalTicketsTeam1, $finalTicketsTeam2)
+            = $sth1->fetchrow_array;
+    
     print h1('Round Information:');
     
     print "Server: $serverName", br;
@@ -312,7 +311,7 @@ sub roundInfo {
     print "Map: $map", br;
     print "Game Mode: $gameMode", br;
     my ($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $isdst) = localtime( $logBaseTime + $roundStartTime );
-    my $date = sprintf "%2d-%2d-%4d %2d:%02d", $mon, $mday, $year+1900, $hour, $min;
+    my $date = sprintf "%4d-%02d-%02d %02d:%02d", $year+1900, $mon, $mday, $hour, $min;
     print "Round Start Time: $date", br;
     print "Round Duration: ", Hms($roundEndTime - $roundStartTime), br;
     print "Time Limit: $timeLimit", br;
@@ -327,8 +326,6 @@ sub roundInfo {
     
     $sth1->finish;
     
-    print h1('Players in the Round:');
-    
     my $sth2;
     $sth2 = $dbh->prepare("SELECT
                                 players.playerID, players.name,
@@ -341,7 +338,7 @@ sub roundInfo {
                                 results.roundID = $roundID  AND
                                 players.playerID = results.playerID
                             ORDER BY
-                                players.name");
+                                $sqlSortBy $sortDir");
     my ($playerID, $name, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $station);
     my $kd;
     
@@ -363,29 +360,9 @@ sub roundInfo {
     $sth2->bind_col(14, \$skill);
     $sth2->bind_col(15, \$station);
 
-    print <<HEADER;
-    <font face ="sans-serif" size="1">
-    <table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse" bordercolor="#111111" width="100%">
-      <tr>
-        <font size ="2">
-        <td width="28%" align="center">Name$sortDes</td>
-        <td width="9%" align="center">Skill</td>
-        <td width="7%" align="center">Score</td>
-        <td width="4%" align="center">HK</td>
-        <td width="4%" align="center">BK</td>
-        <td width="4%" align="center">SK</td>
-        <td width="4%" align="center">TK</td>
-        <td width="7%" align="center">Deaths</td>
-        <td width="4%" align="center">K/D</td>
-        <td width="4%" align="center">FC</td>
-        <td width="4%" align="center">FD</td>
-        <td width="4%" align="center">CTF</td>
-        <td width="8%" align="center">Alive 1</td>
-        <td width="8%" align="center">Alive 2</td>
-        </font>
-      </tr>
-HEADER
-
+    print h1('Players in the Round:');
+    PrintHeading("roundInfo&round=$roundID", \@columns, $sortBy, $sortDir);
+    
     while ($sth2->fetch) {
         my $color = $neutralColor;
         if (($alive1)/($alive1+$alive2) < 0.4) {
@@ -408,12 +385,12 @@ HEADER
     $sth2->finish;
     
     print hr, h1('Round Chat Log:');
-    print textarea({name=>'Chat Log', default=>$chatLog, rows=>20, cols=>80});
+    print textarea({name=>'Chat Log', default=>$chatLog,
+                    rows=>20, cols=>80, 'readonly'});
     
     print hr, h1('Kill Map:');
-    print;
-    KillMap($roundID);
-    print img{src=>$resultFile};
+    #KillMap($roundID);
+    #print img{src=>$resultFile};
     
     print hr, h1('More cool stuff will go here later (like a cross-kill grid and range chart)');
     return;
@@ -431,12 +408,24 @@ sub Hms {
 }
 
 #######################################################################
+# Subroutine to validate the sorting parameters 
+#######################################################################
+sub ValidateSort {
+    my $colRef      = shift;
+    my $sortBy      = shift;
+    
+    foreach my $headRef (@$colRef) {
+        return $headRef->[2] if $sortBy eq $headRef->[1];
+    }
+    die h1("Bogus sortBy field in URL: $sortBy");  # Is there a more elegent way to do this?
+}
+
+#######################################################################
 # Subroutine to display table column headings, including sort links
 #######################################################################
 sub PrintHeading {
     my $command = shift;  # Name of "show" command being executed
-    my $ref     = shift;
-    my @headers = @$ref;  # Array of (width, DB field, displayed heading) tuples for headings
+    my $colRef  = shift;  # Ref to array of (width, param name, DB field, displayed heading) for headings
     my $sortBy  = shift;  # Name of DB field being sorted by in present view
     my $sortDir = shift;  # Whether current view's sort is ASCending or DESCending
     
@@ -444,9 +433,9 @@ sub PrintHeading {
     print start_table({border=>1, cellpadding=>0, style=>'border-collapse: collapse',
                        bordercolor=>'#111111', width=>'100%'}), "\n";
     print start_Tr;
-    foreach my $headRef (@headers) {
+    foreach my $headRef (@$colRef) {
         my $sortLink = "$myURL?show=$command&sortBy=".$headRef->[1];
-        my $colHead = $headRef->[2];
+        my $colHead = $headRef->[3];
         if ($sortBy eq $headRef->[1]) {
             if ($sortDir eq 'ASC') {
                 $colHead  .= $sortAsc;
