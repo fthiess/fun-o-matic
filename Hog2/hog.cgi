@@ -195,7 +195,7 @@ while (<USAGE>) {
         next if $ignoreSignatures{$signature};
         $stationIcon[$station] = $icons{'in use'};
         if ($name = $gameSignatures{$signature}) {
-            $stationProc[$station] = $name;          # FIX THIS? If several programs running, you only see last one
+            $stationProc[$station] .= "$name<br>";   # Append in case there's more than one game running
         }
         else {
 	    $signature =~ s/.*\\(.*)$/$1/;           # Strip unknowns down to filename
@@ -250,7 +250,7 @@ for (my $row=0; $row < scalar @grid; $row++) {
         $station = $grid[$row][$col];
 	if ($station) {
 	    my $pcName = sprintf("Cyber-%02d", $station);
-	    print td( {width=>'25%'},          # This really ought to be computed, not fixed
+	    print td( {width=>'25%'},          # This really ought to be a computed width
 		      checkbox({name=>'actOn', checked=>0,
                                 value=>"$station,", label=>$pcName}), br,
 		      img({src=>"$iconDir/".$stationIcon[$station]}),
@@ -280,24 +280,28 @@ print p, submit(name=>'Execute'), " ",
 #######################################################################
 
 if (param()) {
-    print hr;
-    
     my $command = param('command');
     my $arg1    = param('arg1');
     my $arg2    = param('arg2');
     my $arg3    = param('arg3');
     my @actOn   = split /,/, param('actOn');
     
+    print hr;
+
     my $csa;
     foreach my $stn (@actOn) {
         my $pcName = sprintf("Cyber-%02d", $stn);
         print h1("Result from $pcName:");
-        print "About to create API object. . .";
+
         $csa = CsaAgent->new($stationIP[$stn], $csaPort, $csaPassword);
-        print "API object successfully created.\n";
+
         if ($command eq 'version') {
-            print $csa->version;
+            my ($success, $result) = $csa->version;
+	    print "Success=$success, Result:\n$result";
         }
+	else {
+	    print "Command not recognized or not implemented\n";
+	}
         print hr;
     }
     
