@@ -33,10 +33,10 @@ elsif ($show eq 'clanList') {
     print h1('clanList not yet implemented');
 }
 elsif ($show eq 'clanInfo') {
-    print h1('playerHistory not yet implemented');
+    print h1('clanInfo not yet implemented');
 }
 else {
-    print h1('Can\'t interpret command');
+    print h1('Don\'t recognize command');
 }
 
 print end_html;
@@ -220,13 +220,70 @@ sub roundInfo {
     
     my $roundID = param('round');
     
+    
     my $sth1;
     $sth1 = $dbh->prepare("SELECT
+                                logBaseTime, engine, roundStartTime, roundEndTime, chatLog,
+                                serverName, mod, map, gameMode, timeLimit, scoreLimit,
+                                coopSkill, coopCPU, finalTicketsTeam1, finalTicketsTeam2
+                            FROM
+                                rounds
+                            WHERE
+                                roundID = $roundID");
+    my ($logBaseTime, $engine, $roundStartTime, $roundEndTime, $chatLog, $serverName, $mod, $map, $gameMode);
+    my ($timeLimit, $scoreLimit, $coopSkill, $coopCPU, $finalTicketsTeam1, $finalTicketsTeam2);
+    
+    $sth1->execute;
+    
+    $sth1->bind_col( 1, \$logBaseTime);
+    $sth1->bind_col( 2, \$engine);
+    $sth1->bind_col( 3, \$roundStartTime);
+    $sth1->bind_col( 4, \$roundEndTime);
+    $sth1->bind_col( 5, \$chatLog);
+    $sth1->bind_col( 6, \$serverName);
+    $sth1->bind_col( 7, \$mod);
+    $sth1->bind_col( 8, \$map);
+    $sth1->bind_col( 9, \$gameMode);
+    $sth1->bind_col(10, \$timeLimit);
+    $sth1->bind_col(11, \$scoreLimit);
+    $sth1->bind_col(12, \$coopSkill);
+    $sth1->bind_col(13, \$coopCPU);
+    $sth1->bind_col(14, \$finalTicketsTeam1);
+    $sth1->bind_col(15, \$finalTicketsTeam2);
+
+    $sth1->fetch;
+
+    print h1('Round Information:');
+    
+    print "Server: $serverName", br;
+    print "Engine: $engine", br;
+    print "Mod: $mod", br;
+    print "Map: $map", br;
+    print "Game Mode: $gameMode", br;
+    my ($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $isdst) = localtime( $logBaseTime + $roundStartTime );
+    my $date = sprintf "%2d-%2d-%4d %2d:%02d", $mon, $mday, $year+1900, $hour, $min;
+    print "Round Start Time: $date", br;
+    print "Round Duration: ", Hms($roundEndTime - $roundStartTime), br;
+    print "Time Limit: $timeLimit", br;
+    print "Score Limit: $scoreLimit", br;
+    if ($gameMode eq 'GPM_COOP') {
+        print "Robot Skill Level: $coopSkill%", br;
+        print "Robot CPU Utilization: $coopCPU", br;
+    }
+    print "Final Tickets for Team 1 / Team 2: $finalTicketsTeam1 / $finalTicketsTeam2";
+    
+    print hr;
+    
+    $sth1->finish;
+    
+    print h1('Players in the Round:');
+    
+    my $sth2;
+    $sth2 = $dbh->prepare("SELECT
                                 players.playerID, players.name,
                                 results.score, results.hk, results.bk, results.sk, results.tk,
                                 results.deaths, results.fc, results.fd, results.ctf,
-                                results.aliveTeam1, results.aliveTeam2, results.skill, results.station,
-                                
+                                results.aliveTeam1, results.aliveTeam2, results.skill, results.station
                             FROM
                                 players, results
                             WHERE
@@ -234,9 +291,70 @@ sub roundInfo {
                                 players.playerID = results.playerID
                             ORDER BY
                                 players.name");
-    my ($roundID, $aliasID, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $station);
-    my ($logBaseTime, $roundStartTime, $roundEndTime, $engine, $mod, $map, $gameMode);
+    my ($playerID, $name, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $station);
+    my $kd;
+    
+    $sth2->execute;
+    
+    $sth2->bind_col( 1, \$playerID);
+    $sth2->bind_col( 2, \$name);
+    $sth2->bind_col( 3, \$score);
+    $sth2->bind_col( 4, \$hk);
+    $sth2->bind_col( 5, \$bk);
+    $sth2->bind_col( 6, \$sk);
+    $sth2->bind_col( 7, \$tk);
+    $sth2->bind_col( 8, \$deaths);
+    $sth2->bind_col( 9, \$fc);
+    $sth2->bind_col(10, \$fd);
+    $sth2->bind_col(11, \$ctf);
+    $sth2->bind_col(12, \$alive1);
+    $sth2->bind_col(13, \$alive2);
+    $sth2->bind_col(14, \$skill);
+    $sth2->bind_col(15, \$station);
 
+    print <<HEADER;
+    <font face ="sans-serif" size="1">
+    <table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse" bordercolor="#111111" width="100%">
+      <tr>
+        <font size ="2">
+        <td width="28%" align="center">Name</td>
+        <td width="9%" align="center">Skill</td>
+        <td width="7%" align="center">Score</td>
+        <td width="4%" align="center">HK</td>
+        <td width="4%" align="center">BK</td>
+        <td width="4%" align="center">SK</td>
+        <td width="4%" align="center">TK</td>
+        <td width="7%" align="center">Deaths</td>
+        <td width="4%" align="center">K/D</td>
+        <td width="4%" align="center">FC</td>
+        <td width="4%" align="center">FD</td>
+        <td width="4%" align="center">CTF</td>
+        <td width="8%" align="center">Alive 1</td>
+        <td width="8%" align="center">Alive 2</td>
+        </font>
+      </tr>
+HEADER
+
+    while ($sth2->fetch) {
+        print "<tr onMouseOver=\"this.style.backgroundColor=\'#eeeeee\';\" onMouseOut=\"this.style.backgroundColor=\'\';\">";
+        print td( a({href=>"$myURL/show=playerHistory&player=$playerID"}, $name) );
+        printf "<td align=\"right\">%5.2f</td>", $skill;
+        $kd = sprintf "%5.2f", ($hk + $bk) / $deaths;
+        print td({align=>'right'},
+                 [$score, $hk, $bk, $sk, $tk, $deaths, $kd, $fc, $fd, $ctf, Hms($alive1), Hms($alive2)]
+                 );
+        print "</tr>\n";
+    }
+    print "</table></font>\n";
+    $sth2->finish;
+    
+    $dbh->disconnect;
+    
+    print hr, h1('Round Chat Log:');
+    print textarea({name=>'Chat Log', default=>$chatLog, rows=>20, cols=>80});
+    
+    print hr, h1('More cool stuff will go here later');
+    return;
 }
 
 #######################################################################
