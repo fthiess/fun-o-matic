@@ -467,10 +467,10 @@ sub startStats {
     my $attributes = pop;
     $settings{roundEndTime} = $attributes->{timestamp};
 
-    # Clean up aliveTime for anyone still alive at end of round
+    # Clean up time alive for anyone still alive at end of round
     for my $player (keys %pid2upid) {
         if ($spawnTime{$player}) {
-            $players[ $pid2upid{$player} ]{aliveTime} +=
+            $players[ $pid2upid{$player} ]{ 'aliveTeam'.$players[ $pid2upid{$player} ]{team} } +=
                 $currentTime - $spawnTime{$player};
         }
     }
@@ -492,9 +492,9 @@ sub endStats {
     print "           Victory Type: $settings{victoryType}\n";
     
     print "\nHUMAN PLAYERS WE SAW IN THE ROUND:\n\n";
-    print "                         Sc HKs BKs SKs TKs Dth  K/D  Flg CTF  Alive Stn   Skill\n";
+    print "                         Sc HKs BKs SKs TKs Dth  K/D  Flg CTF  Alive1 Alive2  Stn   Skill\n";
     for (my $i=0; $i<@players; $i++) {
-        my $alive = $players[$i]{aliveTime};
+        my $alive = $players[$i]{aliveTeam1} + $players[$i]{aliveTeam2};
         my $localPC = $localKeys{ $players[$i]{keyHash} };
         
         my $skill = 0;
@@ -510,7 +510,7 @@ sub endStats {
             $skill *= $lb if defined $localPC and $skill > 0;
         }
                 
-        printf "%23s %3d %3d %3d %3d %3d %3d %5.2f %3d %3d %3d:%02d  %2s %8.2f\n",
+        printf "%23s %3d %3d %3d %3d %3d %3d %5.2f %3d %3d  %3d:%02d %3d:%02d  %2s %8.2f\n",
             $players[$i]{name},
             $players[$i]{score},
             $players[$i]{humanKills},
@@ -521,7 +521,8 @@ sub endStats {
             ($players[$i]{humanKills}+$players[$i]{botKills}+$players[$i]{sks}+$players[$i]{tks})/($players[$i]{deaths}+1),
             $players[$i]{flags},
             $players[$i]{CTF},
-            int($alive/60), $alive%60,
+            int($players[$i]{aliveTeam1}/60), $players[$i]{aliveTeam1}%60,
+            int($players[$i]{aliveTeam2}/60), $players[$i]{aliveTeam2}%60,
             $localPC,
             $skill;
     }
@@ -644,7 +645,8 @@ sub eventCreatePlayer {
                         flags      => 0,  # Flags captured
                         CTF        => 0,  # CTF flags captured
                         points     => 0,  # Skill points earned
-                        aliveTime  => 0,  # Time played in game
+                        aliveTeam1 => 0,  # Time played in game on Team 1
+                        aliveTeam2 => 0,  # Time played in game on Team 2
                         };
         $pid2upid{$newPlayerID} = @players - 1;
     }
@@ -739,7 +741,7 @@ sub eventScoreEvent {
         if (defined $playerUpid) {
             #die "DeathNoMsg with no prior spawn at $currentTime"
             #    if $players[$playerUpid]{lastspawn} == 0;
-            $players[$playerUpid]{aliveTime} +=
+            $players[$playerUpid]{ 'aliveTeam'.$players[$playerUpid]{team} } +=
                 $currentTime - $spawnTime{$player};
         }
         $spawnTime{$player} = 0;
@@ -763,7 +765,7 @@ sub eventScoreEvent {
             $players[$playerUpid]{deaths}++;
             #die "Death with no prior spawn at $currentTime"
             #    if not $spawnTime{$player};
-            $players[$playerUpid]{aliveTime} +=
+            $players[$playerUpid]{ 'aliveTeam'.$players[$playerUpid]{team} } +=
                 $currentTime - $spawnTime{$player};
         }
         $spawnTime{$player} = 0;
@@ -791,11 +793,18 @@ sub eventSetTeam {
     my $player = $parameters{player_id};
     return if $player > 150;
     my $upid = $pid2upid{ $parameters{player_id} };
+    my $newTeam = $parameters{team};
+    
     $players[$upid]{team} = $parameters{team};
     
-    my $newTeam = $parameters{team};
     $humansOnTeam[$newTeam]++;
     $humansOnTeam[ 3 - $newTeam ]--;
+
+    # Since you can only change teams when you're dead, do we need the
+    # following?
+    $players[$upid]{ 'aliveTeam'.(3 - $newTeam) } +=
+        $currentTime - $spawnTime{$player};
+    $spawnTime{$player} = $currentTime;
 
     $chatLog .= printTime($currentTime);
     $chatLog .= $players[$upid]{name} . " changed to Team $newTeam\n";
@@ -897,7 +906,7 @@ sub printTime {
 # Utility to dump round data to the database
 sub dbWrite {
     my ($sth1, $sth2, $sth3, $sth5, $sth4, $sth6);
-    my ($ppid, $pLastSeen, $pScore, $pHK, $pBK, $pSK, $pTK, $pDeaths, $pFC, $pCTF, $pAlive, $pSkill, $pRounds);
+    my ($ppid, $pLastSeen, $pScore, $pHK, $pBK, $pSK, $pTK, $pDeaths, $pFC, $pCTF, $pAlive1, $pAlive2, $pSkill, $pRounds);
     my $skill;
     
     # Don't save anything if there were no human players in the game
@@ -917,19 +926,21 @@ sub dbWrite {
                                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $sth2 = $dbh->prepare('SELECT playerID, lastSeen, score, hk, bk, sk, tk,
-                                deaths, fc, ctf, alive, skill, rounds
+                                deaths, fc, ctf, aliveTeam1, aliveTeam2,
+                                skill, rounds
                             FROM players
                             WHERE UPPER(name) = UPPER(?)');
     $sth3 = $dbh->prepare('INSERT INTO players (name) VALUES (?)');
     $sth4 = $dbh->prepare('UPDATE players
                             SET lastSeen=?, score=?, hk=?, bk=?, sk=?, tk=?,
-                                deaths=?, fc=?, ctf=?, alive=?, skill=?, rounds=?
+                                deaths=?, fc=?, ctf=?, aliveTeam1=?, aliveTeam2=?,
+                                skill=?, rounds=?
                             WHERE playerID = ?');
     $sth5 = $dbh->prepare('INSERT INTO results
                                 (roundID, playerID, keyHash,
                                  score, hk, bk, sk, tk, deaths, fc, ctf,
-                                 alive, skill, station)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+                                 aliveTeam1, aliveTeam2, skill, station)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $sth6 = $dbh->prepare('INSERT INTO kills
                                 (roundID, timestamp,
                                  killerID, killerCoord,
@@ -982,7 +993,7 @@ sub dbWrite {
     
     for (my $i=0; $i<@players; $i++) {
         # Find player in "players" table, or insert them if they're not in it yet
-        next if not $players[$i]{aliveTime};  # Make no entry if they never spawned in
+        next if not ( $players[$i]{aliveTeam1} + $players[$i]{aliveTeam2} );  # Make no entry if they never spawned in
         
         $sth2->bind_param(1, $players[$i]{name});
         my $temp = $sth2->execute;
@@ -997,22 +1008,21 @@ sub dbWrite {
             $sth2->bind_col( 8, \$pDeaths);
             $sth2->bind_col( 9, \$pFC);
             $sth2->bind_col(10, \$pCTF);
-            $sth2->bind_col(11, \$pAlive);
-            $sth2->bind_col(12, \$pSkill);
-            $sth2->bind_col(13, \$pRounds);
+            $sth2->bind_col(11, \$pAlive1);
+            $sth2->bind_col(12, \$pAlive2);
+            $sth2->bind_col(13, \$pSkill);
+            $sth2->bind_col(14, \$pRounds);
             $sth2->fetch;
             $players[$i]{ppid} = $ppid;  # This is used later when writing the "kills" table
-            print "Found Player ", $players[$i]{name}, " in database, ppid=$ppid\n";
         }
         else {
             $sth3->bind_param(1, $players[$i]{name});
             $sth3->execute;
             $ppid = $dbh->{'mysql_insertid'};  # Caution if porting: MySQL-specific feature
             $players[$i]{ppid} = $ppid;
-            print "Inserted Player ", $players[$i]{name}, " into database, ppid=$ppid\n";
         }
         
-        my $alive = $players[$i]{aliveTime};
+        my $alive = $players[$i]{aliveTeam1} + $players[$i]{aliveTeam2};
         next if $alive < 60 * $minTime;
         
         my $localPC = $localKeys{ $players[$i]{keyHash} };
@@ -1051,10 +1061,11 @@ sub dbWrite {
         $sth4->bind_param( 7, $pDeaths + $players[$i]{deaths},     SQL_INTEGER);
         $sth4->bind_param( 8, $pFC     + $players[$i]{flags},      SQL_INTEGER);
         $sth4->bind_param( 9, $pCTF    + $players[$i]{CTF},        SQL_INTEGER);
-        $sth4->bind_param(10, $pAlive  + $alive,                   SQL_FLOAT);
-        $sth4->bind_param(11, $pSkill  + $addedSkill,              SQL_FLOAT);
-        $sth4->bind_param(12, $pRounds + 1,                        SQL_INTEGER);
-        $sth4->bind_param(13, $ppid,                               SQL_INTEGER);
+        $sth4->bind_param(10, $pAlive1 + $players[$i]{aliveTeam1}, SQL_FLOAT);
+        $sth4->bind_param(11, $pAlive2 + $players[$i]{aliveTeam2}, SQL_FLOAT);
+        $sth4->bind_param(12, $pSkill  + $addedSkill,              SQL_FLOAT);
+        $sth4->bind_param(13, $pRounds + 1,                        SQL_INTEGER);
+        $sth4->bind_param(14, $ppid,                               SQL_INTEGER);
         
         $sth4->execute;
         
@@ -1070,9 +1081,10 @@ sub dbWrite {
         $sth5->bind_param( 9, $players[$i]{deaths},                SQL_INTEGER);
         $sth5->bind_param(10, $players[$i]{flags},                 SQL_INTEGER);
         $sth5->bind_param(11, $players[$i]{CTF},                   SQL_INTEGER);
-        $sth5->bind_param(12, $players[$i]{aliveTime},             SQL_INTEGER);
-        $sth5->bind_param(13, $skill,                              SQL_FLOAT);
-        $sth5->bind_param(14, $localKeys{ $players[$i]{keyHash} }, SQL_VARCHAR);
+        $sth5->bind_param(12, $players[$i]{aliveTeam1},            SQL_FLOAT);
+        $sth5->bind_param(13, $players[$i]{aliveTeam2},            SQL_FLOAT);
+        $sth5->bind_param(14, $skill,                              SQL_FLOAT);
+        $sth5->bind_param(15, $localKeys{ $players[$i]{keyHash} }, SQL_VARCHAR);
         
         $sth5->execute;
     }
