@@ -479,9 +479,10 @@ sub startStats {
 
     # Clean up time alive for anyone still alive at end of round
     for my $player (keys %pid2upid) {
-        if ($spawnTime{$player}) {
+        if ( $spawnTime{$player} ) {
             $players[ $pid2upid{$player} ]{ 'aliveTeam'.$players[ $pid2upid{$player} ]{team} } +=
                 $currentTime - $spawnTime{$player};
+            $spawnTime{$player} = 0;
         }
     }
     
@@ -661,7 +662,7 @@ sub eventCreatePlayer {
     }
     
     $humansOnTeam[$newPlayerTeam]++;
-    
+
     return;
 }
 #######################################################################
@@ -811,9 +812,11 @@ sub eventSetTeam {
 
     # Since you can only change teams when you're dead, do we need the
     # following?
-    $players[$upid]{ 'aliveTeam'.(3 - $newTeam) } +=
-        $currentTime - $spawnTime{$player};
-    $spawnTime{$player} = $currentTime;
+    if ( $spawnTime{$player} ) {
+        $players[$upid]{ 'aliveTeam'.(3 - $newTeam) } +=
+            $currentTime - $spawnTime{$player};
+        $spawnTime{$player} = $currentTime;
+    }
 
     $chatLog .= printTime($currentTime);
     $chatLog .= $players[$upid]{name} . " changed to Team $newTeam\n";
@@ -825,20 +828,24 @@ sub eventChangePlayerName {
     my $player = $parameters{player_id};
     my $upid = $pid2upid{ $player };
     my $oldKeyHash = $players[$upid]{keyHash};
-    
+
     # Because of our philosophy of believing players are who they say
     # they are, if a player changes their name, we assume that if the name
     # changes the old player has left, and a player with the new name
     # has joined.
-    $players[$upid]{ 'aliveTeam'.$players[$upid]{team} } +=
-                $currentTime - $spawnTime{ $player };
+    my $spawned = 0;
+    if ( $spawnTime{$player} ) {
+        $spawned = 1;
+        $players[$upid]{ 'aliveTeam'.$players[$upid]{team} } +=
+                    $currentTime - $spawnTime{ $player };
+    }
     $parameters{team} = $players[$upid]{team};  # So team is set correctly for new createPlayer
     eventDestroyPlayer();
     eventCreatePlayer();
     $upid = $pid2upid{ $player };  # Get the newly-assigned upid
-    $spawnTime{ $player } = $currentTime;  # Player is considered to spawn at time of name change
+    $spawnTime{ $player } = $spawned ? $currentTime : 0; # New spawn time (if spawned) is time of name change
     $players[$upid]{keyHash} = $oldKeyHash;  # Since there won't be a keyHashEvent for the name change
-    
+
     $chatLog .= printTime($currentTime);
     $chatLog .= $players[$upid]{name} . " changed name to " .
         $parameters{name} . "\n";
@@ -847,6 +854,8 @@ sub eventChangePlayerName {
 #######################################################################
 sub eventDestroyPlayer {
     my $pid = $parameters{player_id};
+    $spawnTime{$pid} = 0;  # Just in case player death was missed
+    
     if ($pid < 150) {  # Human
         my $upid = $pid2upid{$pid};
         $humansOnTeam[ $players[$upid]{team} ]--;
