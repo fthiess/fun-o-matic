@@ -3,7 +3,7 @@ PAP-Version: 1.0
 Packer: C:\Program Files\ActiveState Perl Dev Kit 6.0\bin\perlapp.exe
 Clean: 
 Cwd: C:/Documents and Settings/Management/Desktop/sandbox/CsaSave
-Date: 2004-11-17 14:37:38
+Date: 2004-11-21 20:57:48
 Debug: 
 Dependent: 
 Dyndll: 
@@ -20,13 +20,13 @@ Shared: none
 Tmpdir: 
 Verbose: 
 Version-Comments: 
-Version-CompanyName: 
+Version-CompanyName: Cyberscape Enterprises, Inc.
 Version-FileDescription: 
 Version-FileVersion: 
 Version-InternalName: 
 Version-LegalCopyright: 
 Version-LegalTrademarks: 
 Version-OriginalFilename: 
-Version-ProductName: 
+Version-ProductName: CsaSave
 Version-ProductVersion: 
 Xclude: 
