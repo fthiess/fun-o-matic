@@ -7,7 +7,8 @@
 # Part 1: The main program, which just sets up some global data structures
 #         and calls XML::Parser.
 # Part 2: Handlers for SAX events. These are called by XML::Parser::PerlSAX.
-# Part 3: Handlers for in-game events.  These events are all different
+# Part 3: Handlers for specific XML events, called by the SAX handlers.
+# Part 4: Handlers for in-game events.  These events are all different
 #         variations of bf:event that are caught in Part 2, and are all
 #         called by the end_element handler in Part 2 when a bf:event
 #         tag is closed.
@@ -21,6 +22,9 @@
 use strict;
 
 use XML::Parser::PerlSAX;
+use Time::HiRes qw(gettimeofday tv_interval);
+
+my $startProgram = [gettimeofday];
 
 # Variables to track parse state
 my @elementStack = ('TOPLEVEL');
@@ -134,7 +138,7 @@ $parser->parse(Source => {SystemId => $logFile});
 print "\nParse complete!\n\n";
 
 print "PLAYERS WE SAW IN GAME:\n\n";
-print "                           Sc Kil Dth TKs Flg CTF\n";
+print "                         Sc Kil Dth TKs Flg CTF\n";
 for (my $i=0; $i<@players; $i++) {
 
     printf "%23s %3d %3d %3d %3d %3d %3d\n",
@@ -151,6 +155,10 @@ print "\n\nVEHICLES WE SAW DESTROYED IN GAME:\n";
 for my $key (keys %vehicles) {
     print "  * ", $key, " (", $vehicles{$key}, " times)\n";
 }
+
+my $elapsed = tv_interval($startProgram);
+print "\nParser run time: $elapsed seconds.\n";
+
 exit;
 
 #######################################################################
@@ -225,7 +233,9 @@ sub characters {
 }
 
 #######################################################################
-# Handlers for specific XML elements
+#######################################################################
+# PART 3: Handlers for specific XML events
+#######################################################################
 #######################################################################
 # Handle bf:log start tag
 sub startLog {
@@ -315,7 +325,7 @@ sub endParam {
 }
 #######################################################################
 #######################################################################
-# PART 3: Handlers for In-Game Events
+# PART 4: Handlers for In-Game Events
 #######################################################################
 #######################################################################
 sub eventRoundInit {
@@ -365,7 +375,7 @@ sub eventCreatePlayer {
     $humansOnTeam[$newPlayerTeam]++;
     
     printTime($currentTime);
-    print "$newPlayerName created. ($newPlayerID)\n";
+    print "$newPlayerName created. (Player $newPlayerID)\n";
     
     return;
 }
@@ -424,13 +434,6 @@ sub eventScoreEvent {
     my $player = $pid2upid{ $parameters{player_id} };
     my $victim = $pid2upid{ $parameters{victim_id} };
     my $scoreType = $parameters{score_type};
-
-    if (defined $player  or defined $victim) {
-        printTime($currentTime);
-        print "SCORE EVENT: $scoreType, Player=",
-            $parameters{player_id}, ", Victim=",
-            $parameters{victim_id}, "\n";
-    }
     
     if ($scoreType eq 'Kill') {
         $players[$player]{kills}++  if defined $player;
@@ -441,7 +444,7 @@ sub eventScoreEvent {
         #$players[$player]{kills}++    if defined $player;
         $players[$player]{tks}++      if defined $player;
         $players[$player]{score} -= 2 if defined $player;
-        $players[$victim]{deaths}++   if defined $victim;
+        #$players[$victim]{deaths}++   if defined $victim;
     }
     elsif ($scoreType eq 'DeathNoMsg') {
     }
@@ -457,7 +460,7 @@ sub eventScoreEvent {
         $players[$player]{score} += 10 if defined $player;
     }
     else {
-        print "UNRECOGNIZED SCORE TYPE: $scoreType\n";
+        print "*** UNRECOGNIZED SCORE TYPE: $scoreType ***\n";
     }
 
     return;
@@ -495,7 +498,7 @@ sub eventDestroyPlayer {
         $humansOnTeam[ $players[$upid]{team} ]--;
         
         printTime($currentTime);
-        print $players[$upid]{name}, " destroyed. ($pid)\n";
+        print $players[$upid]{name}, " destroyed. (Player $pid)\n";
         delete $pid2upid{$pid};
     }
     else {  # Robot
