@@ -50,7 +50,8 @@
 # - Clan tags in names
 # - Consider doing something with team size data; maybe a bonus for
 #   being on an undersized team?
-
+# - Save whether player was on Team 1 or Team 2 in both round stats
+#   and cumulative stats
 
 #######################################################################
 #######################################################################
