@@ -532,7 +532,7 @@ sub shutdown {
     
     (@_ > 1) or die "No action specified";   
     my ($action, $delay, $force, $message) =
-	@{envelope->method}{qw(action delay force message)};
+	@{$envelope->method}{qw(action delay force message)};
     defined $action or die "No action specified";
     
     Win32API::Registry::AllowPriv('SeShutdownPrivilege', 1) or
