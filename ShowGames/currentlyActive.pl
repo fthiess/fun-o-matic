@@ -9,11 +9,6 @@ my $csvFileName = sprintf("%s/usage.csv", $repositoryDir);
 
 my $infile = open(INFILE, "<$csvFileName");
 
-# only read the last 8K to avoid wading needlessly through long file
-seek(INFILE, -8192, 2);
-# toss partial line
-<INFILE>;
-
 my $unitsActiveToday;
 my $unitIsActive = 0;
 my ($lastDate, $lastStation);
