@@ -153,6 +153,15 @@ my %localKeys = ('410c65c10cf6e2f9b3e9b2f4a94a7f66' =>  1,
                  '20e8a3bd4c22576657e94d878d9c1e7d' => 27,
                  );
 
+# Parameters used to translate game events into skill
+my $hk =  1.0;  # Human kill points
+my $bk =  0.2;  # Bot kill points
+my $sk = -0.2;  # Spawn kill points
+my $tk = -2.0;  # Team kill points
+my $fa =  2.0;  # Flag attack points
+my $fc = 10.0;  # Flag capture (CTF) points
+my $lb =  1.1;  # Local bonus multiplier
+
 # Initialize the parser
 my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
 
@@ -173,7 +182,7 @@ $parser->parse(Source => {SystemId => $logFile});
 print "\nParse complete!\n\n";
 
 
-print "\GAME DATA:\n";
+print "\nGAME DATA:\n";
 my $duration = $settings{roundEndTime} - $settings{roundInitTime};
 print "            Server Name: $settings{'server name'}\n";
 print "                    Mod: $settings{modid}\n";
@@ -185,10 +194,14 @@ print "   Final Tickets Team 2: $settings{finalTicketsTeam2}\n";
 print "           Victory Type: $settings{victoryType}\n";
 
 print "\nHUMAN PLAYERS WE SAW IN GAME:\n\n";
-print "                         Sc Kills(H) TKs SKs Dth Flg CTF  Alive\n";
+print "                         Sc Kills(H) TKs SKs Dth Flg CTF  Alive Stn\n";
 for (my $i=0; $i<@players; $i++) {
     my $alive = $players[$i]{aliveTime};
-    printf "%23s %3d %3d(%2d)  %3d %3d %3d %3d %3d %3d:%02d %-32s\n",
+    my $localPC = $localKeys{ $players[$i]{keyHash} };
+    
+
+    
+    printf "%23s %3d %3d(%2d)  %3d %3d %3d %3d %3d %3d:%02d  %2s\n",
         $players[$i]{name},
         $players[$i]{score},
         $players[$i]{kills}, $players[$i]{humanKills},
@@ -197,7 +210,8 @@ for (my $i=0; $i<@players; $i++) {
         $players[$i]{deaths},
         $players[$i]{flags},
         $players[$i]{CTF},
-        int($alive/60), $alive%60;
+        int($alive/60), $alive%60,
+        $localPC;
 }
 
 print "\n\nVEHICLES WE SAW DESTROYED IN GAME:\n";
@@ -219,7 +233,7 @@ exit;
 package bfHandler;
 
 #######################################################################
-# Initialize the handler package
+# Initialize the SAX handler package
 sub new {
     my $type = shift;
     return bless {}, $type;
@@ -391,15 +405,18 @@ sub startParam {
 #######################################################################
 # Handle bf:param end tag
 sub endParam {
+    # Note that if the parameter is a coordinate, we save BOTH the
+    # "vec3" string (for use as a hash key) as well as the individual
+    # X/Y/Z coordinates
+    $parameters{$currentName} = $currentChars;
+    
     if ($currentType eq 'vec3') {
         my ($x, $y, $z) = split /\//, $currentChars;
         $parameters{$currentName.'_x'} = $x;
         $parameters{$currentName.'_y'} = $y;
         $parameters{$currentName.'_z'} = $z;
     }
-    else {
-        $parameters{$currentName} = $currentChars;
-    }
+
     return;
 }
 #######################################################################
