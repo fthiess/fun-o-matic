@@ -57,7 +57,7 @@ CsaAgent problems.  NOTE: This method is not authenticated, so it can be
 executed by anyone.
 
     my @result = $csa->authCheck;
-    $success = shift;
+    $success = shift @result;
     print "authCheck: Success=$success",
           ", epochTime =", $result[0],    # Clock setting on remote machine (epoch seconds)
           ", deltaTime =", $result[1],    # Time difference between local & remote machines (seconds)
@@ -88,6 +88,8 @@ on the remote machine.
 KILL:
 
 Kills processes running on the remote machine, specified by a list of process IDs.
+Note that the method will return a failure if even one of the processes listed
+can't be killed.
 
     $success = $csa->kill(212, 664, 1137);
 
