@@ -15,9 +15,24 @@ my $currentEvent;
 my %settings;
 my %parameters;
 
-# Dispatch table for end of event
-my %dispatchEvent = (roundInit  => \&bfHandler::eventRoundInit,
-                     spawnEvent => \&bfHandler::eventSpawnEvent
+# Dispatch table for end of event tag
+my %dispatchEvent = (roundInit        => \&bfHandler::eventRoundInit,
+                     createPlayer     => \&bfHandler::eventCreatePlayer,
+                     playerKeyHash    => \&bfHandler::eventPlayerKeyHash,
+                     spawnEvent       => \&bfHandler::eventSpawnEvent,
+                     pickupKit        => \&bfHandler::eventPickupKit,
+                     enterVehicle     => \&bfHandler::eventEnterVehicle,
+                     exitVehicle      => \&bfHandler::eventExitVehicle,
+                     destroyVehicle   => \&bfHandler::eventDestroyVehicle,
+                     scoreEvent       => \&bfHandler::eventScoreEvent,
+                     setTeam          => \&bfHandler::eventSetTeam,
+                     changePlayerName => \&bfHandler::eventChangePlayerName,
+                     destroyPlayer    => \&bfHandler::eventDestroyPlayer,
+                     disconnectPlayer => \&bfHandler::eventDisconnectPlayer,
+                     beginMedPack     => \&bfHandler::eventBeginMedPack,
+                     endMedPack       => \&bfHandler::eventEndMedPack,
+                     chat             => \&bfHandler::eventChat,
+                     radioMessage     => \&bfHandler::eventRadioMessage,
                     );
 
 # Initialize the parser
@@ -198,6 +213,7 @@ sub endParam {
 }
 #######################################################################
 #######################################################################
+#######################################################################
 # Handlers for specific in-game events
 #######################################################################
 sub eventRoundInit {
@@ -208,11 +224,56 @@ sub eventRoundInit {
     return;
 }
 #######################################################################
+sub eventCreatePlayer {
+}
+#######################################################################
+sub eventPlayerKeyHash {
+}
+#######################################################################
 sub eventSpawnEvent {
     print "We have a spawn event with parameters:\n";
     foreach my $key (keys %parameters) {
         print "$key = ",$parameters{$key},"\n";
     }
     return;
+}
+#######################################################################
+sub eventPickupKit {
+}
+#######################################################################
+sub eventEnterVehicle {
+}
+#######################################################################
+sub eventExitVehicle {
+}
+#######################################################################
+sub eventDestroyVehicle {
+}
+#######################################################################
+sub eventScoreEvent {
+}
+#######################################################################
+sub eventSetTeam {
+}
+#######################################################################
+sub eventChangePlayerName {
+}
+#######################################################################
+sub eventDestroyPlayer {
+}
+#######################################################################
+sub eventDisconnectPlayer {
+}
+#######################################################################
+sub eventBeginMedPack {
+}
+#######################################################################
+sub eventEndMedPack {
+}
+#######################################################################
+sub eventChat {
+}
+#######################################################################
+sub eventRadioMessage {
 }
 #######################################################################
