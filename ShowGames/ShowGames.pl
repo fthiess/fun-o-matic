@@ -116,6 +116,7 @@ my %defaultProcesses =
     'c:\program files\microsoft games\rise of nations\rise.exe' => 1,
     'c:\windows\system32\alg.exe' => 1,
     'c:\windows\system32\system32\wdfmgr.exe' => 1,
+    'c:\windows\system32\wuauclt.exe' => 1,
     'c:\windows\system32\dwwin.exe' => 1,        # Do we really want to hide this one?
 );
 
