@@ -137,6 +137,8 @@ my %dispatchEvent = (roundInit        => \&bfHandler::eventRoundInit,
 
 my %radioMessage = ( 1 => 'Roger',
                      2 => 'Negative',
+                     3 => 'Thank you',    # BFV only
+                     4 => 'Sorry',        # BFV only
                      8 => 'Requesting transport',
                      9 => 'Requesting reinforcements',
                     10 => 'Requesting anti-armor',
@@ -181,6 +183,11 @@ my %radioMessage = ( 1 => 'Roger',
                     # The following are not regular F-Key messages
                     59 => 'Spotter calling for artillery',
                     51 => 'UNKNOWN RADIO MESSAGE #51',
+                    87 => 'Cover me',       # BFV only
+                    91 => 'Stick together', # BFV only
+                    92 => 'Follow me',      # BFV only
+                    93 => 'Go!',            # BFV only
+                    94 => 'Taunt',          # BFV only
                    );
 
 # These are the key hashes of PCs that are to be treated specially
@@ -255,6 +262,9 @@ if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\.(z?xml)$/ ) {
     print "  Server on port $1\n";
     print "  Log started $3/$4/$2 $5:$6\n\n";
     $logBaseTime = timelocal(0, $6, $5, $4, $3-1, $2-1900);
+}
+else {
+    $logBaseTime = 0;  # Use this if the log file was renamed so there's no timestamp
 }
 
 print "Beginning parse. . .\n";
@@ -519,15 +529,16 @@ sub startStats {
 sub endStats {
     print "\nROUNDSTATS STRUCTURE ENCOUNTERED--------------------\n";
     my $duration = $settings{roundEndTime} - $settings{roundStartTime};
-    print "            Server Name: $settings{'server name'}\n";
-    print "            Game Engine: $engine\n";
-    print "                    Mod: $settings{modid}\n";
-    print "                    Map: $settings{map}\n";
-    print "                   Mode: $settings{'game mode'}\n";
-    print "          Game duration: ", int($duration/60), ":", $duration%60, "\n";
-    print "   Final Tickets Team 1: $settings{finalTicketsTeam1}\n";
-    print "   Final Tickets Team 2: $settings{finalTicketsTeam2}\n";
-    print "           Victory Type: $settings{victoryType}\n";
+    
+    print  "            Server Name: $settings{'server name'}\n";
+    print  "            Game Engine: $engine\n";
+    print  "                    Mod: $settings{modid}\n";
+    print  "                    Map: $settings{map}\n";
+    print  "                   Mode: $settings{'game mode'}\n";
+    printf "          Game duration: %2d:%02d\n", $duration/60, $duration%60;
+    print  "   Final Tickets Team 1: $settings{finalTicketsTeam1}\n";
+    print  "   Final Tickets Team 2: $settings{finalTicketsTeam2}\n";
+    print  "           Victory Type: $settings{victoryType}\n";
     
     print "\nHUMAN PLAYERS WE SAW IN THE ROUND:\n\n";
     print "                         Sc HKs BKs SKs TKs Dth  K/D  Flg Def CTF  Alive1 Alive2  Stn   Skill\n";
