@@ -218,14 +218,14 @@ qx{/usr/bin/rrdtool graph traffic.png \\
 print table({id=>'charts'},
 	    Tr( td( img{src=>'customers.png',
 			alt=>'Graph of customers versus time',
-			width=>441, height=>162} ),
+			} ),
 	        td( {rowspan=>2}, img{src=>'/webcam/video.jpg',
 				      alt=>'Webcam photo',
-				      width=>352, height=>240} ),
+				      } ),
 	      ),
-	    Tr( td( img{src=>'traffing.png',
-			alt=>'Router traffic graph',
-			width=>442, height=>162} ) ),
+	    Tr( td( img{src=>'traffic.png',
+			alt=>'Router traffic graph'
+			} ) ),
 	   ), "\n";
 
 #######################################################################
