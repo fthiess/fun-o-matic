@@ -110,20 +110,26 @@ while (<INFILE>)
         my $thisSampleTime = 
            int(mktime(0, $umin, $uhour, $umday, $umon - 1, $uyear - 1900) / 60); 
 
+        my $udate = sprintf "%02d/%02d", $umon, $umday;
+
         # fake lastSampleTime if we haven't got one yet
         if ($lastSampleTime == 0)
         {
+            $minutesForThisSample = $defaultInterval;
             $lastSampleTime = $thisSampleTime - $defaultInterval;
         }
 
         # calc minutes represented by this sample
-        if ($thisSampleTime != $lastSampleTime)
+        elsif ($thisSampleTime != $lastSampleTime)
         {
-            $minutesForThisSample = $thisSampleTime - $lastSampleTime;
+            if ($thisSampleTime - $lastSampleTime < 60)
+            {
+                $minutesForThisSample = $thisSampleTime - $lastSampleTime;
+            }
             $lastSampleTime = $thisSampleTime;
         }
 
-        my $udate = sprintf "%02d/%02d", $umon, $umday;
+
 
         # new station? count used/availability for previous station
         if ($station ne $lastStation)
