@@ -309,10 +309,11 @@ close USAGE;
 #######################################################################
 # JavaScript code
 #######################################################################
-print $|=1; # Testing
-print header, start_html("Hand o' God II");
 
-print start_javascript(),
+print header, start_html("Hand o' God II");
+print "<script type=\"text/javascript\"><!-- Begin\n";
+
+print #start_javascript(),
       "var cmdDesc  = new Array()\n",
       "var arg1Desc = new Array()\n",
       "var arg2Desc = new Array()\n",
@@ -368,7 +369,8 @@ function PlaySound(soundobj) {
 }
 END
 
-print end_javascript();
+#print end_javascript();
+print "//  End --></script>\n";
 
 #######################################################################
 # Display controls at top of page
