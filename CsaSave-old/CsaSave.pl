@@ -45,12 +45,16 @@
 use strict;
 
 use DBI;
-use Data::Dumper;
+#use Data::Dumper;
 use Digest::MD5 qw(md5_hex);
 use SOAP::Lite;
 use Tk;
 use Win32::Internet;
 use Win32;
+
+
+#$ENV{HTTP_proxy} = "http://localhost:5049/";   # Un-comment if debugging with SOAPscope
+
 
 # authentication db info
 my $db = 'cyberscape';
