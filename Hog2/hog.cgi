@@ -384,6 +384,12 @@ print embed({name=>'allDone',
              autostart=>'false',
              hidden=>'true'});
 
+
+my @cmdList;
+foreach my $infoRef (@hogCmds) {
+    push @cmdList, ${$infoRef}[0];
+}
+
 print start_form({name=>'cmdEntry'});
 
 print start_table;
@@ -391,9 +397,7 @@ print start_table;
 print start_Tr;
 print td( {width=>'200'},
           popup_menu({name=>'command', onChange=>'UpdateHelp(document.cmdEntry.command)',
-	        values=>[qw(version authCheck ps kill idle volume play say beep
-			    msgBox cmd launch shutdown reboot blockInput unBlockInput
-			    drives putFiles getFiles config identify wakeUp ping)]}) );
+                      values=>\@cmdList}) );
 print td( textfield('arg1') ), td( textfield('arg2') ), td( textfield('arg3') ), "\n";
 print end_Tr;
 
