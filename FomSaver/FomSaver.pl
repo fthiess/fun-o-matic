@@ -212,7 +212,7 @@ sub checkIn {
 
     # Verify login and password
     if (authenticateUser()) {
-        # get current save state for this user on server
+        # Get current save state for this user on server
         getUserConfig();
 
         # For each supported game, find files that are newer than server
@@ -298,11 +298,13 @@ sub authenticateUser {
     if (defined $passHash and
         defined $csaPass and
         $passHash eq md5_hex($csaPass)) {
-            statusOut('User authentication successful');
+            statusOut('User authentication successful!');
             return 1;
     }
     else {
-        statusOut('User Authentication failed!');
+        statusOut('User Authentication failed!\n\n'.
+                  'You must use the same username/password you have registered\n'.
+                  'on the Cyberscape website (www.cyberscapearena.com)');
 
         # Re-enable buttons
         $checkInButton ->configure(-state => 'normal');
@@ -326,16 +328,16 @@ sub getUserConfig {
     # First fetch the current config file hash that defines supported games
     # and the locations of their files
     my $soapResponse = 
-        SOAP::Lite ->
-            uri('http://cyberscapearena.net/CsaSaveServer') ->
-                proxy('http://cyberscapearena.net/CsaSave/CsaSaveServer.cgi') ->
-                    getCurrentConfig($csaUser);
+        SOAP::Lite
+            -> uri('http://cyberscapearena.net/CsaSaveServer')
+            -> proxy('http://cyberscapearena.net/CsaSave/CsaSaveServer.cgi')
+            -> getCurrentConfig($csaUser);
 
 
     if ($soapResponse->fault) {
-        statusOut("Server state fetch failed: ".
+        statusOut('Server state fetch failed: '.
                   $soapResponse->faultcode. 
-                  " ". $soapResponse->faultstring, "\n");
+                  ' '. $soapResponse->faultstring, "\n");
 
         # Re-enable buttons
         $checkInButton->configure(-state => 'normal');
