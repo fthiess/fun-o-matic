@@ -1,4 +1,4 @@
-#!/usr/bin/perl -w
+#!/usr/local/ActivePerl-5.8/bin/perl
 use strict;
 
 # First cut at Hog2
@@ -14,8 +14,8 @@ use CGI qw/:standard *table *Tr/;
 # names of programs
 my %gameSignatures = (
     'system\armyops.exe'                                => "America's Army",
-    'battlefield 1942\bf1942.exe'                       => 'BF1942',
-    'battlefield vietnam\bfvietnam.exe'                 => 'BFV',
+    'battlefield 1942\bf1942.exe'                       => 'BF: 1942',
+    'battlefield vietnam\bfvietnam.exe'                 => 'BF: Vietnam',
     'command and conquer generals\generals.exe'         => 'C&C: Generals',
     'command & conquer generals zero hour\generals.exe' => 'Gen: Zero Hour',
     'command and conquer generals\blitzkrieg2.exe'      => 'Blitzkreig2',
@@ -96,8 +96,8 @@ my $iconDir = 'images';
 my %icons = (
     'off'                     => 'icon0.gif',
     'inactive'                => 'icon0.gif',
-    'maintenance'             => 'icon1.gif',
-    'no charge'               => 'icon1.gif',
+    'maintenance'             => 'icon0.gif',
+    'no charge'               => 'icon0.gif',
     'c:\windows\explorer.exe' => 'icon1.gif',   # A hack: all active machines run this process
     'in use'                  => 'icon2.gif',   # Another hack: this entry only used internally
     'no data'                 => 'icon0.gif',   # Also only used internally
@@ -115,11 +115,13 @@ my @grid = (
     [ 8, 15, 22, 27],
 );
 
+# The file where ShowGames saves PC status for the current scan cycle
+my $showGamesFile = '../ShowGames/usage.csv';
+#my $showGamesFile = shift @ARGV;
+
+
 my (@items, $signature, $station, $state, $name, $icon);
 my (@stationIcon, @stationProc);
-
-# Later we'll use /var/www/html/ShowGames/usage.csv
-my $showGamesFile = shift @ARGV;
 
 #######################################################################
 # Read the usage.csv file created by ShowGames and parse it
@@ -178,7 +180,7 @@ function checkAll(field) {
 	field[i].checked = true ;
 }
 
-function uncheckAll(field) {
+function clearAll(field) {
     for (i = 0; i < field.length; i++)
 	field[i].checked = false ;
 }
@@ -207,7 +209,7 @@ for (my $row=0; $row < scalar @grid; $row++) {
 	if ($station) {
 	    my $pcName = sprintf("Cyber-%02d", $station);
 	    print td( {width=>'25%'},          # This really ought to be computed, not fixed
-		      checkbox({name=>'actOn', checked=>0, value=>$station, label=>$pcName}), br,
+		      checkbox({name=>'actOn', checked=>0, value=>"$station,", label=>$pcName}), br,
 		      img({src=>"$iconDir/".$stationIcon[$station]}),
 		      span({style=>'vertical-align: top'}, font({size=>'+1'}, i($stationProc[$station]))) ), "\n";
 	}
@@ -226,7 +228,7 @@ print end_table;
 
 print p, submit(name=>'Execute'), " ",
       button({name=>'Check All', onClick=>'checkAll(document.cmdEntry.actOn)'}), " ",
-      reset(name=>'Reset'), "\n",
+      button({name=>'Clear All', onClick=>'clearAll(document.cmdEntry.actOn)'}),
       end_form;
 
 #######################################################################
@@ -240,3 +242,6 @@ if (param()) {
     print "to act on stations: ", param('actOn'), "\n";
 }
 
+
+
+print end_html;
