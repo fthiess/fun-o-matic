@@ -356,7 +356,7 @@ if (param()) {
         foreach my $thr (@hogThreads) {
             if ($thr->running) {
                 $allFinished = 0;
-                break;
+                last;
             }
         }
     } until $allFinished;
