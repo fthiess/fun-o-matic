@@ -5,6 +5,14 @@
 # daemon for testing purposes.
 # FJT 11 Jan 2004, based on earlier HTTP-based csaClient by GJB
 
+# Features added since last HTTP-based version:
+#   - Changed interface to SOAP
+#   - Persistent encrypted configuration
+#   - Authentication of commands
+#   - Security warnings optionally logged to syslog
+#   - New functions: idle, beep, drives, getFiles
+#   - Error checking, so that failures will be both graceful and reported
+
 # General principles:  All arguments to functions must be named; since
 # they are interpreted based on their names, their order in the invoking
 # SOAP message is irrelevent.  Any values returned by functions will
@@ -20,15 +28,17 @@
 #     more "use" statements in the code now than are really needed, so
 #     clean up after finding .exe problem
 #   - Test everything again, with vigor!
-#   - Add authentication based on secret password, SHA-1 hashes, and
-#     an ACL, with failures optionally sent to syslog.
+#   - Add authentication based on secret password, SHA-1 hashes,
+#     with failures optionally sent to syslog.
 #   - Implement idle function
 #   - Write API module that can be used by anyone without needing
 #     to know anything about SOAP
-#   - Some kind of checksum for config file?
-#   - Find nice way to catch all three places where we might have
-#     to use default configuration (no config file, can't open
-#     config file, invalid config file)
+#   - Put a checksum hash in the config file that includes the IP
+#     address of this machine (both to catch errors and to prevent
+#     a different config file from another machine being substituted
+#   - Check memory usage; monitor during testing to check for
+#     memory leaks
+#   - Check whether we really need all the "our"s
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -38,6 +48,8 @@
 #     on an inner part of a nested structure.
 # Long-Term Improvements:
 #   - Consider changing to Kerberos for authentication
+#   - Find a way to get the caller's IP and include it in the
+#     authentication hash, and to use it to implement an ACL
 #   - Remote upgrade capability
 #   - Test interoperability with PHP, Python, Java, and .NET
 #   - Create WSDL description
@@ -52,45 +64,57 @@ use FindBin qw($Bin);
 use Crypt::CBCeasy qw(Rijndael);
 use Crypt::Rijndael;
 use MIME::Base64;
+use Net::Ping;
 #use Win32::Service;
 
 our $VERSION = '2.0a1';
 our $configFile = $Bin."/csa.cfg";  # Name of config file used by CSA
-our $key = "my key";                # Config file encryption key
-my  %defaultConfig = ('AuthPassword' => 'CHANGE_ME'
-                     );
+our $configKey = "my key";          # Encryption key used on the config file
+our %config =
+    ('AuthPassword' => 'CHANGE_ME'   # Authentication password
+     );
 
-our %config;
+qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;
+our $ip = $1;
 
+our $syslogObj;
 
-#######################################################################
-# Check for existence of encrypted CSA config file; if it exists,
-# load it; if it doesn't, establish default config parameters.
+# As part of the default configuration, try pinging for a host named
+# "syslog".  If one answers, we use it as the default syslog server.
+my $p = Net::Ping->new("udp");
+$config{"Syslog"} = "syslog" if $p->ping("syslog");
+$p->close();
+
+# Read the config file, if there is one, and use its contents to
+# overwrite the default configuration
 my $configText;
 
-if (not -e $configFile) {
-    %config = %defaultConfig;
+if (-e $configFile) {
+    if (open CONFIG, $configFile) {
+    
+        {local(undef $/);  #Setup to slurp the file
+         $configText = Rijndael::decipher( $configKey, decode_base64(<CONFIG>) );}
+        
+        if ($configText =~ s/CSA Configuration\n//) {
+            foreach (split /\n/, $configText) {
+                s/#.*//; s/^\s+//; s/\s+$//;  # clear any whitespace & comments
+                next unless length;
+                my ($param, $value) = split(/\s*=\s*/, $_, 2);
+                $config{$param} = $value;
+            }
+        }
+        else {
+            Utilities::alarm();
+            Utilities::syslog("Config file contents are invalid", "warning");
+        }
+        close CONFIG;
+    }
+    else {
+        Utilities::alarm();
+        Utilities::syslog("Config file can't be opened", "warning");
+    }
 }
 
-else {
-    open CONFIG, $configFile;
-    
-    {local(undef $/);  #Setup to slurp the file
-     $configText = Rijndael::decipher( $key, decode_base64(<CONFIG>) );}
-    
-    if (not $configText =~ s/CSA Configuration\n//) {
-        die "Invalid config file"
-    };
-    foreach (split /\n/, $configText) {
-        s/#.*//; s/^\s+//; s/\s+$//;  # clear any whitespace & comments
-        next unless length;
-        my ($param, $value) = split(/\s*=\s*/, $_, 2);
-        $config{$param} = $value;
-    }
-    
-    close CONFIG;
-}
-#######################################################################
 # Create a SOAP daemon; in the actual application, we'll set
 # up as a Windows service, instead
 
@@ -107,26 +131,27 @@ $main::daemon->handle;
 #######################################################################
 #######################################################################
 
-# Package that contains all the SOAP RPC calls that the CsaAgent implements
+# Package that contains all the SOAP RPC functions that
+# the CsaAgent implements
 
 package CsaAgent;
 
 use SOAP::Lite;
 use base qw(SOAP::Server::Parameters);
 
+use Crypt::CBCeasy qw(Rijndael);         # config
+use Crypt::Rijndael;                     # config
 use File::Listing;                       # putFiles
-use Net::FTP;                            # putFiles & getFiles
+use FindBin qw($Bin);                    # config, play
+use MIME::Base64;                        # config
+use Net::FTP;                            # putFiles, getFiles
 use Win32::OLE;                          # say
 use Win32::Process;                      # launch
 use Win32::Process::Info;                # ps
 use Win32::Sound;                        # play
-use Win32::API;                          # volume & idle
+use Win32::API;                          # volume, idle, beep
 use Win32API::File 0.08 qw( :ALL );      # drives
 use Win32API::Registry 0.21 qw( :ALL );  # shutdown
-use Crypt::CBCeasy qw(Rijndael);         # config
-use Crypt::Rijndael;                     # config
-use MIME::Base64;                        # config
-use FindBin qw($Bin);                    # config & play
 
 
 #######################################################################
@@ -274,6 +299,26 @@ sub say {
     my $voice = Win32::OLE->new('SAPI.SpVoice');
     $voice->Speak($message);
 
+    return;
+}
+#######################################################################
+
+#######################################################################
+# beep: Play a tone on the PC's built-in speaker.
+sub beep {
+    my ($frequency, $duration);
+    
+    if (@_ > 2) {  
+        ($frequency, $duration) = @{pop->method}{qw(frequency duration)};
+    }
+    defined $frequency or $frequency = 2000;
+    defined $duration  or $duration  = 1000;
+
+    Win32::API->Import("kernel32", "LONG Beep (LONG frequency, LONG duration)")
+        or die "Failed to import Beep";
+    
+    Beep($frequency, $duration);
+    
     return;
 }
 #######################################################################
@@ -527,9 +572,8 @@ sub config {
         while ( ($parameter, $value) = each(%config) ) {
             $plainText .= "$parameter = $value\n";
         }
-        print CONFIG encode_base64( Rijndael::encipher($key, $plainText) );
+        print CONFIG encode_base64( Rijndael::encipher($configKey, $plainText) );
         close CONFIG;
-        print "Modified config file written.\n";
     }
 
     # Regardless of how config was called, return
@@ -550,8 +594,15 @@ sub config {
 
 package Utilities;
 
+use Digest::SHA1 qw(sha1_base64);
 use File::Listing;
 use Net::FTP;
+use Net::Syslog;
+use Win32::API;
+
+our %config;
+our $ip;
+our $syslog;
 
 #######################################################################
 # Utility subroutine to recursively receive remote source into local
@@ -613,5 +664,59 @@ sub ftpGet {
     closedir($handle);
     
     return $resultText;
+}
+#######################################################################
+
+#######################################################################
+# Utility subroutine to play an "alarm" sound on the PC built-in
+# speaker
+sub alarm {
+    Win32::API->Import("kernel32", "LONG Beep (LONG frequency, LONG duration)")
+        or return 0;
+    Beep(2000, 1000);
+    Beep(1000,  500);
+    Beep(2000, 1000);
+    Beep(1000,  500);
+    return;
+}
+#######################################################################
+
+#######################################################################
+# Utility subroutine to validate the caller's authentication token.
+# If the token is invalid, an alarm will be sounded and, if configured,
+# a message will be sent to syslog.  All token data will be extracted
+# from the header of the SOAP message CsaAgent is responding to.
+sub authenticate {
+    
+    my $password = $config{'AuthPassword'};
+    
+    print "The password is: $password\n";
+    print "Local IP address is: $ip\n";
+    
+    my $time = time;
+    print "The Unix-Epoch time is: $time\n";
+    
+    my $token = sha1_base64($password, $time, $ip)."=";
+    print "The base64 SHA-1 hash is: $token\n";
+}
+#######################################################################
+
+#######################################################################
+# Utility subroutine to send a message to syslog, if a syslog server
+# has been configured
+sub syslog {
+    return if not defined $config{'syslog'};
+    
+    my ($message, $priority) = @_;
+    
+    if (not defined $syslogObj) {
+        $syslogObj = new Net::Syslog(SyslogHost => $config{'syslog'},
+                                     Name       => "CsaAgent",
+                                     Facility   => 'auth',
+                                     Priority   => 'info');
+    }
+    
+    $syslog->send($message, Priority => $priority);
+    return;
 }
 #######################################################################

@@ -321,6 +321,21 @@ elsif ($command eq 'config') {
     print "*** Test of $command finished\n";
 }
 
+# Test beep function
+elsif ($command eq 'beep') {
+    print "*** Starting test of $command\n";
+    
+    $response = $soap->beep(
+            SOAP::Data->type('int')->name('frequency' => $ARGV[1]),
+            SOAP::Data->type('int')->name('duration'  => $ARGV[2]));
+    
+    if ($response->fault) {
+        print "$command failed: ", $response->faultstring, "\n";
+    }
+    
+    print "*** Test of $command finished\n";
+}
+
 # No more tests
 
 else {
