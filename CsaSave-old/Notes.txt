@@ -13,6 +13,8 @@ Minor Modifications Planned:
   (add field to auth database?); if not, disable Check-Out button.
 - Logging of check-ins and check-outs on the server, along with
   IP address of client, and maybe bytes transferred?
+- Protocol version checking, so you can't try to use incompatible
+  versions of client and server together.
 
 
 Major Modifications Planned:
@@ -20,7 +22,10 @@ Major Modifications Planned:
   on check-in to figure out which license was assigned by CAS.
 - Make it work from home: Requires. . .
   - Move authentication to server, execute via SOAP, and make the transaction
-    secure (no need for file copies to be secure).
+    secure.
+  - File transfer doesn't need to be secure, but authentication of the
+    the transfer *does*. . . so we might need to replace FTP with
+    something else.
   - Compress transferred files (currently running around 11MB per user,
     probably too much for home use)
   - Have to read registry to see where games are installed on client
