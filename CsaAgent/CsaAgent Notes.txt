@@ -1,0 +1,11 @@
+Command to access Windows NTP client: w32tm
+
+
+MSDN article describing use:
+
+http://support.microsoft.com/default.aspx?scid=kb;en-us;307897
+
+
+To force a resync:
+   w32tm /resync
+
