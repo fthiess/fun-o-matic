@@ -900,12 +900,32 @@ sub printTime {
 #######################################################################
 # Utility to dump round data to the database
 sub dbWrite {
+    my ($query, $sth);
     my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass);
-    my $query = "";
-    my $sth = $dbh->prepare($query);
-    $sth->execute;
-    while (my $row = $sth->fetchrow_arrayref) {
-        print join("\t", @$row), "\n";
-    }
+    
+    #my $query = qq{};
+    #my $sth = $dbh->prepare($query);
+    #$sth->execute;
+    #while (my $row = $sth->fetchrow_arrayref) {
+    #    print join("\t", @$row), "\n";
+    #}
+    
+    # Don't save anything if there were no human players in the game
+    
+    # Look up players in the current game in the "players" table to discover
+    # their permanent player ID (ppid) numbers.  If a player doesn't have one,
+    # assign them one.
+    $query = 
+    
+    # Create a new entry in the "rounds" table for this round, then copy
+    # all the relevent settings and results into it.
+    
+    
+    # Copy all the player stats from the round into the "stats" table
+    
+    
+    # Copy all the relevent kill data into the "kills" table
+    
+    
     $dbh->disconnect;
 }
