@@ -312,7 +312,7 @@ close USAGE;
 
 print header, start_html("Hand o' God II");
 
-print start_javascript,
+print start_javascript(),
       "var cmdDesc  = new Array()\n",
       "var arg1Desc = new Array()\n",
       "var arg2Desc = new Array()\n",
@@ -770,8 +770,8 @@ sub end_javascript {
 }
 
 sub javascript {
-    my $output = start_javascript;
+    my $output = start_javascript();
     map {$output .= "$_\n"} @_;
-    $output .= end_javascript;
+    $output .= end_javascript();
     return $output;
 }
