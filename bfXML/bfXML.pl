@@ -59,8 +59,8 @@ my @humansOnTeam = (0,0,0);
 my %spawnTime;
 
 my %vehicles;
-
-my $safeTime = 10;  # Kills count as SKs if victim spawned within this many seconds
+my %partialKillData;
+my @killData;
 
 # Dispatch table for end of event tag
 my %dispatchEvent = (roundInit        => \&bfHandler::eventRoundInit,
@@ -163,6 +163,8 @@ my %localKeys = ('6e0b633ab8040bf78465d13bc0e5f362' =>  1,
                  'd4f73f8909a5062bce4f760c74c9d743' => 26,
                  '0c1f7f7fce7716b481870b5986ef6968' => 27,
                  );
+
+my $safeTime = 10;  # Kills count as SKs if victim spawned within this many seconds
 
 # Parameters used to translate game events into skill
 my $minTime =     3.0;  # Minumum number of minutes a player must be alive to earn skill points
@@ -475,6 +477,35 @@ sub endStats {
             $localPC,
             $points;
     }
+    
+    my ($killerName, $victimName);
+    print "\n\nKILL DATA:\n\n";
+    print "  Time           Killer                  Victim                 Weapon          Range\n";
+    for (my $i=0; $i<@killData; $i++) {
+        my $killer = $killData[$i][1];
+        if ($killer < 150) { $killerName = $players[$killer]{name}; }
+        else               { $killerName = "Robot " . $killer; }
+        my $kx = $killData[$i][2];
+        my $ky = $killData[$i][3];
+        my $kz = $killData[$i][4];
+        
+        my $victim = $killData[$i][6];
+        if ($victim < 150) { $victimName = $players[$victim]{name}; }
+        else               { $victimName = "Robot " . $victim; }
+        my $vx = $killData[$i][7];
+        my $vy = $killData[$i][8];
+        my $vz = $killData[$i][9];
+        
+        my $range = sqrt( ($kx-$vx)**2 + ($ky-$vy)**2 + ($kz-$vz)**2 );
+        
+        printf "%8.3f %-23s %-23s %-20s %7.1f\n",
+            $killData[$i][0],
+            $killerName,
+            $victimName,
+            $killData[$i][5],
+            $range;
+    }
+    
     print "----------------------------------------------------\n";
     
     # It seems we get a restartMap event after every round, which
@@ -635,6 +666,7 @@ sub eventScoreEvent {
     my $scoreType  = $parameters{score_type};
 
     if ($scoreType eq 'Kill') {
+        # Update kill counts
         $players[$victimUpid]{deaths}++ if defined $victimUpid;
         if (defined $playerUpid) {
             $players[$playerUpid]{score}++;
@@ -646,10 +678,19 @@ sub eventScoreEvent {
                 else                     { $players[$playerUpid]{botKills}++;   }
             }
         }
-    }
-    elsif ($scoreType eq 'TK') {
-        $players[$playerUpid]{tks}++      if defined $playerUpid;
-        $players[$playerUpid]{score} -= 2 if defined $playerUpid;
+        
+        # Record partial data about the kill; we'l get the rest of it
+        # in a subsequent DeathNoMsg scoreEvent.
+        $player = $playerUpid if defined $playerUpid;
+        $victim = $victimUpid if defined $victimUpid;
+        die "Old partial kill data never cleared" if defined $partialKillData{$victim};
+        $partialKillData{$victim} = [ $currentTime,                    # Timestamp
+                                      $player,                         # Killer
+                                      $parameters{player_location_x},  # Killer X coord
+                                      $parameters{player_location_y},  # Killer Y coord
+                                      $parameters{player_location_z},  # Killer Z coord
+                                      $parameters{weapon},             # Weapon used
+                                    ];
     }
     elsif ($scoreType eq 'DeathNoMsg') {
         if (defined $playerUpid) {
@@ -659,6 +700,24 @@ sub eventScoreEvent {
                 $currentTime - $spawnTime{$player};
         }
         $spawnTime{$player} = 0;
+        
+        # the DeathNoMsg scoreEvent contains the second half of the
+        # data on a kill; retrieve the matching first half and save
+        # the whole set of kill data
+        $player = $playerUpid if defined $playerUpid;
+        die "DeathNoMsg with no matching Kill" if not defined $partialKillData{$player};
+        push @killData, [ $partialKillData{$player}[0],    # Timestamp
+                          $partialKillData{$player}[1],    # Killer
+                          $partialKillData{$player}[2],    # Killer X coord
+                          $partialKillData{$player}[3],    # Killer Y coord
+                          $partialKillData{$player}[4],    # Killer Z coord
+                          $partialKillData{$player}[5],    # Weapon used
+                          $player,                         # Victim
+                          $parameters{player_location_x},  # Victim X coord
+                          $parameters{player_location_y},  # Victim Y coord
+                          $parameters{player_location_z},  # Victim Z coord
+                        ];
+        delete $partialKillData{$player};
     }
     elsif ($scoreType eq 'Death') {
         if (defined $playerUpid) {
@@ -669,6 +728,10 @@ sub eventScoreEvent {
                 $currentTime - $spawnTime{$player};
         }
         $spawnTime{$player} = 0;
+    }
+    elsif ($scoreType eq 'TK') {
+        $players[$playerUpid]{tks}++      if defined $playerUpid;
+        $players[$playerUpid]{score} -= 2 if defined $playerUpid;
     }
     elsif ($scoreType eq 'Attack') {
         $players[$playerUpid]{flags}++    if defined $playerUpid;
