@@ -337,7 +337,8 @@ if (param()) {
         print execMethod($stn, $command, $arg1, $arg2, $arg3);
     }
 
-print end_html;
+    print end_html;
+}
 
 exit;
 
@@ -509,14 +510,16 @@ sub execMethod {
             }
         }
 
-
 	else {
 	    $output = "Command not recognized or not implemented" . br . "\n";
 	}
+
         $output .= hr;
-    }
-    
-    return $output;
+
+	return $output;
 }
+    
+
+
 
 
