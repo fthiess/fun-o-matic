@@ -88,8 +88,29 @@ To force a resync:
    w32tm /resync
 
 ----------------------------------------------------------------
+<<<<<<< CsaAgent Notes.txt
+To Open Control Panels:
+   control <panel>
+where <panel> is one of:
+  desktop, color, date/time, international, mouse, keyboard, printers, fonts,
+  folders, userpasswords, etc.
+----------------------------------------------------------------
+To open a folder:
+   explorer <directory or share>
+
+For example:
+   explorer \\Cyber-huey\public
+----------------------------------------------------------------
+To open an IE window to a website:
+    explorer <URL>
+
+For example:
+   explorer http://windowsupdate.microsoft.com
+----------------------------------------------------------------
+
+
+=======
 Other things we want to know how to do:
-- How to make a window open to a directory or share
-- How to open IE to a specific website
 - How to launch a program from a link
 - Get DeepFreeze CLI working
+- How to see what programs are on the "recent" list
