@@ -18,11 +18,11 @@
 #     the development one?  Missing dependencies?  There are probably
 #     more "use" statements in the code now than are really needed, so
 #     clean up after finding .exe problem
-#   - Implement getFiles (see notes under that sub)
+#   - tgtPath must already exist for putFiles and getFiles; we should
+#     create it if it doesn't.
 #   - Drives returns empty strings for null serial numbers; should
 #     return empty integers
 #   - Test shutdown
-#   - Is there anything that can be done to fix Win32::Sound::Volume?
 #   - Add TLS (or other) authentication
 #   - Function "play" looks in a hard-coded directory; could it look
 #     in a subdirectory of the directory containing the running
@@ -58,14 +58,15 @@ package CsaAgent;
 use SOAP::Lite;
 use base qw(SOAP::Server::Parameters);
 
-use File::Listing;
-use Net::FTP;
-use Win32::OLE;
-use Win32::Process;
-use Win32::Process::Info;
-use Win32::Sound;
-use Win32API::File 0.08 qw( :ALL );
-use Win32API::Registry 0.21 qw( :ALL );
+use File::Listing;                       # putFiles
+use Net::FTP;                            # putFiles & getFiles
+use Win32::OLE;                          # say
+use Win32::Process;                      # launch
+use Win32::Process::Info;                # ps
+use Win32::Sound;                        # play
+use Win32::API;                          # volume & idle
+use Win32API::File 0.08 qw( :ALL );      # drives
+use Win32API::Registry 0.21 qw( :ALL );  # shutdown
 
 
 #######################################################################
@@ -126,32 +127,52 @@ sub kill {
 #######################################################################
 
 #######################################################################
+# idle: returns time since last user input event
+sub idle {
+    die "idle not yet implemented";
+}
+#######################################################################
+
+#######################################################################
 # volume: Set volume level.  Regardless of whether or not a new volume
 #         level is specified, the left/right volume levels will be
-#         returned.
+#         returned. Volume levels are in the range 0..255.  (Uses
+#         Win32::API method because Win32::Sound is broken).
 sub volume {
-     my $newVolume;
-     
-     if (scalar(@_) > 2) {
-          $newVolume = @{pop->method}{qw(newVolume)};
-          }
+    Win32::API::Type->typedef('MMRESULT', 'DWORD');
+    Win32::API::Type->typedef('HWAVEOUT', 'DWORD');
     
-     if (defined $newVolume) {
-          $newVolume =   0 if $newVolume <   0;
-          $newVolume = 255 if $newVolume > 255;
-          
-          defined Win32::Sound::Volume($newVolume) || die "Can't set volume to $newVolume";
-     }
+    Win32::API->Import("winmm",
+            "MMRESULT waveOutGetVolume (HWAVEOUT deviceId, LPDWORD volume)")
+        || die "Failed to import waveOutGetVolume";
     
-     defined Win32::Sound::Volume() || die "Can't get volume: $!";
+    my $newVolume;
     
-     my ($left, $right) = Win32::Sound::Volume();
-     # Found a book that says the above line doesn't work properly, and so
-     # instead you should do it this way:
-     #my ($left, $right) = unpack("S2",Win32::Sound::Volume());
+    if (scalar(@_) > 2) {
+        $newVolume = @{pop->method}{qw(newVolume)};
+        }
+    
+    if (defined $newVolume) {
+        $newVolume =   0 if $newVolume <   0;
+        $newVolume = 255 if $newVolume > 255;
 
-     return SOAP::Data -> type('int') -> name('left' => $left),
-	    SOAP::Data -> type('int') -> name('right' => $right);
+        $newVolume <<= 8;
+        my $leftRightVol = ($newVolume << 16) | $newVolume;
+
+        Win32::API->Import("winmm",
+                "MMRESULT waveOutSetVolume (HWAVEOUT deviceId, DWORD volume)")
+            || die "Failed to import waveOutSetVolume";
+        
+        waveOutSetVolume(0, $leftRightVol) && die "Can't set volume";
+    }
+
+    my $readLeftRightVol = 0xdeadbeef;        # reserve a 4-byte buffer
+    waveOutGetVolume(0, $readLeftRightVol) && die "Unable to read volume";
+    my $left  =  $readLeftRightVol           >> 24;
+    my $right = ($readLeftRightVol & 0xffff) >>  8;
+
+    return SOAP::Data -> type('int') -> name('left' => $left),
+	   SOAP::Data -> type('int') -> name('right' => $right);
 }
 #######################################################################
 
@@ -222,29 +243,27 @@ sub cmd {
 #######################################################################
 # launch: Launch an application.
 sub launch {
-     my ($application, $arguments, $directory);
-     
-     if (scalar(@_) > 2) {
-          ($application, $arguments, $directory) =
-               @{pop->method}{qw(application arguments directory)};
-          }
+    my ($application, $arguments, $directory);
+    
+    if (scalar(@_) > 2) {
+        ($application, $arguments, $directory) =
+            @{pop->method}{qw(application arguments directory)};
+    }
 
-     defined $application || die "No executable path specified";
+    defined $application || die "No executable path specified";
 
-     if (not defined $directory) {
-          $directory = ".";
-     }
+    (defined $directory) || ($directory = ".");
 
-     Win32::Process::Create(my $ProcessObj,
-                            $application,
-                            $arguments,
-                            0,
-                            NORMAL_PRIORITY_CLASS,
-                            $directory) ||
-          die "Launch failed for $application: ".
-               Win32::FormatMessage(Win32::GetLastError());
-     
-     return;
+    Win32::Process::Create(my $ProcessObj,
+                           $application,
+                           $arguments,
+                           0,
+                           NORMAL_PRIORITY_CLASS,
+                           $directory) ||
+        die "Launch failed for $application: ".
+            Win32::FormatMessage(Win32::GetLastError());
+    
+    return;
 }
 #######################################################################
 
@@ -287,40 +306,38 @@ sub shutdown {
 #         same process entity.
 sub drives {
     my (@roots, @names, @serialNumbers, @fsTypes, @driveTypes);
-    my $rootPath;
     my ($volName, $volNameBufSize, $serialNum, $maxNameLen, $fsFlags, $fsType, $fsTypeBufSize);
-    my ($driveType, $type);
-    
+    my %driveDesc = (Win32API::File::DRIVE_UNKNOWN     => "Unknown",
+                     Win32API::File::DRIVE_NO_ROOT_DIR => "No Root",
+                     Win32API::File::DRIVE_REMOVABLE   => "Removable",
+                     Win32API::File::DRIVE_FIXED       => "Fixed",
+                     Win32API::File::DRIVE_REMOTE      => "Remote",
+                     Win32API::File::DRIVE_CDROM       => "CDROM",
+                     Win32API::File::DRIVE_RAMDISK     => "RAM Disk");
+
     @roots = Win32API::File::getLogicalDrives();
 
     foreach my $rootPath (@roots) {
 	if (not Win32API::File::GetVolumeInformation(
-		$rootPath,
-		$volName, $volNameBufSize,
-		$serialNum,
-		$maxNameLen,
-		$fsFlags,
-		$fsType, $fsTypeBufSize)) {
+                    $rootPath,
+                    $volName, $volNameBufSize,
+                    $serialNum,
+                    $maxNameLen,
+                    $fsFlags,
+                    $fsType, $fsTypeBufSize)) {
 	    $volName   = "";
 	    $serialNum = "";
 	    $fsType    = "";
 	}
-	
-	$driveType = Win32API::File::GetDriveType($rootPath);
-	if    ($driveType == DRIVE_UNKNOWN)     {$type = "Unknown";}
-	elsif ($driveType == DRIVE_NO_ROOT_DIR) {$type = "No Root";}
-	elsif ($driveType == DRIVE_REMOVABLE)   {$type = "Removable";}
-	elsif ($driveType == DRIVE_FIXED)       {$type = "Fixed";}
-	elsif ($driveType == DRIVE_REMOTE)      {$type = "Remote";}
-	elsif ($driveType == DRIVE_CDROM)       {$type = "CDROM";}
-	elsif ($driveType == DRIVE_RAMDISK)     {$type = "RAM Disk";}
-	
+
+        my $driveType = $driveDesc{Win32API::File::GetDriveType($rootPath)};
+
 	push @names,         $volName;
 	push @serialNumbers, $serialNum;
 	push @fsTypes,       $fsType;
-	push @driveTypes,    $type;
+	push @driveTypes,    $driveType;
     }
-    
+
     return SOAP::Data -> name('root'         => \@roots),
 	   SOAP::Data -> name('name'         => \@names),
 	   SOAP::Data -> name('serialNumber' => \@serialNumbers),
@@ -330,10 +347,12 @@ sub drives {
 #######################################################################
 
 #######################################################################
-# putFiles: FTP files from a server to the machine the agent resides
+# putFiles: FTP files from a remote server to the machine the agent
 #           resides on.  This function will recursively send all
 #           directories and files contained in "srcPath", creating
-#           new directories under "tgtPath" as needed.
+#           new directories under "tgtPath" as needed.  Note that
+#           both paths must be specified using "/" as a delimiter,
+#           and that, for putFiles, "srcPath" must be a directory.
 sub putFiles {
     (scalar(@_) > 2)  || die "No parameters specified";
     my ($login, $password, $server, $srcPath, $tgtPath) =
@@ -344,10 +363,12 @@ sub putFiles {
     defined $srcPath  || die "No source path on the server specified";
     defined $tgtPath  || die "No target path on the agent's machine specified";
 
-    my $ftp = Net::FTP->new("$server");
-    $ftp->login("$login","$password");
+    my $ftp = Net::FTP->new("$server")
+        || die "Couldn't connect to $server: ", $@;
+    $ftp->login($login,$password)
+        || die "Can't login to FTP server: ", $ftp->message;
     $ftp->binary;
-    my $content = Utilities::ftpFetch($ftp, $srcPath, $tgtPath, "");
+    my $content = Utilities::ftpPut($ftp, $srcPath, $tgtPath, "");
     $ftp->quit;
 
     return SOAP::Data -> name('resultText' => $content);
@@ -355,21 +376,16 @@ sub putFiles {
 #######################################################################
 
 #######################################################################
-# getFiles: FTP files from machine running agent to a server
-# Issues:
-#   - putFiles is certain to be used to recursively transfer contents
-#     of whole directories.  But is that really the behavior we want
-#     from getFiles?  Seems like sometimes we will want to just get
-#     specific individual files, sometimes a whole directory; not
-#     clear if it matters if we recurse or not.
-#   - Can we pass Net::FTP a wildcard to force multiple file transfers,
-#     thus allowing the user to easily choose which behavior they
-#     want, without having to do a lot of coding?
-# *** If srcPath is a file, just get that single file; if it's a
-#     directory, get the whole directory, and recurse.
+# getFiles: FTP files from the machine the agent resides on to a remote
+#           server.  If "srcPath" is a directory, this function will
+#           recursively send all directories and files contained in
+#           "srcPath", creating new directories under "tgtPath" as
+#           needed.  For getFiles, if "srcPath" is an individual
+#           file, then only that file will be transferred.  Note that
+#           both paths must be specified using "/" as a delimiter
 sub getFiles {
-    die "CsaAgent getFiles call not yet implemented";
-
+    my $content;
+    
     (scalar(@_) > 2)  || die "No parameters specified";
     my ($login, $password, $server, $srcPath, $tgtPath) =
 	@{pop->method}{qw(login password server srcPath tgtPath)};
@@ -379,16 +395,28 @@ sub getFiles {
     defined $srcPath  || die "No source path on the agent's machine specified";
     defined $tgtPath  || die "No target path on the server specified";
 
-    my  $ftp = Net::FTP->new("$server");
-    $ftp->login("$login","$password");
+    my $ftp = Net::FTP->new("$server")
+        || die "Couldn't connect to $server: ", $@;;
+    $ftp->login($login,$password)
+        || die "Can't login to FTP server: ", $ftp->message;
     $ftp->binary;
-    if (-f $srcPath) {}
-    my $content = Utilities::ftpFetch($ftp, $srcPath, $tgtPath, "");
+    
+    if (-d $srcPath) {
+        $content = Utilities::ftpGet($ftp, $srcPath, $tgtPath, "");
+    }
+    elsif (-f $srcPath) {
+        $srcPath =~ /(.:)*(.*\/)*(.+)/; my $name = $3;
+        $ftp->put($srcPath, "$tgtPath/$name")
+            || die "FTP failed: ", $ftp->message;
+        $content .= "Source file: $srcPath --> ".
+                    "new target file: $tgtPath/$name\n";
+    }
+    else {die "$srcPath is neither file nor directory";}
+    
     $ftp->quit();
 
     return SOAP::Data->name('resultText' => $content);
 }
-
 #######################################################################
 #######################################################################
 #######################################################################
@@ -401,28 +429,60 @@ use File::Listing;
 use Net::FTP;
 
 #######################################################################
-# Utility subroutine to recursively fetch source to
-# target using ftp session
-sub ftpFetch {
+# Utility subroutine to recursively receive remote source into local
+# target using an established ftp session
+sub ftpPut {
     my ($ftp, $srcPath, $tgtPath, $content) = @_;
 
     for (parse_dir($ftp->dir($srcPath))) {
         my ($name, $type, $size, $mtime, $mode) = @$_;
 
         if ($type eq 'd') {
-            mkdir ("$tgtPath/$name");
-            $content .= "source dir: $srcPath/$name ".
-                        "new target dir: $tgtPath/$name\n";
+            mkdir ("$tgtPath/$name") || die "Couldn't mkdir $tgtPath/$name";
+            $content .= "Source directory: $srcPath/$name, ".
+                        "new target directory: $tgtPath/$name\n";
             $content = ftpFetch($ftp, "$srcPath/$name",
                                 "$tgtPath/$name", $content);
         }
         elsif ($type eq 'f') {
+            $ftp->get("$srcPath/$name", "$tgtPath/$name")
+                || die "FTP failed: ", $ftp->message;
             $content .= "Source file: $srcPath/$name --> ".
-                        "New target file: $tgtPath/$name\n";
-            $ftp->get("$srcPath/$name", "$tgtPath/$name");
+                        "new target file: $tgtPath/$name\n";
         }
     }
 
+    return $content;
+}
+#######################################################################
+
+#######################################################################
+# Utility subroutine to recursively send local source to remote
+# target using an established ftp session
+sub ftpGet {
+    my ($ftp, $srcPath, $tgtPath, $content) = @_;
+
+    opendir(my $handle, $srcPath) || die "Can't opendir $srcPath";
+    
+    while (defined (my $name = readdir($handle))) {
+        next if $name =~ /^\.\.?$/;
+        if (-d "$srcPath/$name") {
+            $ftp->mkdir("$tgtPath/$name")
+                || die "FTP couldn't mkdir $tgtPath/$name: ", $ftp->message;
+            $content .= "Source directory: $srcPath/$name, ".
+                        "new target directory: $tgtPath/$name\n";
+            $content .= ftpGet($ftp, "$srcPath/$name", "$tgtPath/$name", $content);
+        }
+        elsif (-f "$srcPath/$name") {
+            $ftp->put("$srcPath/$name", "$tgtPath/$name")
+                || die "FTP failed: ", $ftp->message;
+            $content .= "Source file: $srcPath/$name --> ".
+                        "new target file: $tgtPath/$name\n";
+        }
+    }
+    
+    closedir($handle);
+    
     return $content;
 }
 #######################################################################
