@@ -312,19 +312,19 @@ close USAGE;
 print $|=1; # Testing
 print header, start_html("Hand o' God II");
 
-#print start_javascript(),
-#      "var cmdDesc  = new Array()\n",
-#      "var arg1Desc = new Array()\n",
-#      "var arg2Desc = new Array()\n",
-#      "var arg3Desc = new Array()\n";
-#
-#for (my $i=1; $i <= scalar @hogCmds; $i++) {
-#    next if not scalar @{$hogCmds[$i]};
-#    print "cmdDesc[$i]=\"$hogCmds[$i][1]\"\n";
-#    print "arg1Desc[$i]=\"$hogCmds[$i][2]\"\n";
-#    print "arg2Desc[$i]=\"$hogCmds[$i][3]\"\n";
-#    print "arg3Desc[$i]=\"$hogCmds[$i][4]\"\n";
-#}
+print start_javascript(),
+      "var cmdDesc  = new Array()\n",
+      "var arg1Desc = new Array()\n",
+      "var arg2Desc = new Array()\n",
+      "var arg3Desc = new Array()\n";
+
+for (my $i=1; $i <= scalar @hogCmds; $i++) {
+    next if not scalar @{$hogCmds[$i]};
+    print "cmdDesc[$i]=\"$hogCmds[$i][1]\"\n";
+    print "arg1Desc[$i]=\"$hogCmds[$i][2]\"\n";
+    print "arg2Desc[$i]=\"$hogCmds[$i][3]\"\n";
+    print "arg3Desc[$i]=\"$hogCmds[$i][4]\"\n";
+}
 
 print <<END;
 function updateHelp(which) {
