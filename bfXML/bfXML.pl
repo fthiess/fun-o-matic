@@ -16,13 +16,17 @@
 # Development Notes:
 #
 # To Be Done:
-# - Read .zxml files
-# - Store detailed kill data
 # - Write parse results to MySQL
 # - Read settings from a config file (Config::Properties ?)
-# - Watch a folder for new completed log files
+# - Monitor a folder for new completed log files
 # - Handicaping: make kills/deaths of better players worth more
-# - 
+# - What happens when zlib errors out? Any graceful way to catch it?
+# - Record favorite weapons, favorite kits, favorite vehicles
+# - Check out what units are for range calculation; do they vary
+#   depending on map scale?
+# - Clan ranking
+# - Don't log rounds with no human players
+# - Check for "sick" logs for crashed games by size
 
 #######################################################################
 #######################################################################
@@ -204,6 +208,7 @@ if ($7 eq 'zxml') {
     {local(undef $/);  #Setup to slurp the file
      $zlibBuffer = uncompress(<FILE>);}
     print "zxml uncompressed in ", tv_interval($startUncompress), " seconds.\n\n";
+    
     eval { $parser->parse(Source => {String => $zlibBuffer}); };
 }
 else {
@@ -340,10 +345,8 @@ sub endNonPrint {
 # Handle bf:log start tag
 sub startLog {
     my $attributes = pop;
-
     die "Invalid BF1942 XML log structure" if $elementStack[-2] ne "TOPLEVEL";
-    die "Improper BF1942 XML log format" if $attributes->{version} ne '1.1';
-    
+    die "Incompatible BF1942 XML log format" if $attributes->{version} ne '1.1';
     return;
 }
 #######################################################################
