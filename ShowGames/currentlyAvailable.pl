@@ -48,7 +48,7 @@ while (<INFILE>)
     }
 
     # exclude the usual non-standard apps
-    if ($_ !~ m{Maintenance|helpsvc|cygrunsrv|pdkdebug|inetd|UMGR32}i)
+    if ($_ !~ m{Maintenance|helpsvc|cygrunsrv|pdkdebug|inetd|UMGR32|ctfmon}i)
     {
         if ($_ =~ m{explorer.exe}i)
         {

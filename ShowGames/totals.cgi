@@ -34,7 +34,7 @@ print header,
 
 my $repositoryDir = $FindBin::Bin;
 opendir(CSVDIR, $repositoryDir) or die "Unable to open $repositoryDir\n";
-my @csvList = grep (/.csv$/, (readdir(CSVDIR)));
+my @csvList = sort grep (/[0-9].csv$/, (readdir(CSVDIR)));
 close(CSVDIR);
 
 print "<hr width=33% align=left>";
@@ -176,7 +176,7 @@ while (<INFILE>)
         }
 
         # exclude stations down for maintenance and the usual non-standard apps
-        if ($_ !~ m{Maintenance|helpsvc|cygrunsrv|pdkdebug|inetd|UMGR32}i)
+        if ($_ !~ m{Maintenance|helpsvc|cygrunsrv|pdkdebug|inetd|UMGR32|ctfmon}i)
         {
             if ($_ =~ m{explorer.exe}i)
             {
@@ -211,7 +211,7 @@ my (@totals, $prev, $count);
 
 foreach (@progList)
 {
-    if ($_ ne $prev && $_ !~ m{helpsvc|cygrunsrv|pdkdebug|inetd|UMGR32}i)
+    if ($_ ne $prev && $_ !~ m{helpsvc|cygrunsrv|pdkdebug|inetd|UMGR32|ctfmon}i)
     {
         if ($count)
         {
