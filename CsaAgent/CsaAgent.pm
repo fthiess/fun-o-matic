@@ -4,9 +4,16 @@
 # Perl module to provide an object-oriented API to access CsaAgents
 # running on remote PCs
 
+# The API module doesn't do much argument checking: if you supply the wrong arguments
+# the CsaAgent receiving the commands you send will return errors.
+
+# In general, parameters that are optional in the SOAP messages (e.g. the directory
+# parameter for cmd) should be specified as nulls when not needed, otherwise SOAP::Lite
+# will complain, since this API asks it to send all parameters for each method, and it
+# doesn't like to send a parameters with undef values.
+
 
 use strict;
-use Data::Dumper;
 
 
 # Test code
@@ -56,10 +63,10 @@ print "version: Success=$success, Reply=$answer\n";
 #($success, $answer) = $obj->launch('c:/windows/system32/notepad.exe');
 #print "launch: Success=$success, Response to launch: $answer\n";
 
-#($success, $answer) = $obj->kill([484]);
+#($success, $answer) = $obj->kill(212, 664);     # New style
 #print "kill: Success=$success, Response to kill: $answer\n";
 
-#($success, $answer) = $obj->cmd('dir', 'c:\windows');
+#($success, $answer) = $obj->cmd('dir "c:/program files"', '');
 #print "cmd: Success=$success, Response to cmd: $answer\n";
 
 #($success, $answer) = $obj->say('Jimmy, Jimmy, Jimmy!');
@@ -179,12 +186,12 @@ sub version {
 
 #######################################################################
 sub volume {
-    my ($self, $newVol) = @_;
+    my $self = shift;
     
     my $soapObj = $self->{soapObj};
   
     my $response = $soapObj->volume( Utilities::authentication($self),
-                                     SOAP::Data->type('int')->name(newVolume => $newVol));
+                                     SOAP::Data->type('int')->name(newVolume => $_[0]) );
 
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;
@@ -211,12 +218,12 @@ sub authCheck {
 
 #######################################################################
 sub play {
-    my ($self, $sound) = @_;
+    my $self = shift;
 
     my $soapObj = $self->{soapObj};
 
     my $response = $soapObj->play( Utilities::authentication($self),
-                                   SOAP::Data->type('string')->name(soundFile => $sound) );
+                                   SOAP::Data->type('string')->name(soundFile => $_[0]) );
 
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;
@@ -263,12 +270,12 @@ sub ps {
 
 #######################################################################
 sub kill {
-    my ($self, $pidListRef) = @_;
+    my $self = shift;
 
     my $soapObj = $self->{soapObj};
 
     my $response = $soapObj->kill( Utilities::authentication($self),
-                                   SOAP::Data->name(pidList => $pidListRef) );
+                                   SOAP::Data->name(pidList => \@_) );
 
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;
@@ -443,11 +450,11 @@ sub getFiles {
     my $soapObj = $self->{soapObj};
 
     my $response = $soapObj->getFiles( Utilities::authentication($self),
-                                       SOAP::Data->type('string')->name(login    => $_[0]),
-                                       SOAP::Data->type('string')->name(password => $_[1]),
-                                       SOAP::Data->type('string')->name(server   => $_[2]),
-                                       SOAP::Data->type('string')->name(srcPath  => $_[3]),
-                                       SOAP::Data->type('string')->name(tgtPath  => $_[4]) );
+                                       SOAP::Data->type('string')->name(server   => $self->{ftpServer}),
+                                       SOAP::Data->type('string')->name(login    => $self->{ftpLogin}),
+                                       SOAP::Data->type('string')->name(password => $self->{ftpPassword}),
+                                       SOAP::Data->type('string')->name(srcPath  => $_[0]),
+                                       SOAP::Data->type('string')->name(tgtPath  => $_[1]) );
 
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;
@@ -462,11 +469,11 @@ sub putFiles {
     my $soapObj = $self->{soapObj};
 
     my $response = $soapObj->putFiles( Utilities::authentication($self),
-                                       SOAP::Data->type('string')->name(login    => $_[0]),
-                                       SOAP::Data->type('string')->name(password => $_[1]),
-                                       SOAP::Data->type('string')->name(server   => $_[2]),
-                                       SOAP::Data->type('string')->name(srcPath  => $_[3]),
-                                       SOAP::Data->type('string')->name(tgtPath  => $_[4]) );
+                                       SOAP::Data->type('string')->name(server   => $self->{ftpServer}),
+                                       SOAP::Data->type('string')->name(login    => $self->{ftpLogin}),
+                                       SOAP::Data->type('string')->name(password => $self->{ftpPassword}),
+                                       SOAP::Data->type('string')->name(srcPath  => $_[0]),
+                                       SOAP::Data->type('string')->name(tgtPath  => $_[1]) );
 
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;

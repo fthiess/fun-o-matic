@@ -634,11 +634,11 @@ sub putFiles {
     CsaUtil::authenticate($envelope);
     
     (@_ > 1) or die "No parameters specified";
-    my ($login, $password, $server, $srcPath, $tgtPath) =
-	@{$envelope->method}{qw(login password server srcPath tgtPath)};
+    my ($server, $login, $password, $srcPath, $tgtPath) =
+	@{$envelope->method}{qw(server login password srcPath tgtPath)};
+    defined $server   or die "No FTP server specified";
     defined $login    or die "No FTP server login specified";
     defined $password or die "No FTP server password specified";
-    defined $server   or die "No FTP server specified";
     defined $srcPath  or die "No source path on the server specified";
     defined $tgtPath  or die "No target path on the agent's machine specified";
 
@@ -669,11 +669,11 @@ sub getFiles {
     CsaUtil::authenticate($envelope);
     
     (@_ > 1) or die "No parameters specified";
-    my ($login, $password, $server, $srcPath, $tgtPath) =
-	@{$envelope->method}{qw(login password server srcPath tgtPath)};
+    my ($server, $login, $password, $srcPath, $tgtPath) =
+	@{$envelope->method}{qw(server login password srcPath tgtPath)};
+    defined $server   or die "No FTP server specified";
     defined $login    or die "No FTP server login specified";
     defined $password or die "No FTP server password specified";
-    defined $server   or die "No FTP server specified";
     defined $srcPath  or die "No source path on the agent's machine specified";
     defined $tgtPath  or die "No target path on the server specified";
 
