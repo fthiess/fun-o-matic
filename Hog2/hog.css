@@ -23,3 +23,16 @@ body {
     border: 1px outset #B8B4DE;
     width: 25%;
 }
+
+.stationName {
+}
+
+.procList {
+    vertical-align: top;
+    font-size: 120%;
+    font-style: italic;
+}
+
+		      span({style => 'vertical-align: top'},
+                           font({size => '+1'},
+                                i($stationProc[$station])))

@@ -428,16 +428,14 @@ for (my $row=0; $row < scalar @grid; $row++) {
     for (my $col=0; $col < scalar @{$grid[$row]}; $col++) {
         $station = $grid[$row][$col];
 	if ($station) {
-	    print td(
-		      checkbox({name    => 'actOn',
-                                checked => 0,
-                                value   => "$station,",
-                                label   => $stationInfo[$station][0]}), br,
+	    print td( checkbox({ name    => 'actOn',
+                                 checked => 0,
+                                 value   => "$station,",
+                                 class   => 'stationName',
+                                 label   => $stationInfo[$station][0]}), br,
 		      img({ name => "icon".$station,
                             src  => "$rsrcDir/".$icons{$stationIcon[$station]}[0] }),
-		      span({style => 'vertical-align: top'},
-                           font({size => '+1'},
-                                i($stationProc[$station])))
+		      span({class => 'procList'}, $stationProc[$station])
                     ), "\n";
 	}
 	else {
