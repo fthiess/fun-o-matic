@@ -14,30 +14,79 @@ my $obj = CsaAgentAPI->new('67.154.136.227', 8013, 'CHANGE_ME');
 my ($success, $answer) = $obj->version;
 print "version: Success=$success, Reply=$answer\n";
 
-($success, my $left, my $right) = $obj->volume;
-print "volume: Success=$success, Reply=$left/$right\n";
+#($success, my $left, my $right) = $obj->volume;
+#print "volume: Success=$success, Reply=$left/$right\n";
 
-my ($s, $epochTime, $deltaTime, $authWindow, $agentIP, $peerIP) = $obj->authCheck;
-print "authCheck: Success=", $s,
-      ", epochTime=",  $epochTime,
-      ", deltaTime=",  $deltaTime,
-      ", authWindow=", $authWindow,
-      ", agentIP=",    $agentIP,
-      ", peerIP=",     $peerIP,
-      "\n";
+#my ($s, $epochTime, $deltaTime, $authWindow, $agentIP, $peerIP) = $obj->authCheck;
+#print "authCheck: Success=", $s,
+#      ", epochTime=",  $epochTime,
+#      ", deltaTime=",  $deltaTime,
+#      ", authWindow=", $authWindow,
+#      ", agentIP=",    $agentIP,
+#      ", peerIP=",     $peerIP,
+#      "\n";
 
 
-($success, $answer) = $obj->play('');
-if ($success) {
-    print "play succeeded!\n  List of sounds returned:\n";
-    foreach my $sound ( @$answer ) {
-                print "    $sound\n";
-    }
-}
-else {
-    print "play failed: $answer\n";
-}
+#($success, $answer) = $obj->play('');
+#if ($success) {
+#    print "play succeeded!\n  List of sounds returned:\n";
+#    foreach my $sound ( @$answer ) {
+#                print "    $sound\n";
+#    }
+#}
+#else {
+#    print "play failed: $answer\n";
+#}
 
+#($success, my $procRef, my $pathRef, my $timeRef) = $obj->ps;
+#my @procId   = @$procRef;
+#my @path     = @$pathRef;
+#my @userTime = @$timeRef;
+#
+#print "Running Processes:\n",
+#    "PID   User Mode Time  Path to Executable\n";
+#my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
+#foreach my $index (@indexSortedByPid) {
+#    printf "%4d   %11.6f    %s\n",$procId[$index],$userTime[$index],$path[$index];
+#}
+
+#($success, $answer) = $obj->launch('c:/windows/system32/notepad.exe');
+#print "launch: Success=$success, Response to launch: $answer\n";
+
+#($success, $answer) = $obj->kill([484]);
+#print "kill: Success=$success, Response to kill: $answer\n";
+
+#($success, $answer) = $obj->cmd('dir', 'c:\windows');
+#print "cmd: Success=$success, Response to cmd: $answer\n";
+
+#($success, $answer) = $obj->say('Jimmy, Jimmy, Jimmy!');
+#print "say: Success=$success, Response to say: $answer\n";
+
+#($success, $answer) = $obj->shutdown;
+#print "shutdown: Success=$success, Response to shutdown: $answer\n";
+
+#($success, $answer) = $obj->reboot;
+#print "reboot: Success=$success, Response to reboot: $answer\n";
+
+#($success, my $rootRef, my $nameRef, my $serialNumberRef, my $fsTypeRef, my $driveTypeRef) = $obj->drives;
+#my @root         = @$rootRef;
+#my @name         = @$nameRef;
+#my @serialNumber = @$serialNumberRef;
+#my @fsType       = @$fsTypeRef;
+#my @driveType    = @$driveTypeRef;
+#
+#print "Drives:\n",
+#    "ROOT   NAME          SERIAL NUMBER  FILE SYS    TYPE\n";
+#foreach my $index (0..scalar(@root)-1) {
+#    printf "%3s  %-15s %12d   %-8s  %s\n",
+#        $root[$index],$name[$index],$serialNumber[$index],$fsType[$index],$driveType[$index];
+#}
+
+#($success, $answer) = $obj->beep(2000, 1000);
+#print "beep: Success=$success, Response to beep: $answer\n";
+
+($success, my $idleTime, my $sinceStart) = $obj->idle;
+print "idle: Success=$success, idle time=$idleTime, time since start=$sinceStart\n";
 
 
 exit;
@@ -92,6 +141,7 @@ sub version {
         }
     return wantarray ? (1, $response->method->{csaVersion}) : 1;
 }
+
 #######################################################################
 sub volume {
     my ($self, $newVol) = @_;
@@ -143,24 +193,183 @@ sub play {
 
 #######################################################################
 sub launch {
-    my ($self, $sound) = @_;
+    my $self = shift;
 
     my $soapObj = $self->{soapObj};
 
     my $response = $soapObj->launch(
                         Utilities::authentication($self),
-                        SOAP::Data->type('string')->name(application => $ARGV[1]),
-                        SOAP::Data->type('string')->name(arguments   => $ARGV[2]),
-                        SOAP::Data->type('string')->name(directory   => $ARGV[3])
+                        SOAP::Data->type('string')->name(application => $_[0]),
+                        SOAP::Data->type('string')->name(arguments   => $_[1]),
+                        SOAP::Data->type('string')->name(directory   => $_[2])
                                    );
 
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;
         }
-    return wantarray ? (1, $response->method) : 1;
+    return wantarray ? (1, '') : 1;
 
 }
 
+#######################################################################
+sub ps {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->ps( Utilities::authentication($self) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    my $arghash = $response->method;
+    return wantarray ? (1, $arghash->{procId},
+                           $arghash->{path},
+                           $arghash->{userTime}) : 1;
+}
+
+#######################################################################
+sub kill {
+    my ($self, $pidListRef) = @_;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->kill( Utilities::authentication($self),
+                                   SOAP::Data->name(pidList => $pidListRef) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+}
+
+#######################################################################
+sub cmd {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->cmd(
+                        Utilities::authentication($self),
+                        SOAP::Data->type('string')->name(command   => $_[0]),
+                        SOAP::Data->type('string')->name(directory => $_[1])
+                                   );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{resultText}) : 1;
+
+}
+
+#######################################################################
+sub say {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->say( Utilities::authentication($self),
+                                  SOAP::Data->type('string')->name(message => $_[0]) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+
+}
+
+#######################################################################
+sub shutdown {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+  
+    my $response = $soapObj->shutdown( Utilities::authentication($self),
+                                       SOAP::Data->type('int')->name(action => 0) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+
+}
+
+#######################################################################
+sub reboot {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+  
+    my $response = $soapObj->shutdown( Utilities::authentication($self),
+                                       SOAP::Data->type('int')->name(action => 1) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+
+}
+
+#######################################################################
+sub drives {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->drives( Utilities::authentication($self) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    my $arghash = $response->method;
+    return wantarray ? (1, $arghash->{root},
+                           $arghash->{name},
+                           $arghash->{serialNumber},
+                           $arghash->{fsType},
+                           $arghash->{driveType},
+                           ) : 1;
+
+}
+
+#######################################################################
+sub beep {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->beep( Utilities::authentication($self),
+                                   SOAP::Data->type('int')->name(frequency => $_[0]),
+                                   SOAP::Data->type('int')->name(duration  => $_[1]) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+
+}
+
+#######################################################################
+sub idle {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+  
+    my $response = $soapObj->idle( Utilities::authentication($self) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{idleTime}, $response->method->{sinceStart}) : 1;
+
+}
+
+
+# blockInput
+# msgBox
+# getFiles
+# putFiles
+# ping
+# wake
 
 1;
 
