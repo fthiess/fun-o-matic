@@ -18,6 +18,9 @@ my %parameters;
 my ($newPlayerID, $newPlayerName, $newPlayerTeam);
 my (@players, %pid2upid);
 
+my %bots;
+my @botsOnTeam = (0,0,0);
+
 my %vehicles;
 
 # Dispatch table for end of event tag
@@ -81,13 +84,13 @@ my %radioMessage = ( 1 => 'Roger',
                     44 => 'Hold your position',
                     45 => 'Area secured',
                     46 => 'Fall back',
-                    51 => 'Stick together',
+                    47 => 'Stick together',
                     48 => 'Follow me',
                     49 => 'Go go go!',
+                    # The following are not regular F-Key messages
                     40 => 'UNKNOWN RADIO MESSAGE #40',
                     41 => 'UNKNOWN RADIO MESSAGE #41',
-                    47 => 'UNKNOWN RADIO MESSAGE #47',
-                    59 => 'UNKNOWN RADIO MESSAGE #59',
+                    59 => 'Spotter calling for artillery',
                    );
 
 
@@ -97,8 +100,14 @@ my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
 my $logFile = shift @ARGV;
 my $baseTime = 0;  # In real life, set this from file name
 
-print "Beginni
-ng parse. . .\n";
+die "Log file can't be read: $logFile" if not -r $logFile;
+if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\..+/ ) {
+    print "Logfile stamped as:\n";
+    print "  Server on port $1\n";
+    print "  Log started $3/$4/$2 $5:$6\n\n";
+}
+
+print "Beginning parse. . .\n";
 $settings{baseTime} = $baseTime;
 $parser->parse(Source => {SystemId => $logFile});
 print "\nParse complete!\n\n";
@@ -155,7 +164,8 @@ sub end_element {
     my ($self, $properties) = @_;
     my $elName = $properties->{Name};
     
-    die "XML Error: closing tag doesn't match opening tag" if $elName ne $elementStack[-1];
+    die "XML Error: closing tag doesn't match opening tag"
+        if $elName ne $elementStack[-1];
     
     if    ($elName eq 'bf:log')     {endLog();}
     elsif ($elName eq 'bf:round')   {endRound();}
@@ -163,7 +173,8 @@ sub end_element {
     elsif ($elName eq 'bf:setting') {endSetting();}
     elsif ($elName eq 'bf:param')   {endParam();}
     elsif ($elName eq 'bf:event') {
-        die "Unknown event type $currentEvent" if not defined $dispatchEvent{$currentEvent};
+        die "Unknown event type $currentEvent"
+            if not defined $dispatchEvent{$currentEvent};
         &{$dispatchEvent{$currentEvent}};
     }
     #else                            {die "Unrecognized end tag: $elName";}
@@ -327,13 +338,23 @@ sub eventPlayerKeyHash {
 #######################################################################
 sub eventSpawnEvent {
     my $player = $parameters{player_id};
-    return if $player > 150;
-    my $upid = $pid2upid{$player};
-    $players[$upid]{team} = $parameters{team};
+    if ($player < 150) {  # Human player
+        my $upid = $pid2upid{$player};
+        $players[$upid]{team} = $parameters{team};
+    }
+    else {  # Robot player
+        if (not defined $bots{$player}) {
+            $bots{$player} = $parameters{team};
+            $botsOnTeam[ $parameters{team} ]++;
+        }
+    }
     return;
 }
 #######################################################################
 sub eventReSpawnEvent {
+    printTime($currentTime);
+    print "<<Respawn event>> Bot ", $parameters{player_id}, ",
+        time $currentTime\n";
 }
 #######################################################################
 sub eventPickupKit {
@@ -358,27 +379,40 @@ sub eventSetTeam {
     return if $player > 150;
     my $upid = $pid2upid{ $parameters{player_id} };
     $players[$upid]{team} = $parameters{team};
+    printTime($currentTime);
+    print "Player ", $players[$upid]{name}," changed teams.\n";
     return;
 }
 #######################################################################
 sub eventChangePlayerName {
     my $upid = $pid2upid{ $parameters{player_id} };
     printTime($currentTime);
-    print "Player ", $players[$upid]{name}," changed name to ", $parameters{name}, "\n";
+    print "Player ", $players[$upid]{name}," changed name to ",
+        $parameters{name}, "\n";
     $players[$upid]{name} = $parameters{name};
     return;
 }
 #######################################################################
 sub eventDestroyPlayer {
     my $pid = $parameters{player_id};
-    return if $pid > 150;  # Don't know why bots sometimes get this event
-    printTime($currentTime);
-    my $upid = $pid2upid{$pid};
-    print $players[$upid]{name}, " destroyed.\n";
-    delete $pid2upid{$pid};
+    if ($pid < 150) {  # Human
+        printTime($currentTime);
+        my $upid = $pid2upid{$pid};
+        print $players[$upid]{name}, " destroyed.\n";
+        delete $pid2upid{$pid};
+    }
+    else {  # Robot
+        $botsOnTeam[ $bots{$pid} ]--;
+        delete $bots{$pid};
+    }
 }
 #######################################################################
 sub eventDisconnectPlayer {
+    my $pid = $parameters{player_id};
+    my $upid = $pid2upid{$pid};
+    printTime($currentTime);
+    print $players[$upid]{name}, " disconnected.\n";
+    return;
 }
 #######################################################################
 sub eventBeginMedPack {
@@ -430,10 +464,10 @@ sub eventEndRepair {
 #######################################################################
 # Utility to print the current time
 sub printTime {
-    my $now  = shift;
+    my $now  = shift; 
     my $min  = int($now / 60);
     my $sec  = int($now - 60*$min);
-    my $frac = int(100*($now - 60*$min - $sec)+.5);
+    my $frac = int(100*($now - 60*$min - $sec));
     printf '%3d:%02d.%02d - ', $min, $sec, $frac;
     return;
 }
