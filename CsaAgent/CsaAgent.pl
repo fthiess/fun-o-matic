@@ -216,6 +216,27 @@ sub version {
 #######################################################################
 
 #######################################################################
+# authCheck: Returns information that can be used to troubleshoot
+#            authentication problems.  Basically, it returns to the
+#            requestor all the information used in creating authentication
+#            tokens, except the password.
+#            IMPORTANT: Because of it's debugging role, this command
+#            is NOT authenticated--anyone can execute it!
+sub authCheck {
+    my $envelope = pop;
+    
+    my $headerHash = $envelope->header;
+    my $timeStamp = $headerHash->{timeStamp};
+    
+    return SOAP::Data->name(epochTime  => time),
+           SOAP::Data->name(deltaTime  => (time - $timeStamp) ),
+           SOAP::Data->name(authWindow => $main::authWindow),
+           SOAP::Data->name(agentIP    => $main::myIP),
+           SOAP::Data->name(peerIP     => $main::peerAddr);
+}
+#######################################################################
+
+#######################################################################
 # ps: Returns information about currently running processes in three
 #     arrays: "procId" contains process IDs, "path" contains the full
 #     path to the executable for each process, and "userTime" contains
@@ -594,27 +615,6 @@ sub drives {
 	   SOAP::Data -> name(serialNumber => \@serialNumbers),
 	   SOAP::Data -> name(fsType       => \@fsTypes),
 	   SOAP::Data -> name(driveType    => \@driveTypes);
-}
-#######################################################################
-
-#######################################################################
-# authCheck: Returns information that can be used to troubleshoot
-#            authentication problems.  Basically, it returns to the
-#            requestor all the information used in creating authentication
-#            tokens, except the password.
-#            IMPORTANT: Because of it's debugging role, this command
-#            is NOT authenticated--anyone can execute it!
-sub authCheck {
-    my $envelope = pop;
-    
-    my $headerHash = $envelope->header;
-    my $timeStamp = $headerHash->{timeStamp};
-    
-    return SOAP::Data->name(epochTime  => time),
-           SOAP::Data->name(deltaTime  => (time - $timeStamp) ),
-           SOAP::Data->name(authWindow => $main::authWindow),
-           SOAP::Data->name(agentIP    => $main::myIP),
-           SOAP::Data->name(peerIP     => $main::peerAddr);
 }
 #######################################################################
 

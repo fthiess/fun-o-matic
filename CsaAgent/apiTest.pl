@@ -1,10 +1,10 @@
-#!/usr/bin/perl -w
+#!/usr/local/ActivePerl-5.8/bin/perl -w
 
 # This is quasi-program demonstrates how to use the CsaAgent API
 
 use strict;
 
-use lib qw(..);  # This only works if CsaAgent.pm is in the same directory as this file
+use lib qw(.);  # This only works if CsaAgent.pm is in the same directory as this file
 
 use CsaAgent;
 
@@ -18,14 +18,36 @@ my ($success, $answer) = $obj->version;
 print "version: Success=$success, Reply=$answer\n";
 
 #######################################################################
-my ($s, $epochTime, $deltaTime, $authWindow, $agentIP, $peerIP) = $obj->authCheck;
-print "authCheck: Success=", $s,
-      ", epochTime=",  $epochTime,
-      ", deltaTime=",  $deltaTime,
-      ", authWindow=", $authWindow,
-      ", agentIP=",    $agentIP,
-      ", peerIP=",     $peerIP,
+my @result = $obj->authCheck;
+$success = shift;
+print "authCheck: Success=$success",
+      ", epochTime =", $result[0],
+      ", deltaTime =", $result[1],
+      ", authWindow=", $result[2],
+      ", agentIP   =", $result[3],
+      ", peerIP    =", $result[4],
       "\n";
+
+#######################################################################
+($success, my $procRef, my $pathRef, my $timeRef) = $obj->ps;
+my @procId   = @$procRef;
+my @path     = @$pathRef;
+my @userTime = @$timeRef;
+
+print "Running Processes:\n",
+    "PID   User Mode Time  Path to Executable\n";
+my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
+foreach my $index (@indexSortedByPid) {
+    printf "%4d   %11.6f    %s\n",$procId[$index],$userTime[$index],$path[$index];
+}
+
+#######################################################################
+#($success, $answer) = $obj->kill(212, 664);
+#print "kill: Success=$success, Response to kill: $answer\n";
+
+#######################################################################
+($success, my $idleTime, my $sinceStart) = $obj->idle;
+print "idle: Success=$success, idleTime=$idleTime, sinceStart=$sinceStart\n";
 
 #######################################################################
 ($success, my $left, my $right) = $obj->volume;
@@ -44,33 +66,24 @@ else {
 }
 
 #######################################################################
-($success, my $procRef, my $pathRef, my $timeRef) = $obj->ps;
-my @procId   = @$procRef;
-my @path     = @$pathRef;
-my @userTime = @$timeRef;
-
-print "Running Processes:\n",
-    "PID   User Mode Time  Path to Executable\n";
-my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
-foreach my $index (@indexSortedByPid) {
-    printf "%4d   %11.6f    %s\n",$procId[$index],$userTime[$index],$path[$index];
-}
+($success, $answer) = $obj->say('Welcome to the machine');
+print "say: Success=$success, Response to say: $answer\n";
 
 #######################################################################
-#($success, $answer) = $obj->launch('c:/windows/system32/notepad.exe');
-#print "launch: Success=$success, Response to launch: $answer\n";
+($success, $answer) = $obj->beep(2000, 1000);
+print "beep: Success=$success, Response to beep: $answer\n";
 
 #######################################################################
-#($success, $answer) = $obj->kill(212, 664);
-#print "kill: Success=$success, Response to kill: $answer\n";
+#($success, $answer) = $obj->msgBox('Test window message', 4, 'Test Window Title');
+#print "msgBox: Success=$success, result=$answer\n";
 
 #######################################################################
 ($success, $answer) = $obj->cmd('dir "c:/program files"', '');
 print "cmd: Success=$success, Response to cmd: $answer\n";
 
 #######################################################################
-($success, $answer) = $obj->say('Welcome to the machine');
-print "say: Success=$success, Response to say: $answer\n";
+#($success, $answer) = $obj->launch('c:/windows/system32/notepad.exe');
+#print "launch: Success=$success, Response to launch: $answer\n";
 
 #######################################################################
 #($success, $answer) = $obj->shutdown;
@@ -79,6 +92,13 @@ print "say: Success=$success, Response to say: $answer\n";
 #######################################################################
 #($success, $answer) = $obj->reboot;
 #print "reboot: Success=$success, Response to reboot: $answer\n";
+
+#######################################################################
+$success = $obj->blockInput;
+print "blockInput: Success=$success\n";
+
+$success = $obj->unBlockInput;
+print "unBlockInput: Success=$success\n";
 
 #######################################################################
 ($success, my $rootRef, my $nameRef, my $serialNumberRef, my $fsTypeRef, my $driveTypeRef) = $obj->drives;
@@ -96,20 +116,12 @@ foreach my $index (0..scalar(@root)-1) {
 }
 
 #######################################################################
-($success, $answer) = $obj->beep(2000, 1000);
-print "beep: Success=$success, Response to beep: $answer\n";
-
-#######################################################################
-#($success, $answer) = $obj->msgBox('Test window message', 4, 'Test Window Title');
-#print "msgBox: Success=$success, result=$answer\n";
+#($success, $answer) = $obj->putFiles('/home/csa', 'c:/My Music');
+#print "putFiles: Success=$success, Response=$answer\n";
 
 #######################################################################
 #($success, $answer) = $obj->getFiles('c:/windows/zapotec.bmp', '/home/csa');
 #print "getFiles: Success=$success, Response=$answer\n";
-
-#######################################################################
-#($success, $answer) = $obj->putFiles('/home/csa', 'c:/My Music');
-#print "putFiles: Success=$success, Response=$answer\n";
 
 #######################################################################
 ($success, my $paramRef, my $valueRef) = $obj->config;
