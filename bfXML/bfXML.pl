@@ -135,10 +135,8 @@ my %dispatchEvent = (roundInit        => \&bfHandler::eventRoundInit,
                      endRepair        => \&bfHandler::eventEndRepair,
                     );
 
-my %radioMessage = ( 1 => 'Roger',
+my %radioMsg1942 = ( 1 => 'Roger',
                      2 => 'Negative',
-                     3 => 'Thank you',    # BFV only
-                     4 => 'Sorry',        # BFV only
                      8 => 'Requesting transport',
                      9 => 'Requesting reinforcements',
                     10 => 'Requesting anti-armor',
@@ -153,13 +151,13 @@ my %radioMessage = ( 1 => 'Roger',
                     19 => 'Submarine spotted',
                     20 => 'Aircraft spotted',
                     21 => 'Mines spotted',
-                    22 => '<Game 1>',
-                    23 => '<Game 2>',
-                    24 => '<Game 3>',
-                    25 => '<Game 4>',  # Is this real?  Saw it in a log
-                    26 => '<Game 5>',
-                    27 => '<Game 6>',
-                    28 => '<Game 7>',
+                    22 => '(Location 1)',
+                    23 => '(Location 2)',
+                    24 => '(Location 3)',
+                    25 => '(Location 4)',  # Is this real?  Saw it in a log
+                    26 => '(Location 5)',
+                    27 => '(Location 6)',
+                    28 => '(Location 7)',
                     29 => 'Defending',
                     30 => 'Attacking',
                     31 => 'Roger',
@@ -183,11 +181,85 @@ my %radioMessage = ( 1 => 'Roger',
                     # The following are not regular F-Key messages
                     59 => 'Spotter calling for artillery',
                     51 => 'UNKNOWN RADIO MESSAGE #51',
-                    87 => 'Cover me',       # BFV only
-                    91 => 'Stick together', # BFV only
-                    92 => 'Follow me',      # BFV only
-                    93 => 'Go!',            # BFV only
-                    94 => 'Taunt',          # BFV only
+                   );
+
+my %radioMsgBFV =  (  1  => 'Roger',
+                      2  => 'Negative',
+                      3  => 'Thank You',
+                      4  => 'Sorry',
+                      8  => 'Requesting pickup',
+                      9  => 'Requesting reinforcements',
+                     14  => 'Requesting armor support',
+                     15  => 'Requesting airstrike',
+                     16  => 'Requesting river support',
+                     17  => 'Requesting helicopter support',
+                     11  => 'Cease fire',
+                     12  => 'Requesting airlift',
+                     13  => 'Artillery requesting target',
+                     21  => 'Helicopter spotted',
+                     22  => 'Airplane spotted',
+                     23  => 'Infantry spotted',
+                     24  => 'Scout spotted',
+                     25  => 'Armor spotted',
+                     26  => 'Artillery spotted',
+                     27  => 'Ship spotted',
+                     36  => '(Location 1) cleared',
+                     37  => '(Location 2) cleared',
+                     38  => '(Location 3) cleared',
+                     39  => '(Location 4) cleared',
+                     40  => '(Location 5) cleared',
+                     41  => '(Location 6) cleared',
+                     43  => 'Attack (Location 1)',
+                     44  => 'Attack (Location 2)',
+                     45  => 'Attack (Location 3)',
+                     46  => 'Attack (Location 4)',
+                     47  => 'Attack (Location 5)',
+                     48  => 'Attack (Location 6)',
+                     50  => 'Defend (Location 1)',
+                     51  => 'Defend (Location 2)',
+                     52  => 'Defend (Location 3)',
+                     53  => 'Defend (Location 4)',
+                     54  => 'Defend (Location 5)',
+                     55  => 'Defend (Location 6)',
+                     57  => 'Attack (Location 1)!',
+                     58  => 'Attack (Location 2)!',
+                     59  => 'Attack (Location 3)!',
+                     60  => 'Attack (Location 4)!',
+                     61  => 'Attack (Location 5)!',
+                     62  => 'Attack (Location 6)!',
+                     64  => 'Defend (Location 1)!',
+                     65  => 'Defend (Location 2)!',
+                     66  => 'Defend (Location 3)!',
+                     67  => 'Defend (Location 4)!',
+                     68  => 'Defend (Location 5)!',
+                     69  => 'Defend (Location 6)!',
+                     71  => 'Roger',
+                     72  => 'Negative',
+                     75  => 'Attack (Location 1)',
+                     76  => 'Attack (Location 2)',
+                     77  => 'Attack (Location 3)',
+                     78  => 'Attack (Location 4)',
+                     79  => 'Attack (Location 5)',
+                     80  => 'Attack (Location 6)',
+                     97  => 'Defend (Location 1)',
+                     98  => 'Defend (Location 2)',
+                     99  => 'Defend (Location 3)',
+                    100  => 'Defend (Location 4)',
+                    101  => 'Defend (Location 5)',
+                    102  => 'Defend (Location 6)',
+                     94  => 'Taunt',
+                     82  => 'Wait!',
+                     83  => 'Fire!',
+                     84  => 'Hold Fire!',
+                     85  => 'Take Cover!',
+                     86  => 'Bail out!',
+                     87  => 'Cover Me!',
+                     88  => 'Hold!',
+                     89  => 'Go for Flag!',
+                     90  => 'Retreat!',
+                     91  => 'Gather!',
+                     92  => 'Follow me!',
+                     93  => 'Go!',
                    );
 
 # These are the key hashes of PCs that are to be treated specially
@@ -866,7 +938,7 @@ sub eventScoreEvent {
         # "Defence" in BFV means a reverting a partially-captured flag back to your own side;
         # there is no "Defence" in BF1942
         $players[$playerUpid]{defences}++      if defined $playerUpid;
-        # $players[$playerUpid]{score} += 2 if defined $playerUpid;  # Don't know how to score
+        $players[$playerUpid]{score} += 1      if defined $playerUpid;
     }
     elsif ($scoreType eq 'Objective') {
         # Note: As of BF1942 1.6 / BFV 1.0 these are NOT logged, but we'll put it here, anyway
