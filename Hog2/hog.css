@@ -17,9 +17,10 @@ body {
     table-layout: fixed;
     width: 800px;
     background-color: #8F8BBE;
+}
+
+#grid td {
     border-collapse: collapse;
     border-width: 3px;
     border-color: #FFFFFF;
 }
-
-
