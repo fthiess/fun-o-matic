@@ -33,6 +33,7 @@
 #     work for other subs
 #   - Get consistent: is it csaAgent or CsaAgent?
 #   - Work out whether we need the duplicate "use" statements
+#   - Consider adding other parameters, like configKey, to config file
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -73,13 +74,15 @@ $main::configFile  = "$Bin/csaAgent.cfg";   # Name of config file used by CSA
 $main::configKey   = 'my key';              # Encryption key used on the config file
 $main::authWindow  =  20;                   # Authentication time window, seconds
 $main::authGCLimit =  50;                   # Max size of auth token cache before we garbage collect
+
+qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::myIP = $1;
+
+
+# Set up csaAgent's default configuration
 my %defaultConfig =
     (authPassword => 'CHANGE_ME', # Default authentication password
      listenPort   => 8013,                  # Default port csaAgent will listen on for commands
     );
-
-qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::ip = $1;
-
 
 # Read the config file, if there is one; if there isn't set up
 # the default configuration
@@ -94,7 +97,7 @@ if (-e $main::configFile) {
         {local(undef $/);  #Setup to slurp the file
          $rawText = <CONFIG>;}
 
-        if ( $hash eq sha1_base64($main::ip, $rawText) ) {
+        if ( $hash eq sha1_base64($main::myIP, $rawText) ) {
             my $rawCrypt = decode_base64($rawText);
             $configText = Rijndael::decipher( $main::configKey, $rawCrypt );
             foreach (split /\n/, $configText) {
@@ -126,6 +129,7 @@ if ($useDefaults) {
     $main::config{syslog} = 'syslog' if $p->ping('syslog');
     $p->close();
 }
+
 
 # Create a SOAP daemon; in the actual application, we'll set
 # up as a Windows service, instead
@@ -702,7 +706,7 @@ sub config {
             $plainText .= "$parameter = $value\n";
         }
         my $rawCypher = encode_base64( Rijndael::encipher($main::configKey, $plainText) );
-        my $hash = sha1_base64($main::ip, $rawCypher)."\n";
+        my $hash = sha1_base64($main::myIP, $rawCypher)."\n";
         print CONFIG $hash.$rawCypher;
         close CONFIG;
     }
@@ -761,7 +765,7 @@ use Win32::API;
             defined $authToken and
             not defined $tokenCache{$authToken} and
             abs(time - $timeStamp) <= $main::authWindow) {
-                my $token = sha1_base64($password, $timeStamp, $main::ip, $main::peerAddr)."=";
+                my $token = sha1_base64($password, $timeStamp, $main::myIP, $main::peerAddr)."=";
                 if ($authToken eq $token) {
                     $tokenCache{$authToken} = $timeStamp;    # Cache token so it can't be used again
                     if (keys %tokenCache > $main::authGCLimit) {
