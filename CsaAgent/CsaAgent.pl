@@ -5,21 +5,28 @@
 # daemon for testing purposes.
 # FJT 11 Jan 2004, based on earlier HTTP-based csaClient by GJB
 
+# General principles:  All arguments to functions must be named; since
+# they are interpreted based on their names, their order in the invoking
+# SOAP message is irrelevent.  Any values returned by functions will
+# similarly be named.  If an argument is optional, it may be
+# present in calling SOAP message, missing completely, or present but
+# with a null value.  If a function is unable to perform as expected,
+# it will return a SOAP fault with a descriptive error message.
+
 # Development notes:
-#   - Before reading incoming arguments, first check whether there are
-#     ANY arguments at all by looking at @_.
-#   - Improve comments for each call, including call and return parameters
-#     for each procedure
 #   - Why doesn't the stand-alone .exe work on a machine other than
 #     the development one?  Missing dependencies?
 #   - Is there anything that can be done to fix Win32::Sound::Volume?
-#   - Put subs in an order than looks aesthetic
 #   - Add call to return mounted drives and drive information
 #   - Implement getFiles (see notes under that sub)
 #   - Decide whether or not to merge reboot and shutdown, and to make
 #     extra parameters accessible as optional arguments
 #   - Check out performance results of turning on wire compression,
 #     particularly on ps responses
+#   - Add TLS (or other) authentication
+#   - Function "play" looks in a hard-coded directory; could it look
+#     in a subdirectory of the directory containing the running
+#     CsaAgent instead?
 
 use strict;
 use SOAP::Transport::HTTP;
@@ -59,8 +66,19 @@ use Win32API::Registry 0.21 qw( :ALL );
 
 
 #######################################################################
-# ps: Returns information about currently running processes
-#     in three arrays
+# version: Returns the version number of CsaAgent
+sub version {
+    return SOAP::Data->name('csaVersion' => "CsaAgent version $VERSION");
+}
+#######################################################################
+
+#######################################################################
+# ps: Returns information about currently running processes in three
+#     arrays: "procId" contains process IDs, "path" contains the full
+#     path to the executable for each process, and "userTime" contains
+#     the numbers of seconds of user mode time used by each process.
+#     Entries in each array with the same index correspond to the
+#     same process entity.
 sub ps {
      my (@procId, @userTime, @path);
 
@@ -76,20 +94,20 @@ sub ps {
           }
      }
 
-     return SOAP::Data->name('procId' => \@procId),
-	    SOAP::Data->name('path' => \@path),
+     return SOAP::Data->name('procId'   => \@procId),
+	    SOAP::Data->name('path'     => \@path),
             SOAP::Data->name('userTime' => \@userTime);
 }
-
+#######################################################################
 
 #######################################################################
-# kill: Send kill signal to all processes in input parameter list.
-#       Returns 1 if all kill messages were successful, otherwise 0.
+# kill: Send kill signal to all processes in the "pidList" array
+#       argument.
 sub kill {
      my $failed = 0;
 
+     (scalar(@_) > 2) || die "No processes specified to kill";
      my @pidList = @{pop->method->{'pidList'}};
-
      scalar(@pidList) || die "No processes specified to kill";
      
      foreach my $proc (@pidList) {
@@ -98,49 +116,52 @@ sub kill {
                $failed = 1;
           }
      }
-     
+
      if ($failed) {die "Some specified processes could not be killed";}
      return;
 }
-
+#######################################################################
 
 #######################################################################
-# volume: If called with one parameter, sets the volume to the level
-#         specified.  Regardless of whether a new volume level is
-#         specified or not, returns two values giving the current
-#         left and right volume settings, or -1 if the operation failed.
+# volume: Set volume level.  Regardless of whether or not a new volume
+#         level is specified, the left/right volume levels will be
+#         returned.
 sub volume {
-     my $newVolume = @{pop->method}{qw(newVolume)};
+     my $newVolume;
+     
+     if (scalar(@_) > 2) {
+          $newVolume = @{pop->method}{qw(newVolume)};
+          }
     
      if (defined $newVolume) {
-          $newVolume = 0 if $newVolume < 0;
+          $newVolume =   0 if $newVolume <   0;
           $newVolume = 255 if $newVolume > 255;
           
           defined Win32::Sound::Volume($newVolume) || die "Can't set volume to $newVolume";
      }
     
-     if (not defined Win32::Sound::Volume()) {
-          die "Can't get volume: $!";
-     }
+     defined Win32::Sound::Volume() || die "Can't get volume: $!";
     
      my ($left, $right) = Win32::Sound::Volume();
-# Found a book that says the above line doesn't work properly, and so
-# instead you should do it this way:
-#   my ($left, $right) = unpack("S2",Win32::Sound::Volume());
+     # Found a book that says the above line doesn't work properly, and so
+     # instead you should do it this way:
+     #my ($left, $right) = unpack("S2",Win32::Sound::Volume());
 
      return SOAP::Data->type('int') -> name('left' => $left),
 	    SOAP::Data->type('int') -> name('right' => $right);
 }
-
+#######################################################################
 
 #######################################################################
-# play: If called with a single parameter, will play a sound contained in
-#       a file by that name in the csa\sounds directory.  If called with
-#       no parameter, will return an array containing the names of the
-#       sounds available to be played (which are, the names of the files
-#       in the csa\sounds directory).
+# play: Play a sound, if one is specified.  Regardless of whether or
+#       not a sound is given, a list of available sounds will be
+#       returned.
 sub play {
-     my $soundFile = @{pop->method}{qw(soundFile)};
+     my $soundFile;
+     
+     if (scalar(@_) > 2) {
+          $soundFile = @{pop->method}{qw(soundFile)};
+          }
 
      if (defined $soundFile) {
           my $soundPath = "C:/Program Files/CSA/Sounds/".$soundFile;
@@ -158,19 +179,31 @@ sub play {
      }
      return SOAP::Data->name('soundList' => \@soundList);
 }
-
+#######################################################################
 
 #######################################################################
-# version: returns the version number of CsaAgent
-sub version {
-    return SOAP::Data->name('csaVersion' => "CsaAgent version $VERSION");
+# say: Speak a message in the "message" argument using Microsoft's
+#      Text-to-Speech API.
+sub say {
+     (scalar(@_) > 2) || die "No message specified";   
+     my ($message) = @{pop->method}{qw(message)};
+     defined $message || die "No message specified";
+
+     my $voice = Win32::OLE->new('SAPI.SpVoice');
+     $voice->Speak($message);
+     
+     return;
 }
 #######################################################################
 
 #######################################################################
-# cmd: execute a command and return the results
+# cmd: Execute a command and return the results.
 sub cmd {
-     my ($command, $directory) = @{pop->method}{qw(command directory)};
+     my ($command, $directory);
+     
+     if (scalar(@_) > 2) {
+               ($command, $directory) = @{pop->method}{qw(command directory)};
+          }
 
      defined $command || die "No command specified";
      if (not defined $directory) {
@@ -184,25 +217,15 @@ sub cmd {
 #######################################################################
 
 #######################################################################
-# say: Speak a message using Microsoft's Text-to-Speech API
-sub say {
-     my ($message) = @{pop->method}{qw(message)};
-    
-     defined $message || die "No message specified";
-
-     my $voice = Win32::OLE->new('SAPI.SpVoice');
-     $voice->Speak($message);
-     
-     return;
-}
-#######################################################################
-
-#######################################################################
-# launch: Launch an application
+# launch: Launch an application.
 sub launch {
-     my ($application, $arguments, $directory) =
-          @{pop->method}{qw(application arguments directory)};
+     my ($application, $arguments, $directory);
      
+     if (scalar(@_) > 2) {
+          ($application, $arguments, $directory) =
+               @{pop->method}{qw(application arguments directory)};
+          }
+
      defined $application || die "No executable path specified";
 
      if (not defined $directory) {
@@ -223,7 +246,7 @@ sub launch {
 #######################################################################
 
 #######################################################################
-# reboot: reboot the machine
+# reboot: Reboot the machine.
 sub reboot {
      Win32API::Registry::AllowPriv("SeShutdownPrivilege", 1) ||
           die "Unable to set SeShutdownPrivilege";
@@ -232,21 +255,21 @@ sub reboot {
      my $delay = 0;
      my $force = 1;
      my $message = "";
-     my $reboot = 0;
+     my $reboot = 1;
                 
      Win32::InitiateSystemShutdown($localMachine,
                                    $message,
                                    $delay,
                                    $force,
                                    $reboot) ||
-          die "System reboot failed: $^E";
+          die "Reboot failed: $^E";
      
      return;
 }
 #######################################################################
 
 #######################################################################
-# shutdown: shutdown the machine
+# shutdown: Shutdown the machine.
 sub shutdown {
      Win32API::Registry::AllowPriv("SeShutdownPrivilege", 1) ||
           die "Unable to set SeShutdownPrivilege";
@@ -262,15 +285,19 @@ sub shutdown {
                                    $delay,
                                    $force,
                                    $reboot) ||
-          die "System reboot failed: $^E";
+          die "Shutdown failed: $^E";
      
      return;
 }
 #######################################################################
 
 #######################################################################
-# putFiles: FTP files from a server to the machine the agent resides on
+# putFiles: FTP files from a server to the machine the agent resides
+#           resides on.  This function will recursively send all
+#           directories and files contained in "srcPath", creating
+#           new directories under "tgtPath" as needed.
 sub putFiles {
+     (scalar(@_) > 2)  || die "No parameters specified";
      my ($login, $password, $server, $srcPath, $tgtPath) =
           @{pop->method}{qw(login password server srcPath tgtPath)};
      defined $login    || die "No FTP server login specified";
@@ -302,7 +329,8 @@ sub putFiles {
 #     want, without having to do a lot of coding?
 sub getFiles {
      die "CsaAgent getFiles call not yet implemented";
-     
+
+     (scalar(@_) > 2)  || die "No parameters specified";
      my ($login, $password, $server, $srcPath, $tgtPath) =
           @{pop->method}{qw(login password server srcPath tgtPath)};
      defined $login    || die "No FTP server login specified";
