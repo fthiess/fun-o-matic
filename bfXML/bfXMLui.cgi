@@ -108,7 +108,7 @@ sub playerList {
                             ORDER BY
                                 $sqlSortBy $sortDir
                             LIMIT
-                                $startAt, ".($startAt+$maxRows)
+                                $startAt, $maxRows"
                          );
     my ($ppid, $name, $clanID, $lastSeen, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $rounds);
     
@@ -213,7 +213,7 @@ sub playerHistory {
                             ORDER BY
                                 $sqlSortBy $sortDir
                             LIMIT
-                                $startAt, ".($startAt+$maxRows)
+                                $startAt, $maxRows"
                          );
     my ($roundID, $aliasID, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $station);
     my ($logBaseTime, $roundStartTime, $roundEndTime, $engine, $mod, $map, $gameMode);
@@ -365,7 +365,10 @@ sub roundInfo {
                                 results.roundID = $roundID  AND
                                 players.playerID = results.playerID
                             ORDER BY
-                                $sqlSortBy $sortDir");
+                                $sqlSortBy $sortDir
+                            LIMIT
+                                $startAt, $maxRows"
+                         );
     my ($playerID, $name, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $station);
     my $kd;
     
@@ -505,7 +508,7 @@ sub PrintArrows {
         my $newStart = $startAt > $maxRows ? $startAt - $maxRows : 0;
         print a({href=>$fullURL.$newStart}, 'Previous Page'), br, "\n";
     }
-    if ($rowsFetched = $maxRows) {
+    if ($rowsFetched == $maxRows) {
         print a({href=>$fullURL.($startAt+$maxRows)}, 'Next Page'), br, "\n";
     }
     
