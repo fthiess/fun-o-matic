@@ -196,7 +196,7 @@ use File::Listing;                       # putFiles
 use FindBin qw($Bin);                    # config, play
 use MIME::Base64;                        # config
 use Net::FTP;                            # putFiles, getFiles
-use Win32;                               # idle
+use Win32;                               # idle, msgBox
 use Win32::OLE;                          # say
 use Win32::Process;                      # launch
 use Win32::Process::Info;                # ps
@@ -416,8 +416,8 @@ sub beep {
 
 #######################################################################
 # msgBox: Display a standard Windows message box and return the user's
-#         input to the caller.  See Win32::MsgBox docs for coding
-#         of flags and result.
+#         input to the caller.  Coding of flags and result is in
+#         the documentation of the Win32 module.
 sub msgBox {
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
@@ -644,7 +644,7 @@ sub putFiles {
     $resultText = CsaUtil::ftpPut($ftp, $srcPath, $tgtPath, '');
     $ftp->quit;
 
-    return SOAP::Data -> name(resultText => $resultText);
+    return SOAP::Data->name(resultText => $resultText);
 }
 #######################################################################
 
@@ -740,16 +740,18 @@ sub config {
         }
     
         # If any changes made, save the modified configuration
-        open CONFIG, ">".$main::configFile
-            or die "Unable to update configuration file";
-        my $plainText = '';
-        while ( ($parameter, $value) = each(%main::config) ) {
-            $plainText .= "$parameter = $value\n";
+        if (scalar @parameters) {
+            open CONFIG, ">".$main::configFile
+                or die "Unable to update configuration file";
+            my $plainText = '';
+            while ( ($parameter, $value) = each(%main::config) ) {
+                $plainText .= "$parameter = $value\n";
+            }
+            my $rawCypher = encode_base64( Rijndael::encipher($main::configKey, $plainText) );
+            my $hash = sha1_base64($main::myIP, $rawCypher)."\n";
+            print CONFIG $hash.$rawCypher;
+            close CONFIG;
         }
-        my $rawCypher = encode_base64( Rijndael::encipher($main::configKey, $plainText) );
-        my $hash = sha1_base64($main::myIP, $rawCypher)."\n";
-        print CONFIG $hash.$rawCypher;
-        close CONFIG;
     }
 
     # Regardless of how config was called, return
