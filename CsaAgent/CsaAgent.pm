@@ -200,7 +200,8 @@ sub beep {
 
     my $response = $soapObj->beep( Utilities::authentication($self),
                                    SOAP::Data->type('int')->name(frequency => $_[0]),
-                                   SOAP::Data->type('int')->name(duration  => $_[1]) );
+                                   SOAP::Data->type('int')->name(duration  => $_[1]),
+                                   SOAP::Data->type('int')->name(repeat    => $_[2]) );
 
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;

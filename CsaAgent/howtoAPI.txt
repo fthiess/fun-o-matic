@@ -149,10 +149,13 @@ Speaks some text on the remote machine, using Text-to-Speech conversion.
 BEEP:
 
 Plays a tone on the built-in speaker on the remote machine; the method takes
-two arguments, which specify the frequency (Hz) and duration (seconds) of
-the tone.
+three arguments, which specify the frequency (Hz) and duration (milliseconds)
+of the tone, and how many times the tone should be repeated (each repetition
+being separated by 0.5 second breaks).  All three parameters are optional;
+the default values for any that are not specified are frequency=2000 Hz,
+1000 mS, 1 repetition.
 
-    $success = $csa->beep(2000, 1000);
+    $success = $csa->beep(5000, 750, 3);
 
 -----------------------------------------------------------------------
 MSGBOX:
