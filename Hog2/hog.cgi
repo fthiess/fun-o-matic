@@ -322,14 +322,16 @@ if (param('Execute')) {
     # Turn off output buffering so we get real-time output from here on
     $| = 1;
     
-    print span({name=>'working', id=>'working'}, "Working . . ."), br,
-          start_div({class=>'results'}); 
+    print span({name=>'working', id=>'working'}, "Working . . ."),
+          br,
+          start_div({class=>'results'});
+
     $totalStartTime = [gettimeofday];
 
     # Some commands that don't interact with CsaAgent run slower
     # if multithreaded (like 'wakeUp') or are dangerous because they
-    # use shared data structures (like 'setMode'); so, we catch those
-    # here and run them in a single thread, instead
+    # use shared data structures (like 'setMode'); so instead
+    # we catch those here and run them in a single thread
     if ($command eq 'wakeUp') {
         print hr, h1("Results:"), start_div({class=>'resultText'});
         foreach my $stn (@actOn) {
@@ -339,40 +341,10 @@ if (param('Execute')) {
         print end_div;
     }
     elsif ($command eq 'setMode') {
-        print hr, h1("Result:");
-        
-        my $newMode;
-        if (lc($arg1) eq 'm') {
-            $newMode = 'Maintenance';
-        }
-        elsif (lc($arg1) eq 'n') {
-            $newMode = 'No Charge';
-        }
-        else {
-            $newMode = 'Available';
-        }
-
-        my $pcMode = new Config::Properties();
-        
-        open MODES, "< $showGamesDir/$modeFile"
-            or die "unable to open mode file $showGamesDir/$modeFile for writing";
-        $pcMode->load(*MODES);
-        close MODES;
-        
-        foreach my $stn (@actOn) {
-            $stn =~ s/,$//;
-            $pcMode->setProperty(lc($stationInfo[$stn][0]), $newMode);
-        }
-        
-        open MODES, "> $showGamesDir/$modeFile"
-            or die "unable to open mode file $showGamesDir/$modeFile for writing";
-        $pcMode->store(*MODES, "Station availability as set by Hog");
-        close MODES;
-        
-        print div({class=>'resultText'}, "Selected stations now set to $newMode"), br;
+        print SetMode( lc($arg1), \@actOn ), br;
     }
     
-    # Run everything else multi-threaded
+    # Run all other commands multi-threaded
     else {
         # Start one thread running for each station we're sending a command to
         foreach my $stn (@actOn) {
@@ -682,6 +654,48 @@ sub WakeUp {
     close S;
     
     return "Sent magic packet to UDP $ipAddress:$port with MAC address $mac";
+}
+
+#######################################################################
+Subroutine to change the mode of selected game stations
+#######################################################################
+sub SetMode {
+    my $reqMode = shift;
+    my @stationList = @{pop};
+    
+    my $output = hr . h1("Result:");
+    
+    my $newMode;
+    if ($reqMode eq 'm') {
+        $newMode = 'Maintenance';
+    }
+    elsif ($reqMode eq 'n') {
+        $newMode = 'No Charge';
+    }
+    else {
+        $newMode = 'Available';  # If they didn't pick "M" or "N" we assume "A"
+    }
+
+    my $pcMode = new Config::Properties();
+    
+    open MODES, "< $showGamesDir/$modeFile"
+        or die "unable to open mode file $showGamesDir/$modeFile for writing";
+    $pcMode->load(*MODES);
+    close MODES;
+    
+    foreach my $stn (@stationList) {
+        $stn =~ s/,$//;
+        $pcMode->setProperty(lc($stationInfo[$stn][0]), $newMode);
+    }
+    
+    open MODES, "> $showGamesDir/$modeFile"
+        or die "unable to open mode file $showGamesDir/$modeFile for writing";
+    $pcMode->store(*MODES, "Station availability as set by Hog");
+    close MODES;
+    
+    $output .= div({class=>'resultText'}, "Selected stations now set to $newMode") . br;
+    
+    return $output;
 }
 
 #######################################################################
