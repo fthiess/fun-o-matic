@@ -1,84 +1,96 @@
 #!/usr/bin/perl -w
+
+# This piece of code implements an encrypted configuration file.
+
 use strict;
 
 use Crypt::CBCeasy qw(Rijndael);
 use Crypt::Rijndael;
 use MIME::Base64;
+use FindBin qw($Bin);
 
-my (%config, %newConfig, $param, $value);
+my (%config, $configText);
+my $input;
 
-my $key = "some arbitrary key";
+my $configFile = $Bin."/csa.xfg";
+my $key = "my key";
 
-#######################################################################
-# Read a plain-text config file into %config
-#######################################################################
-my $myDir = qx/cd/;
-chop $myDir;
-my $fileBase = $myDir."/csa.cfg";
-
-open CONFIG, $fileBase;
-
-while (<CONFIG>) {
-    chomp;
-    s/#.*//; s/^\s+//; s/\s+$//;  # clear whitespace & comments
-    next unless length;
-    ($param, $value) = split(/\s*=\s*/, $_, 2);
-    $config{$param} = $value;
+if (not -e $configFile) {
+    print "No config file exists; establishing default parameters.\n";
+    %config = ("param1" => "default1",
+               "param2" => "default2"
+              );
 }
 
-print "We've read the following configuration:\n";
-while (($param, $value) = each(%config)) {
-    print "$param = $value\n";
+#######################################################################
+# Read an encrypted config file into %config
+#######################################################################
+else {
+    open CONFIG, $configFile;
+    
+    {local(undef $/);  #Setup to slurp the file
+     $configText = Rijndael::decipher( $key, decode_base64(<CONFIG>) );}
+    
+    if (not $configText =~ s/CSA Configuration\n//) {
+        die "Invalid config file"
+    };
+    foreach (split /\n/, $configText) {
+        s/#.*//; s/^\s+//; s/\s+$//;  # clear whitespace & comments
+        next unless length;
+        my ($param, $value) = split(/\s*=\s*/, $_, 2);
+        $config{$param} = $value;
+    }
+    
+    close CONFIG;
 }
 
-close CONFIG;
-
 #######################################################################
-# Change some parameters
+# config
+# Display complete existing configuration
 #######################################################################
-$config{'newParam'} = 50;
-$config{'newParam2'} = "Some meaningless string";
-
-#######################################################################
-# Write encrypted config file
-#######################################################################
-my $plainText ="";
-while (($param, $value) = each(%config)) {
-    $plainText .= $plainText."$param = $value\n";
+if (@ARGV == 0) {
+    print "Complete configuration:\n";
+    while (my ($param, $value) = each(%config)) {
+        print "$param = $value\n";
+    }
+    exit; # Don't re-write the config file
 }
 
-my $cypherText = encode_base64( Rijndael::encipher($key, $plainText) );
-
-open CRYPT, ">".$fileBase.".crypt";
-print CRYPT $cypherText;
-close CRYPT;
+#######################################################################
+# config <key>
+# Display existing configuration for one key
+#######################################################################
+elsif (@ARGV == 1) {
+    print "$ARGV[0] = $config{$ARGV[0]}\n";
+    exit;  # Don't re-write the config file
+}
 
 #######################################################################
-# Read encrypted file into new hash
+# config <key> <value>
+# If <value> is null, delete a key; otherwise, add or change its
+# value. Either way, write out the newly modified config file.
 #######################################################################
-open CRYPT, $fileBase.".crypt";
-#my $cryptText ="";
-#while (<CRYPT>) {
-#    $cryptText .= $cryptText.$_;
-#}
-#close CRYPT;
+elsif (@ARGV == 2) {
+    if ($ARGV[1] eq "") {
+        delete $config{$ARGV[0]};
+        print "Key $ARGV[0] deleted.\n";
+    }
+    
+    else {
+        $config{$ARGV[0]} = $ARGV[1];
+        print "Added: $ARGV[0] = $ARGV[1]\n";
+    }
+    
+    open CONFIG, ">".$configFile;
 
-local($/)
+    my $plainText = "CSA Configuration\n";  # Config file header
+    while (my ($param, $value) = each(%config)) {
+        $plainText .= "$param = $value\n";
+    }
+    
+    print CONFIG encode_base64( Rijndael::encipher($key, $plainText) );
 
-#my $newPlainText = Rijndael::decipher( $key, decode_base64($cryptText) );
+    close CONFIG;
 
-my $newPlainText = Rijndael::decipher( $key, decode_base64(<CRYPT>) );
-print "NEW ENCRYPTED FILE CONTENTS:\n$newPlainText";
-
-#while (<CONFIG>) {
-#    chomp;
-#    s/#.*//; s/^\s+//; s/\s+$//;  # clear whitespace & comments
-#    next unless length;
-#    ($param, $value) = split(/\s*=\s*/, $_, 2);
-#    $newConfig{$param} = $value;
-#}
-#
-#print "We've read the following NEW configuration from the ENCRYPTED file:\n";
-#while (($param, $value) = each(%newConfig)) {
-#    print "$param = $value\n";
-#}
+    print "Modified config file written.\n";
+}
