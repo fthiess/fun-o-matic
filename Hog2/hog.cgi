@@ -661,7 +661,7 @@ sub WakeUp {
 #######################################################################
 sub SetMode {
     my $reqMode = shift;
-    my $stationList = @{shift};
+    my $stationListRef = shift;
     
     my $output = hr . h1("Result:");
     
@@ -683,7 +683,7 @@ sub SetMode {
     $pcMode->load(*MODES);
     close MODES;
     
-    foreach my $stn (@stationList) {
+    foreach my $stn ( @{stationListRef} ) {
         $stn =~ s/,$//;
         $pcMode->setProperty(lc($stationInfo[$stn][0]), $newMode);
     }
