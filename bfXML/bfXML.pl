@@ -1044,8 +1044,10 @@ sub dbWrite {
             $sth3->execute;
             $ppid = $dbh->{'mysql_insertid'};  # Caution if porting: MySQL-specific feature
             $players[$i]{ppid} = $ppid;
+            $pLastSeen =0; $pScore = 0; $pHK = 0; $pBK = 0; $pSK = 0; $pTK = 0; $pDeaths = 0;
+            $pFC = 0; $pCTF = 0; $pAlive1 = 0; $pAlive2 = 0; $pSkill = 0; $pRounds = 0;
         }
-        
+
         my $alive = $players[$i]{aliveTeam1} + $players[$i]{aliveTeam2};
         next if $alive < 60 * $minTime;
         
@@ -1075,7 +1077,7 @@ sub dbWrite {
         my $addedSkill = $age < $decayLimit
             ? $skill * $decayMultiplier ** int($age / $decayPeriod)
             : 0;
-        
+
         $sth4->bind_param( 1, $pLastSeen,                          SQL_INTEGER);
         $sth4->bind_param( 2, $pScore  + $players[$i]{score},      SQL_INTEGER);
         $sth4->bind_param( 3, $pHK     + $players[$i]{humanKills}, SQL_INTEGER);
