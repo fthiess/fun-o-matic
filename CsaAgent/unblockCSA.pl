@@ -26,21 +26,11 @@ my $soap = SOAP::Lite
              options => {compress_threshold => 5000}
              );
 
-# Test version function
-
-print "*** Starting test of $command\n";
-
 $response = $soap->version(&authentication);
 
 if ($response->fault) {
-    print "$command failed: ", $response->faultstring, "\n";
+    print "'version' command failed: ", $response->faultstring, "\n";
 }
-else {
-    print "Response: ", $response->method->{csaVersion}, "\n";
-}
-
-print "*** Test of $command finished\n";
-
 
 exit;
 
