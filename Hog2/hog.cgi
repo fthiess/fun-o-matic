@@ -537,240 +537,237 @@ exit;
 # simultaneously being sent to.
 #######################################################################
 sub execMethod {
-        my ($stn, $command, $arg1, $arg2, $arg3) = @_;
-        
-        my $pcName = $stationInfo[$stn][0];
-        my $output;
-        
-        my $csa = CsaAgent->new($stationInfo[$stn][1], $csaPort, $csaPassword);
-        
-        ###########################################################
-        if ($command eq 'version') {
-            my ($success, $result) = $csa->version;
-	    $output = "version response:" . br . $result;
-        }
-        ###########################################################
-        elsif ($command eq 'authCheck') {
-            my $startTimeRef = [gettimeofday];
-            my @result = $csa->authCheck;
-            my $elapsedTime = tv_interval( $startTimeRef );
-            my $success = shift @result;
-            $output = pre(
-                      "           epochTime = $result[0]\n",
-                      "           deltaTime = $result[1]\n",
-                      "Elapsed command time = $elapsedTime\n",
-                      "  Adjusted deltaTime = ", $result[1] - $elapsedTime, "\n",
-                      "          authWindow = $result[2]\n",
-                      "       CsaAgent's IP = $result[3]\n",
-                      "             Peer IP = $result[4]\n",
-                         );
-        }
-        ###########################################################
-        elsif ($command eq 'ps') {
-            my ($success, $procRef, $nameRef, $timeRef, $memRef, $pathRef) = $csa->ps;
-            my @procId   = @$procRef;
-            my @name     = @$nameRef;
-            my @userTime = @$timeRef;
-            my @memory   = @$memRef;
-            my @path     = @$pathRef;
-            
-            $output = "Running Processes:" . br . "\n" . start_pre .
-                      "PID   Name                   User Mode Time  Memory   Path to Executable\n";
-            my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
-            foreach my $index (@indexSortedByPid) {
-                $output .= sprintf "%4d  %-20s   %11.6f    %6dK   %s\n",
-                           $procId[$index],
-                           $name[$index],
-                           $userTime[$index],
-                           int($memory[$index]/1024),
-                           $path[$index];
-            }
-            $output .= end_pre;
-        }
-        ###########################################################
-        elsif ($command eq 'kill') {
-            my ($success, $answer) = $csa->kill( [$arg1, $arg2, $arg3] );
-            $output = $success ? "kill succeeded" : "kill FAILED";
-            $output .= br . "Returned value = $answer";
-        }
-        ###########################################################
-        elsif ($command eq 'idle') {
-            my ($success, $idleTime, $sinceStart) = $csa->idle;
-            my $hrs = int($idleTime/3600);
-            my $min = int($idleTime%3600/60);
-            my $sec = $idleTime - 3600*$hrs - 60*$min;
-            $output = "Station idle since $time{'dd-Mon-yy ?H:mm:ssam', time-$idleTime} ";
-	    $output .= sprintf("(idle for %d:%02d:%02d)",$hrs,$min,$sec) . br;
-            $output .= "Station last restarted at $time{'dd-Mon-yy ?H:mm:ssam', time-$sinceStart}";
-        }
-        ###########################################################
-        elsif ($command eq 'volume') {
-            my ($success, $left, $right) = $csa->volume($arg1);
-            $output = "Left Volume = $left" . br . "Right Volume = $right";
-        }
-        ###########################################################
-        elsif ($command eq 'play') {
-            my ($success, $answer) = $csa->play($arg1);
-            if ($success) {
-                $output = "Available sounds:" . br . "\n" . start_pre;
-                foreach my $sound ( @$answer ) {
-                            $output .= "    $sound\n";
-                }
-                $output .= end_pre;
-            }
-            else {
-                $output = "play FAILED: $answer";
-            }
-        }
-        ###########################################################
-        elsif ($command eq 'say') {
-            my $success= $csa->say($arg1);
-            $output = $success ? "say succeeded" : "say FAILED";
-        }
-        ###########################################################
-        elsif ($command eq 'beep') {
-            my $success= $csa->beep($arg1, $arg2);
-            $output = $success ? "beep succeeded" : "beep FAILED";
-        }
-        ###########################################################
-        elsif ($command eq 'msgBox') {
-            my ($success, $answer) = $csa->msgBox($arg1, $arg2, $arg3);
-            $output = $success ? "msgBox succeeded" : "msgBox FAILED";
-            $output .= br . "Returned value = $answer";
-        }
-        ###########################################################
-        elsif ($command eq 'cmd') {
-            my ($success, $answer) = $csa->cmd($arg1, $arg2);
-            $output = $success ? "cmd succeeded; " : "cmd FAILED; ";
-            $output .= "response to command:" . br . pre( escapeHTML($answer) );
-        }
-        ###########################################################
-        elsif ($command eq 'launch') {
-            my ($success, $answer) = $csa->launch($arg1, $arg2, $arg3);
-            $output = $success ? "launch succeeded; " : "launch FAILED; ";
-            $output .= "response to launch: $answer";
-        }
-        ###########################################################
-        elsif ($command eq 'shutdown') {
-            my ($success, $answer) = $csa->shutdown;
-            $output = $success ? "shutdown succeeded" : "shutdown FAILED";
-        }
-        ###########################################################
-        elsif ($command eq 'reboot') {
-            my ($success, $answer) = $csa->reboot;
-            $output = $success ? "reboot succeeded" : "reboot FAILED";
-        }
-        ###########################################################
-        elsif ($command eq 'blockInput') {
-            my $success = $csa->blockInput;
-            $output = $success ? "blockInput succeeded" : "blockInput FAILED";
-        }
-        ###########################################################
-        elsif ($command eq 'unBlockInput') {
-            my $success = $csa->unBlockInput;
-            $output = $success ? "unBlockInput succeeded" : "unBlockInput FAILED";
-        }
-        ###########################################################
-        elsif ($command eq 'drives') {
-            my ($success, $rootRef, $drNameRef, $serialNumberRef, $fsTypeRef, $driveTypeRef) =
-                $csa->drives;
-            my @root         = @$rootRef;
-            my @drName       = @$drNameRef;
-            my @serialNumber = @$serialNumberRef;
-            my @fsType       = @$fsTypeRef;
-            my @driveType    = @$driveTypeRef;
-            
-            $output = "Drives:" . br . start_pre . "\n" .
-                      "ROOT   NAME          SERIAL NUMBER  FILE SYS    TYPE\n";
-            foreach my $index (0..scalar(@root)-1) {
-                $output .= sprintf "%3s  %-15s %12d   %-8s  %s\n",
-                    $root[$index],$drName[$index],$serialNumber[$index],$fsType[$index],$driveType[$index];
-            }
-            $output .= end_pre;
-        }
-        ###########################################################
-        elsif ($command eq 'putFiles') {
-            my ($success, $answer) = $csa->putFiles($arg1, $arg2);
-            $output = $success ? "putFiles succeeded; " : "putFiles FAILED; ";
-            $output .= "response:" . br . pre( escapeHTML($answer) );
-        }
-        ###########################################################
-        elsif ($command eq 'getFiles') {
-            my ($success, $answer) = $csa->getFiles($arg1, $arg2);
-            $output = $success ? "getFiles succeeded; " : "getFiles FAILED; ";
-            $output .= "response:" . br . pre( escapeHTML($answer) );
-        }
-        ###########################################################
-        elsif ($command eq 'config') {
-            my ($success, my $paramRef, my $valueRef) = $csa->config;
-            if ($success) {
-                $output = "Config command succeeded; returned configuration:" . br . start_pre . "\n";
-                foreach my $index (0..scalar(@$paramRef)-1) {
-                    $output .= "     ${$paramRef}[$index] = ${$valueRef}[$index]\n";
-                }
-                $output .= end_pre;
-            }
-            else {
-                $output = "Config command failed: $paramRef";
-            }
-        }
-        ###########################################################
-        elsif ($command eq 'identify') {
-            my $success = $csa->say($pcName);
-            $output = $success ? "identify succeeded" : "identify FAILED";
-        }
-        ###########################################################
-        elsif ($command eq 'wakeUp') {
-            $output = WakeUp( $stationInfo[$stn][2] );
-        }
-        ###########################################################
-        elsif ($command eq 'ping') {
-            $output = pre( `ping -c 3 $stationInfo[$stn][1]` );
-        }
-        ###########################################################
-        elsif ($command eq 'setAvail' or
-               $command eq 'setMtc'   or
-               $command eq 'setNoChg'     ) {
-            
-            my $newMode;
-            
-            if ($command eq 'setMtc') {
-                $newMode = 'Maintenance';
-            }
-            elsif ($command eq 'setNoChg') {
-                $newMode = 'No Charge';
-            }
-            else {
-                $newMode = 'Available';
-            }
-            # Can we do read/write in one step with a rewind?
-            open PROPS, "+> $showGamesDir/$modeFile"
-                or die "unable to open mode file $showGamesDir/$modeFile for reading and writing";
-
-            my $pcMode = new Config::Properties();
-            $pcMode->load(*PROPS);   # Why the typeglob?
-
-            seek PROPS, 0; # Rewind
-
-            $pcMode->changeProperty(lc($pcName), $newMode);
-            #$pcMode->format( '%s = %s' );   # Don't think we need this
-            $pcMode->store(*PROPS, 
-                              "Station availability as set ".
-                              "by HOG to ".
-                              "'Available', 'No Charge' or 'Maintenance'");
-            close(PROPS);
+    my ($stn, $command, $arg1, $arg2, $arg3) = @_;
     
-            $output = "$pcName now set to $newMode";
+    my $pcName = $stationInfo[$stn][0];
+    my $output;
+    
+    my $csa = CsaAgent->new($stationInfo[$stn][1], $csaPort, $csaPassword);
+    
+    ###########################################################
+    if ($command eq 'version') {
+        my ($success, $result) = $csa->version;
+        $output = "version response:" . br . $result;
+    }
+    ###########################################################
+    elsif ($command eq 'authCheck') {
+        my $startTimeRef = [gettimeofday];
+        my @result = $csa->authCheck;
+        my $elapsedTime = tv_interval( $startTimeRef );
+        my $success = shift @result;
+        $output = pre(
+                  "           epochTime = $result[0]\n",
+                  "           deltaTime = $result[1]\n",
+                  "Elapsed command time = $elapsedTime\n",
+                  "  Adjusted deltaTime = ", $result[1] - $elapsedTime, "\n",
+                  "          authWindow = $result[2]\n",
+                  "       CsaAgent's IP = $result[3]\n",
+                  "             Peer IP = $result[4]\n",
+                     );
+    }
+    ###########################################################
+    elsif ($command eq 'ps') {
+        my ($success, $procRef, $nameRef, $timeRef, $memRef, $pathRef) = $csa->ps;
+        my @procId   = @$procRef;
+        my @name     = @$nameRef;
+        my @userTime = @$timeRef;
+        my @memory   = @$memRef;
+        my @path     = @$pathRef;
+        
+        $output = "Running Processes:" . br . "\n" . start_pre .
+                  "PID   Name                   User Mode Time  Memory   Path to Executable\n";
+        my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
+        foreach my $index (@indexSortedByPid) {
+            $output .= sprintf "%4d  %-20s   %11.6f    %6dK   %s\n",
+                       $procId[$index],
+                       $name[$index],
+                       $userTime[$index],
+                       int($memory[$index]/1024),
+                       $path[$index];
         }
-        ###########################################################
+        $output .= end_pre;
+    }
+    ###########################################################
+    elsif ($command eq 'kill') {
+        my ($success, $answer) = $csa->kill( [$arg1, $arg2, $arg3] );
+        $output = $success ? "kill succeeded" : "kill FAILED";
+        $output .= br . "Returned value = $answer";
+    }
+    ###########################################################
+    elsif ($command eq 'idle') {
+        my ($success, $idleTime, $sinceStart) = $csa->idle;
+        my $hrs = int($idleTime/3600);
+        my $min = int($idleTime%3600/60);
+        my $sec = $idleTime - 3600*$hrs - 60*$min;
+        $output = "Station idle since $time{'dd-Mon-yy ?H:mm:ssam', time-$idleTime} ";
+        $output .= sprintf("(idle for %d:%02d:%02d)",$hrs,$min,$sec) . br;
+        $output .= "Station last restarted at $time{'dd-Mon-yy ?H:mm:ssam', time-$sinceStart}";
+    }
+    ###########################################################
+    elsif ($command eq 'volume') {
+        my ($success, $left, $right) = $csa->volume($arg1);
+        $output = "Left Volume = $left" . br . "Right Volume = $right";
+    }
+    ###########################################################
+    elsif ($command eq 'play') {
+        my ($success, $answer) = $csa->play($arg1);
+        if ($success) {
+            $output = "Available sounds:" . br . "\n" . start_pre;
+            foreach my $sound ( @$answer ) {
+                        $output .= "    $sound\n";
+            }
+            $output .= end_pre;
+        }
+        else {
+            $output = "play FAILED: $answer";
+        }
+    }
+    ###########################################################
+    elsif ($command eq 'say') {
+        my $success= $csa->say($arg1);
+        $output = $success ? "say succeeded" : "say FAILED";
+    }
+    ###########################################################
+    elsif ($command eq 'beep') {
+        my $success= $csa->beep($arg1, $arg2);
+        $output = $success ? "beep succeeded" : "beep FAILED";
+    }
+    ###########################################################
+    elsif ($command eq 'msgBox') {
+        my ($success, $answer) = $csa->msgBox($arg1, $arg2, $arg3);
+        $output = $success ? "msgBox succeeded" : "msgBox FAILED";
+        $output .= br . "Returned value = $answer";
+    }
+    ###########################################################
+    elsif ($command eq 'cmd') {
+        my ($success, $answer) = $csa->cmd($arg1, $arg2);
+        $output = $success ? "cmd succeeded; " : "cmd FAILED; ";
+        $output .= "response to command:" . br . pre( escapeHTML($answer) );
+    }
+    ###########################################################
+    elsif ($command eq 'launch') {
+        my ($success, $answer) = $csa->launch($arg1, $arg2, $arg3);
+        $output = $success ? "launch succeeded; " : "launch FAILED; ";
+        $output .= "response to launch: $answer";
+    }
+    ###########################################################
+    elsif ($command eq 'shutdown') {
+        my ($success, $answer) = $csa->shutdown;
+        $output = $success ? "shutdown succeeded" : "shutdown FAILED";
+    }
+    ###########################################################
+    elsif ($command eq 'reboot') {
+        my ($success, $answer) = $csa->reboot;
+        $output = $success ? "reboot succeeded" : "reboot FAILED";
+    }
+    ###########################################################
+    elsif ($command eq 'blockInput') {
+        my $success = $csa->blockInput;
+        $output = $success ? "blockInput succeeded" : "blockInput FAILED";
+    }
+    ###########################################################
+    elsif ($command eq 'unBlockInput') {
+        my $success = $csa->unBlockInput;
+        $output = $success ? "unBlockInput succeeded" : "unBlockInput FAILED";
+    }
+    ###########################################################
+    elsif ($command eq 'drives') {
+        my ($success, $rootRef, $drNameRef, $serialNumberRef, $fsTypeRef, $driveTypeRef) =
+            $csa->drives;
+        my @root         = @$rootRef;
+        my @drName       = @$drNameRef;
+        my @serialNumber = @$serialNumberRef;
+        my @fsType       = @$fsTypeRef;
+        my @driveType    = @$driveTypeRef;
+        
+        $output = "Drives:" . br . start_pre . "\n" .
+                  "ROOT   NAME          SERIAL NUMBER  FILE SYS    TYPE\n";
+        foreach my $index (0..scalar(@root)-1) {
+            $output .= sprintf "%3s  %-15s %12d   %-8s  %s\n",
+                $root[$index],$drName[$index],$serialNumber[$index],$fsType[$index],$driveType[$index];
+        }
+        $output .= end_pre;
+    }
+    ###########################################################
+    elsif ($command eq 'putFiles') {
+        my ($success, $answer) = $csa->putFiles($arg1, $arg2);
+        $output = $success ? "putFiles succeeded; " : "putFiles FAILED; ";
+        $output .= "response:" . br . pre( escapeHTML($answer) );
+    }
+    ###########################################################
+    elsif ($command eq 'getFiles') {
+        my ($success, $answer) = $csa->getFiles($arg1, $arg2);
+        $output = $success ? "getFiles succeeded; " : "getFiles FAILED; ";
+        $output .= "response:" . br . pre( escapeHTML($answer) );
+    }
+    ###########################################################
+    elsif ($command eq 'config') {
+        my ($success, my $paramRef, my $valueRef) = $csa->config;
+        if ($success) {
+            $output = "Config command succeeded; returned configuration:" . br . start_pre . "\n";
+            foreach my $index (0..scalar(@$paramRef)-1) {
+                $output .= "     ${$paramRef}[$index] = ${$valueRef}[$index]\n";
+            }
+            $output .= end_pre;
+        }
+        else {
+            $output = "Config command failed: $paramRef";
+        }
+    }
+    ###########################################################
+    elsif ($command eq 'identify') {
+        my $success = $csa->say($pcName);
+        $output = $success ? "identify succeeded" : "identify FAILED";
+    }
+    ###########################################################
+    elsif ($command eq 'wakeUp') {
+        $output = WakeUp( $stationInfo[$stn][2] );
+    }
+    ###########################################################
+    elsif ($command eq 'ping') {
+        $output = pre( `ping -c 3 $stationInfo[$stn][1]` );
+    }
+    ###########################################################
+    elsif ($command eq 'setAvail' or
+           $command eq 'setMtc'   or
+           $command eq 'setNoChg'     ) {
+        
+        my $newMode;
+        
+        if ($command eq 'setMtc') {
+            $newMode = 'Maintenance';
+        }
+        elsif ($command eq 'setNoChg') {
+            $newMode = 'No Charge';
+        }
+        else {
+            $newMode = 'Available';
+        }
 
-	else {
-	    $output = "Command not recognized or not implemented by Hog";
-	}
+        my $pcMode = new Config::Properties();
+        
+        open MODES, "> $showGamesDir/$modeFile"
+            or die "unable to open mode file $showGamesDir/$modeFile for writing";
+        $pcMode->load(*PROPS);
+        close MODES;
+        
+        open MODES, "> $showGamesDir/$modeFile"
+            or die "unable to open mode file $showGamesDir/$modeFile for writing";
+        $pcMode->setProperty(lc($pcName), $newMode);
+        $pcMode->store(*MODES, "Station availability as set by Hog");
+        close MODES;
+        
+        $output = "$pcName now set to $newMode";
+    }
+    ###########################################################
 
-        $output .= br . hr . "\n";
+    else {
+        $output = "Command not recognized or not implemented by Hog";
+    }
 
-	return $output;
+    $output .= br . hr . "\n";
+
+    return $output;
 }
     
 #######################################################################
