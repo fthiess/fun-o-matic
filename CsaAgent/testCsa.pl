@@ -83,7 +83,7 @@ elsif ($command eq 'volume') {
     print "*** Starting test of $command\n";
     
     my $newVol = $ARGV[1];
-print "Sending volume command with arg=$newVol\n";
+
     $response = $soap->volume(
                     &authentication,
                     SOAP::Data->type('int')->name(newVolume => $newVol));
