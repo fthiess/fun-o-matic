@@ -50,11 +50,12 @@ our $VERSION = '2.0a1';
 # Create a SOAP daemon; in the actual application, we'll set
 # up as a Windows service, instead
 
-my $daemon = SOAP::Transport::HTTP::Daemon
+$main::daemon = SOAP::Transport::HTTP::Daemon
   -> new (LocalPort => 8012)
   -> dispatch_to('CsaAgent')
-  -> options({compress_threshold => 5000})
-  -> handle;
+  -> options({compress_threshold => 5000});
+
+$main::daemon->handle;
 
 #######################################################################
 #######################################################################
