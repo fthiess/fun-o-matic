@@ -16,7 +16,7 @@ use Digest::SHA1 qw(sha1_base64);
 $ENV{HTTP_proxy} = "http://localhost:5049/";   # SOAPscope proxy
 
 my $password = "CHANGE_ME";
-my $targetIp = "67.154.136.200";
+qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  my $targetIp = $1;
 
 my $response;
 
@@ -33,7 +33,7 @@ my $command = $ARGV[0];
 if ($command eq 'ps') {
     print "*** Starting test of $command\n";
     
-    $response = $soap->ps;
+    $response = $soap->ps(&authentication);
     
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
@@ -63,7 +63,7 @@ elsif ($command eq 'kill') {
     shift;
     my @pidList = @ARGV;
     
-    $response = $soap->kill(SOAP::Data->name('pidList' => \@pidList));
+    $response = $soap->kill(&authentication, SOAP::Data->name('pidList' => \@pidList));
     
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
@@ -82,8 +82,7 @@ elsif ($command eq 'volume') {
     
     $response = $soap->volume(
                     &authentication,
-                    #SOAP::Data->type('int')->name('newVolume' => $newVol));
-                             );
+                    SOAP::Data->type('int')->name('newVolume' => $newVol));
 
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
@@ -103,7 +102,8 @@ elsif ($command eq 'play') {
     
     my $sound = $ARGV[1];
     
-    $response = $soap->play(SOAP::Data->type('string')->name('soundFile' => $sound));
+    $response = $soap->play(&authentication,
+                            SOAP::Data->type('string')->name('soundFile' => $sound));
 
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
@@ -141,6 +141,7 @@ elsif ($command eq 'cmd') {
     print "*** Starting test of $command\n";
     
     $response = $soap->cmd(
+                    &authentication,
                     SOAP::Data->type('string')->name('command'   => $ARGV[1]),
                     SOAP::Data->type('string')->name('directory' => $ARGV[2])
                     );
@@ -163,8 +164,9 @@ elsif ($command eq 'say') {
     print "*** Starting test of $command\n";
     
     $response = $soap->say(
-            SOAP::Data->type('string')->name('message' => $ARGV[1])
-    );
+                    &authentication,
+                    SOAP::Data->type('string')->name('message' => $ARGV[1])
+                    );
     
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
@@ -179,9 +181,10 @@ elsif ($command eq 'launch') {
     print "*** Starting test of $command\n";
     
     $response = $soap->launch(
-            SOAP::Data->type('string')->name('application' => $ARGV[1]),
-            SOAP::Data->type('string')->name('arguments'   => $ARGV[2]),
-            SOAP::Data->type('string')->name('directory'   => $ARGV[3])
+                        &authentication,
+                        SOAP::Data->type('string')->name('application' => $ARGV[1]),
+                        SOAP::Data->type('string')->name('arguments'   => $ARGV[2]),
+                        SOAP::Data->type('string')->name('directory'   => $ARGV[3])
     );
     
     if ($response->fault) {
@@ -195,7 +198,9 @@ elsif ($command eq 'launch') {
 elsif ($command eq 'reboot') {
     print "*** Starting test of $command\n";
     
-    $response = $soap->reboot;
+    $response = $soap->reboot(
+                        &authentication,
+                        SOAP::Data->type('int')->name('action' => 1));
     
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
@@ -208,7 +213,9 @@ elsif ($command eq 'reboot') {
 elsif ($command eq 'shutdown') {
     print "*** Starting test of $command\n";
     
-    $response = $soap->shutdown;
+    $response = $soap->shutdown(
+                        &authentication,
+                        SOAP::Data->type('int')->name('action' => 0));
     
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
@@ -222,6 +229,7 @@ elsif ($command eq 'putFiles') {
     print "*** Starting test of $command\n";
 
     $response = $soap->putFiles(
+        &authentication,
         SOAP::Data->type('string')->name('login'    => 'csa'),
         SOAP::Data->type('string')->name('password' => 'CHANGE_ME'),
         SOAP::Data->type('string')->name('server'   => 'louie.cyberscapearena.net'),
@@ -246,6 +254,7 @@ elsif ($command eq 'getFiles') {
     print "*** Starting test of $command\n";
 
     $response = $soap->getFiles(
+        &authentication,
         SOAP::Data->type('string')->name('login'    => 'csa'),
         SOAP::Data->type('string')->name('password' => 'CHANGE_ME'),
         SOAP::Data->type('string')->name('server'   => 'louie.cyberscapearena.net'),
@@ -271,7 +280,7 @@ elsif ($command eq 'getFiles') {
 elsif ($command eq 'drives') {
     print "*** Starting test of $command\n";
     
-    $response = $soap->drives;
+    $response = $soap->drives(&authentication);
     
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
@@ -285,9 +294,9 @@ elsif ($command eq 'drives') {
     my @driveType    = @{$arghash->{'driveType'}};
 
     print "Drives:\n",
-        "ROOT   NAME     SERIAL NUMBER  FILE SYS    TYPE\n";
+        "ROOT   NAME          SERIAL NUMBER  FILE SYS    TYPE\n";
     foreach my $index (0..scalar(@root)-1) {
-        printf "%3s  %-10s %12d   %-8s  %s\n",
+        printf "%3s  %-15s %12d   %-8s  %s\n",
             $root[$index],$name[$index],$serialNumber[$index],$fsType[$index],$driveType[$index];
     }
     print "*** Test of $command finished\n";
@@ -302,16 +311,18 @@ elsif ($command eq 'config') {
         if (defined $ARGV[2]) {
             my @v = ($ARGV[2]);
             $response = $soap->config(
+                            &authentication,
                             SOAP::Data->name('parameters' => \@p),
                             SOAP::Data->name('values' => \@v));
         }
         else {
             $response = $soap->config(
+                            &authentication,
                             SOAP::Data->name('parameters' => \@p));
         }
     }
     else {
-        $response = $soap->config;
+        $response = $soap->config(&authentication);
     }
     
     if ($response->fault) {
@@ -333,8 +344,9 @@ elsif ($command eq 'beep') {
     print "*** Starting test of $command\n";
     
     $response = $soap->beep(
-            SOAP::Data->type('int')->name('frequency' => $ARGV[1]),
-            SOAP::Data->type('int')->name('duration'  => $ARGV[2]));
+                    &authentication,
+                    SOAP::Data->type('int')->name('frequency' => $ARGV[1]),
+                    SOAP::Data->type('int')->name('duration'  => $ARGV[2]));
     
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";

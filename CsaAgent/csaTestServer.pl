@@ -11,6 +11,8 @@
 #   - Authentication of commands
 #   - Security warnings optionally logged to syslog
 #   - New functions: idle, beep, drives, getFiles
+#   - Fixed volume function so that it works correctly
+#   - Added compression for large data returns
 #   - Error checking, so that failures will be both graceful and reported
 
 # General principles:  All arguments to functions must be named; since
@@ -21,6 +23,9 @@
 # with a null value.  If a function is unable to perform as expected,
 # it will return a SOAP fault with a descriptive error message.  Any
 # extra arguments, beyond those required by a function, will be ignored.
+# All function calls are authenticated by validating a token carried
+# in the SOAP envelope header; the token can only be created by someone
+# who knows the internal authentication password.
 
 # Immediate To-Do:
 #   - Why doesn't the stand-alone .exe work on a machine other than
@@ -35,6 +40,13 @@
 #     to know anything about SOAP
 #   - Check memory usage; monitor during testing to check for
 #     memory leaks
+#   - Maintain a cache of auth tokens so they can't be reused
+#   - Is there a way to get the name of the caller of a sub?
+#   - Be consistent about whether we need '', "", or nothing on hash refs
+#   - See if authenticate method of bypassing null parameter problem will
+#     work for other subs
+#   - For shutdown, setting the action argument to 0 or 1 seems crude
+#   - Do things break if ALL parameters are deleted from config?
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -173,6 +185,9 @@ sub version {
 #     same process entity.
 sub ps {
     my (@procId, @userTime, @path);
+    
+    my $envelope = pop;
+    CsaUtil::authenticate("ps", $envelope);
 
     my $pi = Win32::Process::Info->new();
     my @info = $pi->GetProcInfo();
@@ -198,8 +213,11 @@ sub kill {
     my $success = 1;
     my @pidList;
     
-    (@_ > 2) or die "No message specified"; 
-    my $pidListRef = pop->method->{'pidList'};
+    my $envelope = pop;
+    CsaUtil::authenticate("kill", $envelope);
+    
+    (@_ > 1) or die "No message specified"; 
+    my $pidListRef = $envelope->method->{'pidList'};
     if (defined $pidListRef) {@pidList = @{$pidListRef};}
     else {die "No processes specified to kill";}
     
@@ -236,10 +254,11 @@ sub volume {
         or die "Failed to import waveOutGetVolume";
     
     my $newVolume;
+
     if (@_ > 1) {
         $newVolume = @{$envelope->method}{qw(newVolume)};
         }
-    print "Setting volume to $newVolume\n";
+
     if (defined $newVolume) {
         $newVolume =   0 if $newVolume <   0;
         $newVolume = 255 if $newVolume > 255;
@@ -269,27 +288,30 @@ sub volume {
 #       not a sound is given, a list of available sounds will be
 #       returned.
 sub play {
-     my $soundFile;
+    my $soundFile;
+    
+    my $envelope = pop;
+    CsaUtil::authenticate("play", $envelope);
      
-     if (@_ > 2) {
-          $soundFile = @{pop->method}{qw(soundFile)};
-          }
+    if (@_ > 1) {
+        $soundFile = @{$envelope->method}{qw(soundFile)};
+        }
 
-     if (defined $soundFile) {
-          my $soundPath = $Bin."/Sounds/".$soundFile;
+    if (defined $soundFile) {
+        my $soundPath = $Bin."/Sounds/".$soundFile;
 
-          -f $soundPath or die "Soundfile $soundFile not found";
-          
-          defined Win32::Sound::Play($soundPath, SND_ASYNC) or die "Can't play $soundFile";
-     }
+        -f $soundPath or die "Soundfile $soundFile not found";
+        
+        defined Win32::Sound::Play($soundPath, SND_ASYNC) or die "Can't play $soundFile";
+    }
 
-     my @soundList;
-     opendir(SOUNDS, $Bin."/Sounds");
-     my @sounds = grep (/\.wav/, readdir(SOUNDS));
-     foreach my $sound (@sounds) {
-          push @soundList, $sound;
-     }
-     return SOAP::Data -> name('soundList' => \@soundList);
+    my @soundList;
+    opendir(SOUNDS, $Bin."/Sounds");
+    my @sounds = grep (/\.wav/, readdir(SOUNDS));
+    foreach my $sound (@sounds) {
+        push @soundList, $sound;
+    }
+    return SOAP::Data -> name('soundList' => \@soundList);
 }
 #######################################################################
 
@@ -297,8 +319,11 @@ sub play {
 # say: Speak a message in the "message" argument using Microsoft's
 #      Text-to-Speech API.
 sub say {
-    (@_ > 2) or die "No message specified";   
-    my ($message) = @{pop->method}{qw(message)};
+    my $envelope = pop;
+    CsaUtil::authenticate("say", $envelope);
+    
+    (@_ > 1) or die "No message specified";   
+    my ($message) = @{$envelope->method}{qw(message)};
     defined $message or die "No message specified";
 
     my $voice = Win32::OLE->new('SAPI.SpVoice');
@@ -313,8 +338,11 @@ sub say {
 sub beep {
     my ($frequency, $duration);
     
-    if (@_ > 2) {  
-        ($frequency, $duration) = @{pop->method}{qw(frequency duration)};
+    my $envelope = pop;
+    CsaUtil::authenticate("beep", $envelope);
+    
+    if (@_ > 1) {  
+        ($frequency, $duration) = @{$envelope->method}{qw(frequency duration)};
     }
     defined $frequency or $frequency = 2000;
     defined $duration  or $duration  = 1000;
@@ -333,8 +361,11 @@ sub beep {
 sub cmd {
     my ($command, $directory);
     
-    if (@_ > 2) {
-        ($command, $directory) = @{pop->method}{qw(command directory)};
+    my $envelope = pop;
+    CsaUtil::authenticate("cmd", $envelope);
+    
+    if (@_ > 1) {
+        ($command, $directory) = @{$envelope->method}{qw(command directory)};
     }
 
     defined $command or die "No command specified";
@@ -353,9 +384,12 @@ sub cmd {
 sub launch {
     my ($application, $arguments, $directory);
     
-    if (@_ > 2) {
+    my $envelope = pop;
+    CsaUtil::authenticate("launch", $envelope);
+    
+    if (@_ > 1) {
         ($application, $arguments, $directory) =
-            @{pop->method}{qw(application arguments directory)};
+            @{$envelope->method}{qw(application arguments directory)};
     }
 
     defined $application or die "No executable path specified";
@@ -379,9 +413,12 @@ sub launch {
 # shutdown: Shutdown or reboot the machine. "action" is 0 for shutdown,
 #           and 1 for reboot.
 sub shutdown {
-    (@_ > 2) or die "No action specified";   
+    my $envelope = pop;
+    CsaUtil::authenticate("shutdown", $envelope);
+    
+    (@_ > 1) or die "No action specified";   
     my ($action, $delay, $force, $message) =
-	@{pop->method}{qw(action delay force message)};
+	@{envelope->method}{qw(action delay force message)};
     defined $action or die "No action specified";
     
     Win32API::Registry::AllowPriv("SeShutdownPrivilege", 1) or
@@ -413,6 +450,9 @@ sub shutdown {
 #         Entries in each array with the same index correspond to the
 #         same drive.
 sub drives {
+    my $envelope = pop;
+    CsaUtil::authenticate("drives", $envelope);
+    
     my (@roots, @names, @serialNumbers, @fsTypes, @driveTypes);
     my ($volName, $volNameBufSize, $serialNum, $maxNameLen, $fsFlags, $fsType, $fsTypeBufSize);
     my %driveDesc = (Win32API::File::DRIVE_UNKNOWN     => "Unknown",
@@ -464,9 +504,12 @@ sub drives {
 sub putFiles {
     my $resultText;
     
-    (@_ > 2) or die "No parameters specified";
+    my $envelope = pop;
+    CsaUtil::authenticate("putFiles", $envelope);
+    
+    (@_ > 1) or die "No parameters specified";
     my ($login, $password, $server, $srcPath, $tgtPath) =
-	@{pop->method}{qw(login password server srcPath tgtPath)};
+	@{$envelope->method}{qw(login password server srcPath tgtPath)};
     defined $login    or die "No FTP server login specified";
     defined $password or die "No FTP server password specified";
     defined $server   or die "No FTP server specified";
@@ -496,9 +539,12 @@ sub putFiles {
 sub getFiles {
     my $resultText;
     
-    (@_ > 2) or die "No parameters specified";
+    my $envelope = pop;
+    CsaUtil::authenticate("getFiles", $envelope);
+    
+    (@_ > 1) or die "No parameters specified";
     my ($login, $password, $server, $srcPath, $tgtPath) =
-	@{pop->method}{qw(login password server srcPath tgtPath)};
+	@{$envelope->method}{qw(login password server srcPath tgtPath)};
     defined $login    or die "No FTP server login specified";
     defined $password or die "No FTP server password specified";
     defined $server   or die "No FTP server specified";
@@ -545,9 +591,12 @@ sub getFiles {
 #         a new encrypted configuration file will be saved.
 sub config {
     my ($parameter, @parameters, $value, @values);
+    
+    my $envelope = pop;
+    CsaUtil::authenticate("config", $envelope);
 
-    if (@_ > 2) {
-        my $argshash = pop->method;
+    if (@_ > 1) {
+        my $argshash = $envelope->method;
         
         my $paramRef = $argshash->{'parameters'};
         if (defined $paramRef) {@parameters = @{$paramRef};}
@@ -579,7 +628,7 @@ sub config {
         }
         my $rawCypher = encode_base64( Rijndael::encipher($main::configKey, $plainText) );
         my $hash = sha1_base64($main::ip, $rawCypher)."\n";
-        print CONFIG $hash.$rawText;
+        print CONFIG $hash.$rawCypher;
         close CONFIG;
     }
 
@@ -690,15 +739,21 @@ sub alarm {
 # a message will be sent to syslog.  All token data will be extracted
 # from the header of the SOAP message CsaAgent is responding to.
 # Arguments: name of command being executed and SOAP envelope.
+# Note that if the AuthPassword config parameter has been deleted,
+# then authentication will be disabled
 sub authenticate {
     my ($cmd, $envelope) = @_;
+    my $password = $main::config{'AuthPassword'};
     
-    my ($timeStamp, $authToken) = @{$envelope->header}{qw(timeStamp authToken)};
+    my $headerHash = $envelope->header;
+    my $timeStamp = $headerHash->{'timeStamp'};
+    my $authToken = $headerHash->{'authToken'};
+
+    return if not defined $password;       # Authentication disabled
 
     if (defined $timeStamp and
         defined $authToken and
         abs(time - $timeStamp) <= $main::authWindow) {
-            my $password = $main::config{'AuthPassword'};
             my $token = sha1_base64($password, $timeStamp, $main::ip)."=";
             return if $authToken eq $token;
     }
