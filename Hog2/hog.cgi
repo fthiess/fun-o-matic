@@ -428,7 +428,8 @@ for (my $row=0; $row < scalar @grid; $row++) {
     for (my $col=0; $col < scalar @{$grid[$row]}; $col++) {
         $station = $grid[$row][$col];
 	if ($station) {
-	    print td( checkbox({ name    => 'actOn',
+	    autoEscape(0);
+            print td( checkbox({ name    => 'actOn',
                                  checked => 0,
                                  value   => "$station,",
                                  label   => span({class=>'stationName'}, $stationInfo[$station][0])
@@ -437,6 +438,7 @@ for (my $row=0; $row < scalar @grid; $row++) {
                             src  => "$rsrcDir/".$icons{$stationIcon[$station]}[0] }),
 		      span({class => 'procList'}, $stationProc[$station])
                     ), "\n";
+            autoEscape(1);
 	}
 	else {
 	    print td;   # Blank cell in grid if @grid has a '0' in this position
