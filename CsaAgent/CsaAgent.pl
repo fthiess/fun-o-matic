@@ -28,15 +28,12 @@
 # who knows the internal authentication password.
 
 # Immediate To-Do:
-#   - Why doesn't the stand-alone .exe work on a machine other than
-#     the development one?  Missing dependencies?  There are probably
-#     more "use" statements in the code now than are really needed, so
-#     clean up after finding .exe problem
 #   - Test everything again, with vigor!  Also check for memory leaks
 #   - Write API module that can be used by anyone without needing
 #     to know anything about SOAP
 #   - See if authenticate method of bypassing null parameter problem will
 #     work for other subs
+#   - Get consistent: is it csaAgent or CsaAgent?
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -55,6 +52,8 @@
 #   - Create WSDL description
 #   - Find a way to keep CsaAgent locked in memory to make it
 #     more responsive
+#   - We ping the default syslog server to see if it exists, but
+#     Net::Ping apparently only works if running as a Windows admin
 
 use strict;
 
@@ -69,19 +68,20 @@ use Net::Ping;
 #use Win32::Service;
 
 our $VERSION = '2.0a1';
-$main::configFile  = "$Bin/csa.cfg";   # Name of config file used by CSA
-$main::configKey   = 'my key';         # Encryption key used on the config file
-$main::authWindow  =  20;              # Authentication time window, seconds
-$main::authGCLimit =  50;              # Max size of token cache before we garbage collect
+$main::configFile  = "$Bin/csaAgent.cfg";   # Name of config file used by CSA
+$main::configKey   = 'my key';              # Encryption key used on the config file
+$main::authWindow  =  20;                   # Authentication time window, seconds
+$main::authGCLimit =  50;                   # Max size of auth token cache before we garbage collect
 my %defaultConfig =
-    (AuthPassword => 'CHANGE_ME'   # Authentication password
+    (authPassword => 'CHANGE_ME', # Default authentication password
+     listenPort   => 8013,                  # Default port csaAgent will listen on for commands
     );
 
 qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::ip = $1;
 
 
 # Read the config file, if there is one; if there isn't set up
-# default configuration
+# the default configuration
 my ($rawText, $configText);
 my $useDefaults = 1;
 
@@ -122,7 +122,7 @@ if ($useDefaults) {
     
     # Create a default syslog server if one named "syslog" responds to pings
     my $p = Net::Ping->new('icmp');  # Danger: ICMP won't work if not running as Admin
-    $main::config{Syslog} = 'syslog' if $p->ping('syslog');
+    $main::config{syslog} = 'syslog' if $p->ping('syslog');
     $p->close();
 }
 
@@ -130,11 +130,11 @@ if ($useDefaults) {
 # up as a Windows service, instead
 
 $main::daemon = SOAP::Transport::HTTP::Daemon
-  -> new (LocalPort => 8012)
+  -> new(LocalPort => $main::config{listenPort})
   -> dispatch_to('CsaAgent')
-  -> options({compress_threshold => 5000});
+  -> options( {compress_threshold => 5000} );
 
-print "csaTestServer daemon now running at ", $main::daemon->url, "\n\n";
+print "csaAgent daemon now running at ", $main::daemon->url, "\n\n";
 
 $main::daemon->handle;
 
@@ -721,7 +721,7 @@ use Win32::API;
 # a message will be sent to syslog.  All token data will be extracted
 # from the header of the SOAP message CsaAgent is responding to.
 # Authenticate's only argument is the SOAP envelope of the command to
-# be authenticated.  Note that if the AuthPassword config parameter
+# be authenticated.  Note that if the authPassword config parameter
 # has been deleted, then authentication will be disabled
 {
     my %tokenCache;
@@ -733,7 +733,7 @@ use Win32::API;
             $evaltext, $is_require) = caller(1);
         $subname =~ s/.*:://;
 
-        my $password = $main::config{AuthPassword};
+        my $password = $main::config{authPassword};
 
         my $headerHash = $envelope->header;
         my $timeStamp = $headerHash->{timeStamp};
@@ -771,12 +771,12 @@ use Win32::API;
     my $syslogObj;
     
     sub syslog {
-        return if not defined $main::config{Syslog};
+        return if not defined $main::config{syslog};
         
         my ($message, $priority) = @_;
         
         if (not defined $syslogObj) {
-            $syslogObj = new Net::Syslog(SyslogHost => $main::config{Syslog},
+            $syslogObj = new Net::Syslog(SyslogHost => $main::config{syslog},
                                          Name       => "CsaAgent",
                                          Facility   => 'authpriv',
                                          Priority   => 'info');

@@ -1,7 +1,7 @@
 #!/usr/local/ActivePerl-5.8/bin/perl -w
 # $Header$
 
-# This client is used to exercise functions in the test CsaAgent
+# This program is used to exercise functions in CsaAgent
 # server daemon.
 # FJT 13 Jan 2004
 
@@ -13,20 +13,22 @@ use SOAP::Lite;
 use Digest::SHA1 qw(sha1_base64);
 use Data::Dumper;
 use Digest::SHA1 qw(sha1_base64);
-$ENV{HTTP_proxy} = "http://localhost:5049/";   # SOAPscope proxy
+#$ENV{HTTP_proxy} = "http://localhost:5049/";   # SOAPscope proxy; un-comment if using SOAPscope
 
-my $password = 'CHANGE_ME';
-qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  my $targetIp = $1;  # Only for local testing
+my $password = 'CHANGE_ME';  # Default authentication password
+my $csaPort  = 8013;                   # Default port csaAgent listens on
+
+my $targetIp = $ARGV[0];  # This really must be an IP address, since it's used for authentication
+my $command  = $ARGV[1];
 
 my $response;
 
+
 my $soap = SOAP::Lite
     -> uri('http://cyberscapearena.com/CsaAgent')
-    -> proxy('http://localhost:8012',
+    -> proxy("http://$targetIp:$csaPort",
              options => {compress_threshold => 5000}
              );
-
-my $command = $ARGV[0];
 
 
 # Test ps function, which returns three arrays
