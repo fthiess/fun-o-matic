@@ -52,3 +52,35 @@ in a second time.
 If you then move to a different PC and try to check out, CsaSave authenticates
 but then nothing is checkout out, and it reports check-out is complete.
 
+
+REGISTRY KEYS SHOWING WHERE SOFTWARE IS INSTALLED
+
+BF1942-------------------------------------------
+HKEY_LOCAL_MACHINE\SOFTWARE\EA GAMES\Battlefield 1942
+GAMEDIR (REG_SZ) = C:\Program Files\EA GAMES\Battlefield 1942
+
+HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\BF1942.exe
+Path (REG_SZ) = C:\Program Files\EA GAMES\Battlefield 1942
+
+BFV----------------------------------------------
+HKEY_LOCAL_MACHINE\SOFTWARE\EA GAMES\Battlefield Vietnam
+GAMEDIR (REG_SZ) = C:\Program Files\EA GAMES\Battlefield Vietnam
+
+HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\BFVietnam.exe
+Path (REG_SZ) = WRONG (Points to WW2 mod)
+
+Joint Ops----------------------------------------
+HKEY_LOCAL_MACHINE\SOFTWARE\NovaLogic\Joint Operations: Typhoon Rising\1.00.0000
+Path (REG_SZ) = C:\Program Files\NovaLogic\Joint Operations Typhoon Rising
+
+
+SOME GENERAL NOTES:
+- Why is the config stored as a bunch of nested hashes?  That seems unnecessarily
+  hard to follow.  It doesn't look like there are any cases where random access
+  to data in those hashes is needed, so why not just save the data as nested
+  arrays?
+- I don't really like using Perl code for the config file; seems too unstable
+  and hard to set up.
+- Seems like server returns an ENORMOUS amount of data to the client; is
+  compression turned on? Would we be better off just returning an "ls -lR"?
+- Will current setup pass through firewall?
