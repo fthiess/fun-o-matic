@@ -11,12 +11,8 @@
 # Development Notes:
 # - Vertically align process names in grid when a station has more than one running
 # - Periodically (at ShowGames scan rate) refresh the display, but keep all form settings
-# - Try to make everything work with Mozilla, IE, and Opera (currently have a problem
-#   with font sizes and text box background colors)
+# - Try to make everything work with Opera, as well as Mozilla
 # - Add logging: record commands issued, stations, time, and user IP address
-# - Do we need a timeout check?  When someone reboots a PC after a SOAP
-#   command has been sent but before the PC has responded, it takes a long
-#   time for things to clear up.
 # - Improve JavaScript quality
 # - General code review and clean-up
 
@@ -44,171 +40,30 @@ my $configFile = "$Bin/hog2.conf";   # Configuration file to be used by Hog2
 #######################################################################
 # Read config file
 #######################################################################
-
-#unless (my $result = do $configFile) {
-#    die "couldn't read config file $configFile: $@"   if $@;
-#    die "couldn't do config file $configFile: $!"     unless defined $result;
-#    die "couldn't run config file $configFile"        unless $result;
-#}
-
-my $showGamesDir  = '/var/www/html/ShowGames';   # Directory where ShowGames lives
-my $showGamesFile = 'usage.csv';                 # ShowGames current station status file
-my $modeFile      = 'StationAvailability.conf';  # ShowGames station mode file
-
-# CsaAgent parameters
-my $csaPort = 8013;
-my $csaPassword = 'CHANGE_ME';
-
-# Hash containing mapping between process "signatures" and the plain-English
-# names of programs
-my %gameSignatures = (
-    'system\armyops.exe'                                => "America's Army",
-    'battlefield 1942\bf1942.exe'                       => 'BF: 1942',
-    'battlefield vietnam\bfvietnam.exe'                 => 'BF: Vietnam',
-    'command and conquer generals\generals.exe'         => 'C&C: Generals',
-    'command & conquer generals zero hour\generals.exe' => 'Gen: Zero Hour',
-    'command and conquer generals\blitzkrieg2.exe'      => 'Blitzkreig2',
-    'diablo ii\game.exe'                                => 'Diablo II',
-    'everquest\eqgame.exe'                              => 'EverQuest',
-    'everquest\_verquest.exe'                           => 'EverQuest',
-    'halo\halo.exe'                                     => 'Halo',
-    'halo custom edition\haloce.exe'                    => 'Halo',
-    'counter-strike\hl.exe'                             => 'Counter-Strike',
-    'counter-strike\cstrike.exe'                        => 'Counter-Strike',
-    'day of defeat\hl.exe'                              => 'Day of Defeat',
-    'deathmatch classic\hl.exe'                         => 'Deathmatch',
-    'half-life\hl.exe'                                  => 'Half Life Engine',
-    'opposing force\hl.exe'                             => 'Opposing Force',
-    'ricochet\hl.exe'                                   => 'Ricochet',
-    'team fortress classic\hl.exe'                      => 'TFC',
-    'planetside\planetside.exe'                         => 'PlanetSide',
-    'starcraft\starcraft.exe'                           => 'StarCraft',
-    'starwarsgalaxies\swgclient_r.exe'                  => 'Star Wars Gal',
-    'launchpad\_aunchpad.exe'                           => 'SOE Launchpad',
-    'launchpad\launchpad.exe'                           => 'SOE Launchpad',
-    'system\ut2003.exe'                                 => 'UT2003',
-    'warcraft iii\war3.exe'                             => 'Warcraft III',
-    'warcraft iii\frozen throne.exe'                    => 'Warcraft III',
-    'bearshare\bearshare.exe'                           => 'BearShare',
-    'desktop\morpheus.exe'                              => 'Morepheus',
-    'kazaa k++\kazaa.kpp'                               => 'Kazaa',
-    'kazaa lite k++\kazaa.kpp'                          => 'Kazaa',
-    'kazaa lite k++\kazaalite.kpp'                      => 'Kazaa',
-    'kazaa\kazaa.exe'                                   => 'Kazaa',
-    'limeshop\limeshop.exe'                             => 'Limewire',
-    'morpheus\morpheus.exe'                             => 'Morepheus',
-    'winmx\winmx.exe'                                   => 'WinMX',
-    'aim\aimwdi~1.exe'                                  => 'AIM',
-    'aim\aim.exe'                                       => 'AIM',
-    'internet explorer\iexplore.exe'                    => 'Internet Explorer',
-    'system32\notepad.exe'                              => 'Notepad',
-    'accessories\wordpad.exe'                           => 'Wordpad',
-    'ventrilo\ventrilo.exe'                             => 'Ventrilo',
-    'teamspeak2_rc2\teamspeak.exe'                      => 'TeamSpeak',
-    'mirc\mirc.exe'                                     => 'MIRC',
-    'windows media player\wmplayer.exe'                 => 'Win Media Player',
-    'quickt~1\quicktimeplayer.exe'                      => 'QuickTime Player',
-    'hyperbowl\hyperbowl.exe'                           => 'Hyperbowl',
-    'the labyrinth plus! edition\thelabyrinth.exe'      => 'Labyrinth',
-    'reader\acrord32.exe'                               => 'Acrobat Reader',
-    'joint operations typhoon rising\jointops.exe'      => 'Joint Ops',
-);
-
-# Hash containing process "signatures" that should be ignored
-my %ignoreSignatures = (
-    'windows\explorer.exe'                => 1,
-    'system32\userinit.exe'               => 1,
-    'system32\ati2sgag.exe'               => 1,
-    'bin\cygrunsrv.exe'                   => 1,
-    'bin\pdkdebug.exe'                    => 1,
-    'sbin\inetd.exe'                      => 1,
-    'bin\cygrunsrv.exe'                   => 1,
-    'sbin\sshd.exe'                       => 1,
-    'battlefield 1942\blackscreen.exe'    => 1,
-    'battlefield vietnam\blackscreen.exe' => 1,
-    'steam\steam.exe'                     => 1,
-    'system32\rundll32.exe'               => 1,
-    'system32\defrag.exe'                 => 1,
-    'updater\wcmdmgr.exe'                 => 1,
-    'system32\taskmgr.exe'                => 1,
-    'bin\bash.exe'                        => 1,
-    'bin\ssh.exe'                         => 1,
-    'windows\sysupd.exe'                  => 1,
-    'system32\logonui.exe'                => 1,
-    'system32\dfrgntfs.exe'               => 1,
-    'system32\umgr32.exe'                 => 1,
-    'system32\ctfmon.exe'                 => 1,
-    'system32\ntvdm.exe'                  => 1,
-    'system32\dpnsvr.exe'                 => 1,
-    'system32\aticav~1.scr'               => 1,
-    'bin\jusched.exe'                     => 1,
-);
-
-my $rsrcDir    = 'resources';      # Where Hog2 icons and sounds are kept
-
-# Sound file to play to signal completion of command execution;
-# comment this out if you don't like it.  File must be in $rsrcDir.
-my $allDoneSnd = 'finished.wav';
-
-# Hash mapping machine states to icon files to display representing those states;
-# first entry for each type of status is the default icon; the second icon is for
-# use to indicate an action is in progress (e.g. flashing).  All icons must be
-# in $rsrcDir.
-my %icons = (
-    'off'                     => ['icon0.gif', 'icon0-f.gif'],
-    'inactive'                => ['icon5.gif', 'icon5-f.gif'],
-    'maintenance'             => ['icon3.gif', 'icon3-f.gif'],
-    'no charge'               => ['icon4.gif', 'icon4-f.gif'],
-    'c:\windows\explorer.exe' => ['icon1.gif', 'icon1-f.gif'],  # A hack: all active machines run this process
-    'in use'                  => ['icon2.gif', 'icon2-f.gif'],  # Another hack: this entry only used internally
-    'no data'                 => ['icon5.gif', 'icon5-f.gif'],  # Also only used internally
-);
-+
-# 2D array giving layout of game stations in the grid that will be displayed
-my @grid = (
-    [ 1,  0,  0,  0],
-    [ 2,  9, 16, 23],
-    [ 3, 10, 17, 24],
-    [ 4, 11, 18,  0],
-    [ 5, 12, 19, 25],
-    [ 6, 13, 20, 26],
-    [ 7, 14, 21,  0],
-    [ 8, 15, 22, 27],
-);
+our $showGamesDir;      # Directory where ShowGames stores information
+our $showGamesFile;     # Name of ShowGames current status file
+our $modeFile;          # Name of ShowGames station mode file
+our $csaPort;           # Port to use to communicate with CsaAgents
+our $csaPassword;       # Authentication password to use with CsaAgents
+our %gameSignatures;    # Hash containing conversions of process signatures to English names
+our %ignoreSignatures;  # Hash containing signatures of processes to ignore
+our $rsrcDir;           # Directory containing icon and sound resource files
+our $allDoneSnd;        # Sound to play when all requested actions are done
+our %icons;             # Icons representing different station states
+our @grid;              # 2D layout of stations into a floor plan grid
+our @stationInfo;       # Names, IP and MAC addresses for each station
 
 
-# Data on stations in game center (note that station '0' can not be used)
-# [0] = station name, [1] = IP address, [2] = MAC address
-my @stationInfo = (
-                    [],  # No station 0
-                    ['Cyber-01', '67.154.136.201', '00:20:ED:71:15:E7'],
-                    ['Cyber-02', '67.154.136.202', '00:20:ED:67:3F:CC'],
-                    ['Cyber-03', '67.154.136.203', '00:20:ED:71:21:57'],
-                    ['Cyber-04', '67.154.136.204', '00:20:ED:6F:55:FF'],
-                    ['Cyber-05', '67.154.136.205', '00:20:ED:75:DA:55'],
-                    ['Cyber-06', '67.154.136.206', '00:20:ED:71:21:56'],
-                    ['Cyber-07', '67.154.136.207', '00:20:ED:71:15:E5'],
-                    ['Cyber-08', '67.154.136.208', '00:20:ED:77:0A:33'],
-                    ['Cyber-09', '67.154.136.209', '00:20:ED:72:64:85'],
-                    ['Cyber-10', '67.154.136.210', '00:20:ED:6F:CF:A9'],
-                    ['Cyber-11', '67.154.136.211', '00:20:ED:77:0A:48'],
-                    ['Cyber-12', '67.154.136.212', '00:20:ED:6F:6A:21'],
-                    ['Cyber-13', '67.154.136.213', '00:20:ED:77:05:E3'],
-                    ['Cyber-14', '67.154.136.214', '00:20:ED:71:15:F2'],
-                    ['Cyber-15', '67.154.136.215', '00:20:ED:71:21:55'],
-                    ['Cyber-16', '67.154.136.216', '00:20:ED:6F:CF:A8'],
-                    ['Cyber-17', '67.154.136.217', '00:20:ED:71:21:5C'],
-                    ['Cyber-18', '67.154.136.218', '00:04:5A:8D:05:8F'],
-                    ['Cyber-19', '67.154.136.219', '00:20:ED:75:DA:4B'],
-                    ['Cyber-20', '67.154.136.220', '00:20:ED:71:21:5E'],
-                    ['Cyber-21', '67.154.136.221', '00:20:ED:75:DA:45'],
-                    ['Cyber-22', '67.154.136.222', '00:20:ED:6A:1A:DA'],
-                    ['Cyber-23', '67.154.136.223', '00:20:ED:77:0A:2B'],
-                    ['Cyber-24', '67.154.136.224', '00:20:ED:6F:56:01'],
-                    ['Cyber-25', '67.154.136.225', '00:20:ED:71:21:4D'],
-                    ['Cyber-26', '67.154.136.226', '00:20:ED:71:15:E6'],
-                    ['Cyber-27', '67.154.136.227', '00:20:ED:71:15:E8'],
-                  );
+unless (my $result = do $configFile) {
+    die "couldn't read config file $configFile: $@"   if $@;
+    die "couldn't do config file $configFile: $!"     unless defined $result;
+    die "couldn't run config file $configFile"        unless $result;
+}
+
+
+#######################################################################
+# Initialize data structures used internally
+#######################################################################
 
 # Hog commands and help text for those commands
 my @hogCmds = (
