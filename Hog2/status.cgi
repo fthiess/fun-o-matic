@@ -200,20 +200,27 @@ qx{/usr/bin/rrdtool graph traffic.png \\
     GPRINT:cdefe:MAX:"Maximum\\:%8.2lf %s"
 };
 
-print <<END;
-<table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse" bordercolor="#111111" width="100%" id="AutoNumber1">
-  <tr>
-    <td width="50%">
-    <img border="0" src="customers.png" width="441" height="162"></td>
-    <td width="50%" rowspan="2">
-    <img border="0" src="/webcam/video.jpg" width="352" height="240"></td>
-  </tr>
-  <tr>
-    <td width="50%">
-    <img border="0" src="traffic.png" width="441" height="162"></td>
-  </tr>
-</table>
-END
+#print <<END;
+#<table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse" bordercolor="#111111" width="100%" id="AutoNumber1">
+#  <tr>
+#    <td width="50%">
+#    <img border="0" src="customers.png" width="441" height="162"></td>
+#    <td width="50%" rowspan="2">
+#    <img border="0" src="/webcam/video.jpg" width="352" height="240"></td>
+#  </tr>
+#  <tr>
+#    <td width="50%">
+#    <img border="0" src="traffic.png" width="441" height="162"></td>
+#  </tr>
+#</table>
+#END
+
+print table({id=>'charts'},
+	    Tr(td(img{src=>'customers.png'}),
+	       td({rowspan=>2}, img{src=>'/webcam/video.jpg'}),
+	      ),
+	    Tr(td(img{src=>'traffing.png'})),
+	   );
 
 #######################################################################
 # Now print the game station grid
