@@ -18,7 +18,9 @@ my $response;
 
 my $soap = SOAP::Lite
     -> uri('http://cyberscapearena.com/CsaAgent')
-    -> proxy('http://localhost:8012');
+    -> proxy('http://localhost:8012',
+             options => {compress_threshold => 5000}
+             );
 
 my $command = $ARGV[0];
 

@@ -20,8 +20,6 @@
 #   - Make drives work properly
 #   - Implement getFiles (see notes under that sub)
 #   - Test shutdown
-#   - Check out performance results of turning on wire compression,
-#     particularly on ps responses
 #   - Add TLS (or other) authentication
 #   - Function "play" looks in a hard-coded directory; could it look
 #     in a subdirectory of the directory containing the running
@@ -29,7 +27,6 @@
 
 use strict;
 use SOAP::Transport::HTTP;
-#use Fcntl qw(:seek);
 #use Win32::Service;
 
 our $VERSION = '2.0a1';
@@ -43,6 +40,7 @@ $ENV{HTTP_proxy} = "http://localhost:5049/";  # SOAPscope proxy
 my $daemon = SOAP::Transport::HTTP::Daemon
   -> new (LocalPort => 8012)
   -> dispatch_to('CsaAgent')
+  -> options({compress_threshold => 5000})
   -> handle;
 
 #######################################################################
