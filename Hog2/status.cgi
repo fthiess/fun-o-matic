@@ -158,7 +158,8 @@ print header,
 #######################################################################
 
 # Create graph showing customers versus time
-`/usr/bin/rrdtool graph customers.png \
+my $createCust = <<END;
+/usr/bin/rrdtool graph customers.png \
 --imgformat=PNG \
 --start=-86400 \
 --title="Active Game Stations" \
@@ -171,10 +172,13 @@ print header,
 --vertical-label="Stations" \
 DEF:a="/var/www/html/cacti/rra/louie_currentlyactive_31.rrd":CurrentlyActive:AVERAGE \
 AREA:a#0000FF:"Stations"  \
-GPRINT:a:LAST:"Current\:%8.2lf %s"`;
+GPRINT:a:LAST:"Current\:%8.2lf %s"
+END
+qx{$createCust};
 
 # Create graph showing router traffic versus time
-`/usr/bin/rrdtool graph traffic.png \
+my $createTraf = <<END;
+/usr/bin/rrdtool graph traffic.png \
 --imgformat=PNG \
 --start=-86400 \
 --title="Router Traffic" \
@@ -196,8 +200,9 @@ GPRINT:cdefa:MAX:"Maximum\:%8.2lf %s\n"  \
 LINE1:cdefe#002A97:"Outbound"  \
 GPRINT:cdefe:LAST:"Current\:%8.2lf %s"  \
 GPRINT:cdefe:AVERAGE:"Average\:%8.2lf %s"  \
-GPRINT:cdefe:MAX:"Maximum\:%8.2lf %s"`;
-
+GPRINT:cdefe:MAX:"Maximum\:%8.2lf %s"
+END
+qx{createTraf};
 
 print <<END;
 <p><b><font size="5">Cyberscape Arena Status Display</font></b></p>
