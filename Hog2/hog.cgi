@@ -30,16 +30,30 @@
 #   some stations complete before all threads have even been fired up?
 # - Programmatically generate JavaScript initialization from Perl data structures
 # - Create blinking icons; modify code to use appropriate blinking icon, not always same one
+# - Is there an easy, simple, and consistent way to integrate the sound playlist into the
+#   user interface, so available sounds show up as a pull-down menu for arg1?
+# - Is there an iconic way to display station volume levels and to allow volume to
+#   be changed in a GUI way?
 
-# CsaAgent Features
-# - Consider adding a "killByName" feature to CsaAgent
+# New CsaAgent Features / Improvements
+# - Consider adding a "killByName" feature to CsaAgent to kill processes by
+#   name or regex
 # - Consider adding a "report" feature to CsaAgent that returns processes,
 #   volume level, idle time, boot time, CD present, blockInput status, etc.
 #   "report" would be used by ShowGames2 scans, instead of "ps"
 # - Make msgBox pop to front of all windows
+# - Screen capture
+# - Add processor and/or bandwidth utilization to some CsaMethod's returned data
 
 # Features for Hog3:
 # - Integration with Librarian and Customer Database
+# - Consider integration with Totals
+# - Scripting: ability to define your own command scripts
+# - More flexibility on placing icons on status grid--not just a
+#   rigid table layout; also, ability to use a custom background, such
+#   as a floorplan.
+# - Consider links to Linux utilities & log files: ability to display
+#   web addresses loaded (via Squid), bandwidth used (via router), etc.
 
 
 use strict;
