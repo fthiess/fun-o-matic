@@ -37,6 +37,7 @@ use strict;
 
 use XML::Parser::PerlSAX;
 use Compress::Zlib;
+use DBI;
 use Time::Local;
 use Time::HiRes qw(gettimeofday tv_interval);
 
@@ -185,6 +186,13 @@ my $fc      =    10.0;  # Flag capture (CTF) points
 my $dc      =     0.2;  # Cost of each death, in points
 my $lb      =     1.1;  # Local bonus multiplier for players with key hashes in localKeys
 my $mf      =  1000.0;  # Generic multipler to make points have a nice value
+
+# Database parameters
+my $dbServer = 'huey.cyberscapearena.net';
+my $db       = 'bfXML';
+my $dbUser   = 'bfXML';
+my $dbPass   = 'CHANGE_ME';
+
 
 # Initialize the parser
 my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
@@ -484,15 +492,7 @@ sub endStats {
                       * $mf / $alive;
             $points *= $lb if defined $localPC and $points > 0;
         }
-        
-        my $kdr;
-        if ($players[$i]{deaths}) {
-            $kdr = ($players[$i]{humanKills}+$players[$i]{botKills}+$players[$i]{sks}+$players[$i]{tks})/$players[$i]{deaths};
-        }
-        else {
-            undef $kdr;
-        }
-        
+                
         printf "%23s %3d %3d %3d %3d %3d %3d %5.2f %3d %3d %3d:%02d  %2s %8.2f\n",
             $players[$i]{name},
             $players[$i]{score},
@@ -501,7 +501,7 @@ sub endStats {
             $players[$i]{sks},
             $players[$i]{tks},
             $players[$i]{deaths},
-            $kdr,
+            ($players[$i]{humanKills}+$players[$i]{botKills}+$players[$i]{sks}+$players[$i]{tks})/($players[$i]{deaths}+1),
             $players[$i]{flags},
             $players[$i]{CTF},
             int($alive/60), $alive%60,
@@ -896,4 +896,16 @@ sub printTime {
     printf '%3d:%02d.%02d (%2d/%2d %2d/%2d) - ',
         $min, $sec, $frac, $humansOnTeam[1], $botsOnTeam[1], $humansOnTeam[2], $botsOnTeam[2];
     return;
+}
+#######################################################################
+# Utility to dump round data to the database
+sub dbWrite {
+    my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass);
+    my $query = "";
+    my $sth = $dbh->prepare($query);
+    $sth->execute;
+    while (my $row = $sth->fetchrow_arrayref) {
+        print join("\t", @$row), "\n";
+    }
+    $dbh->disconnect;
 }
