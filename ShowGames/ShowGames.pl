@@ -120,6 +120,8 @@ my %defaultProcesses =
     'c:\windows\system32\wdfmgr.exe' => 1,
     'c:\windows\system32\wuauclt.exe' => 1,
     'c:\windows\system32\dwwin.exe' => 1,        # Do we really want to hide this one?
+    'c:\windows\lycos-~1.exe' => 1,
+    'c:\windows\lycos-~1.scr' => 1,
 );
 
 # read current station availability status
