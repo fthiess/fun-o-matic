@@ -661,7 +661,7 @@ sub WakeUp {
 #######################################################################
 sub SetMode {
     my $reqMode = shift;
-    my @stationList = @{pop};
+    my $stationList = @{shift};
     
     my $output = hr . h1("Result:");
     
