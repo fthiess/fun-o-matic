@@ -190,7 +190,7 @@ while (<INFILE>)
 
         # exclude stations down for maintenance and the usual non-standard apps
         if ($_ !~ 
-            m{Off|Maintenance|helpsvc|cygrunsrv|pdkdebug|inetd|UMGR32|ctfmon}i)
+            m{Off|Maintenance|helpsvc|cygrunsrv|pdkdebug|mdm|inetd|UMGR32|ctfmon}i)
         {
             if ($_ =~ m{explorer.exe}i)
             {
@@ -226,7 +226,7 @@ my @processTable;
 
 foreach my $processName (keys %processTotal)
 {
-    if ($processName !~ m{helpsvc|cygrunsrv|pdkdebug|inetd|ctfmon})
+    if ($processName !~ m{helpsvc|cygrunsrv|pdkdebug|mdm|inetd|ctfmon})
     {
         push @processTable, 
              sprintf("<tr><td align=right>%d</td><td>%s</td></tr>\n",

@@ -40,7 +40,7 @@ while (<INFILE>)
 
     # exclude the usual non-standard apps
     if ($_ !~ 
-    m{Off|Inactive|Maintenance|No Charge|helpsvc|cygrunsrv|pdkdebug|inetd|UMGR32|ctfmon}i)
+    m{Off|Inactive|Maintenance|No Charge|helpsvc|cygrunsrv|pdkdebug|mdm|inetd|UMGR32|ctfmon}i)
     {
         if ($_ !~ m{explorer.exe}i)
         {
