@@ -614,7 +614,6 @@ sub eventScoreEvent {
     if ($scoreType eq 'Kill') {
         $players[$victimUpid]{deaths}++ if defined $victimUpid;
         if (defined $playerUpid) {
-            $players[$playerUpid]{kills}++;
             $players[$playerUpid]{score}++;
             if ($currentTime - $spawnTime{$victim} < $safeTime) {
                 $players[$playerUpid]{sks}++;
@@ -624,7 +623,6 @@ sub eventScoreEvent {
                 else                     { $players[$playerUpid]{botKills}++;   }
             }
         }
-        $players[$playerUpid]{humanKills}++ if (defined $playerUpid) and (defined $victimUpid);
     }
     elsif ($scoreType eq 'TK') {
         $players[$playerUpid]{tks}++      if defined $playerUpid;
