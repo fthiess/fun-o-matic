@@ -3,7 +3,7 @@
 use SOAP::Lite;
 
 my $soap = SOAP::Lite
-    -> uri('http://cyberscapearena.com/Test')
+    -> uri('http://cyberscapearena.com/TestObject')
     -> proxy('http://louie:8012');
 
 # Test 1: Send a several named parameters to server
