@@ -395,9 +395,9 @@ print Tr(
         td( {width=>'200'},
              popup_menu({name=>'command', onChange=>'UpdateHelp(document.cmdEntry.command)',
                          values=>\@cmdList}) ),
-        td( textfield({class=>'argEntry'}, 'arg1') ),
-        td( textfield({class=>'argEntry'}, 'arg2') ),
-        td( textfield({class=>'argEntry'}, 'arg3') )
+        td( textfield({class=>'argEntry', name=>'arg1'}) ),
+        td( textfield({class=>'argEntry', name=>'arg2'}) ),
+        td( textfield({class=>'argEntry', name=>'arg3'}) )
         ), "\n";
 
 print Tr({class=>'helpText'},
