@@ -210,6 +210,7 @@ while (<INFILE>)
         elsif ($_ =~ m{No Charge})
         {
             $unitIsNoCharge = 1;
+            $unitIsAvailable = 1;
         }
 
     }
