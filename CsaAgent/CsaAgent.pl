@@ -62,11 +62,13 @@
 # - BUG: When doing getFiles on a long name with spaces, file is copied
 #   to server with a single-character filename--that letter being the last
 #   character of the full real name of the file.
+# - BUG: Seems we can't deal with non-standard character sets; Korean
+#   directory name can't be used.
 # - Check for memory leaks
 # - Figure out why CsaAgent.pm doesn't get correct local IP on Louie
 # - Why does volume command sometimes affect Counter-Strike, and sometimes not?
 # - Need a command-line tool for sending messages to CsaAgent; something
-#   suitable for including in croned shell scripts (for example: to make
+#   suitable for including in croned shell scripts (for example: to mqake
 #   a script that will automatically shut everything down at closing time).
 #   This tool can completely replace apiTest.pl and testCsa.pl.
 # - Drives returns empty untyped items for null serial numbers; is
