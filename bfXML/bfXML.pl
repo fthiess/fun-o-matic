@@ -33,7 +33,8 @@
 # Development Notes:
 #
 # To Be Done:
-# - Handle banned players and banned names, as well as Cyber-XX names
+# - Handle banned players and banned names, as well as Cyber-XX names; we
+#   want to see them listed in round results, but not saved as independent players
 # - Command-line parameters
 # - Less than minTime handled correctly? We won't get ref to non-existent players?
 # - Read settings from a config file (Config::Properties ?)
@@ -41,7 +42,6 @@
 # - Monitor a folder for new completed log files
 # - Check out what units are for range calculation; do they vary
 #   depending on map scale?
-# - Clan ranking
 # - What happens when zlib errors out? Any graceful way to catch it?
 # - Objectives and ObjectiveTKs are not tracked, nor are they stored in the
 #   database; should they be, to save work later when DICE implements them?
@@ -53,6 +53,8 @@
 # - Track heals and repairs
 # - Consider doing something with team size data; maybe a bonus for
 #   being on an undersized team?
+# - Database locking so that multiple instances of bfXML running on
+#   different servers can update the same stats database
 
 # Design Decisions:
 # - Log files must have their original names to be loaded in the database;
@@ -328,6 +330,18 @@ my $dbPass   = 'CHANGE_ME';
 my $decayPeriod     = 30.0;  # Days
 my $decayMultiplier =  0.5;
 my $decayLimit      = 90.0;  # Days
+
+# See what command we're supposed to execute, and do it.  bfXML commands:
+#   bfXML parse    parse log files and print the results
+#   bfXML store    parse log files and store the results into a database
+#   bfXML monitor  parse log files, store them into a database, and watch
+#                  for new ones--which will be parsed and stored in their turn.
+# The parse and store commands may be followed by one or more log files or
+# directories of log files; monitor must be followed by the base directories
+# of one or more BF1942/BFV servers running on the local machine, all of whose
+# mod/log directories will be monitored.
+
+my $command = shift @ARGV;
 
 
 # Initialize the parser
