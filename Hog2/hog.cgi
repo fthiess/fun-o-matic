@@ -469,7 +469,7 @@ if (param('Execute')) {
     # Turn off output buffering so we get real-time output from here on
     $| = 1;
     
-    print span({name=>'working', id='working'}, "Working . . ."), br,
+    print span({name=>'working', id=>'working'}, "Working . . ."), br,
           start_div({class=>'results'}); 
     $totalStartTime = [gettimeofday];
 
