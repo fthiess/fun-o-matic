@@ -33,7 +33,6 @@
 # Development Notes:
 #
 # To Be Done:
-# - Change how name changes, team changes, disc/reconn affect upid
 # - Handle banned players and banned names, as well as Cyber-XX names
 # - Command-line parameters
 # - Less than minTime handled correctly? We won't get ref to non-existent players?
@@ -49,8 +48,17 @@
 # - Track heals and repairs
 # - Consider doing something with team size data; maybe a bonus for
 #   being on an undersized team?
-# - Save whether player was on Team 1 or Team 2 in both round stats
-#   and cumulative stats
+# - Name aliases
+
+# Design Decisions:
+# - Log files must have their original names to be loaded in the database;
+#   otherwise we don't know how to date them properly.
+# - Players are assumed to be telling the truth about their names;
+#   whatever name they are playing under is assumed to be who they are.
+#   So, if they change names in the middle of the game, it is assumed
+#   the original player left and a new one took his place.  Same with
+#   keyhashes--the player is assumed to be whoever is identified with
+#   the name they are using, regardless of what their keyhash is.
 
 #######################################################################
 #######################################################################
@@ -510,7 +518,7 @@ sub endStats {
             $skill *= $lb if defined $localPC and $skill > 0;
         }
                 
-        printf "%23s %3d %3d %3d %3d %3d %3d %5.2f %3d %3d  %3d:%02d %3d:%02d  %2s %8.2f\n",
+        printf "%23s %3d %3d %3d %3d %3d %3d %5.2f %3d %3d  %3d:%02d %3d:%02d   %2s %7.2f\n",
             $players[$i]{name},
             $players[$i]{score},
             $players[$i]{humanKills},
@@ -627,7 +635,6 @@ sub eventCreatePlayer {
     for (my $i=0; $i<@players; $i++) {
         if ($players[$i]{name} eq $newPlayerName) {  # Saw someone reenter the game
                 $newPlayer = 0;
-                $players[$i]{name} = $newPlayerName;
                 $players[$i]{team} = $newPlayerTeam;
                 $pid2upid{$newPlayerID} = $i;
                 last;
@@ -656,14 +663,14 @@ sub eventCreatePlayer {
     return;
 }
 #######################################################################
-# Note: This event needs work.  It should check to see whether the
-# keyHash received matches a previously seen player, and, if so,
-# it should change @players and %pid2upid to reflect that fact.
 sub eventPlayerKeyHash {
 
     my $player = $parameters{player_id};
     my $upid = $pid2upid{$player};
     
+    # Note that no effort is made to compare player keyhashes to those
+    # previously seen--we assume the player's name is his identity, and
+    # only record the keyhash so it can be logged.
     $players[$upid]{keyHash} = $parameters{keyhash};
     
     return;
@@ -813,11 +820,26 @@ sub eventSetTeam {
 }
 #######################################################################
 sub eventChangePlayerName {
-    my $upid = $pid2upid{ $parameters{player_id} };
+    my $player = $parameters{player_id};
+    my $upid = $pid2upid{ $player };
+    my $oldKeyHash = $players[$upid]{keyHash};
+    
+    # Because of our philosophy of believing players are who they say
+    # they are, if a player changes their name, we assume that if the name
+    # changes the old player has left, and a player with the new name
+    # has joined.
+    $players[$upid]{ 'aliveTeam'.$players[$upid]{team} } +=
+                $currentTime - $spawnTime{ $player };
+    $parameters{team} = $players[$upid]{team};  # So team is set correctly for new createPlayer
+    eventDestroyPlayer();
+    eventCreatePlayer();
+    $upid = $pid2upid{ $player };  # Get the newly-assigned upid
+    $spawnTime{ $player } = $currentTime;  # Player is considered to spawn at time of name change
+    $players[$upid]{keyHash} = $oldKeyHash;  # Since there won't be a keyHashEvent for the name change
+    
     $chatLog .= printTime($currentTime);
     $chatLog .= $players[$upid]{name} . " changed name to " .
         $parameters{name} . "\n";
-    $players[$upid]{name} = $parameters{name};
     return;
 }
 #######################################################################
