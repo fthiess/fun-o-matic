@@ -18,8 +18,8 @@ use Digest::SHA1 qw(sha1_base64);
 my $password = 'CHANGE_ME';  # Default authentication password
 my $csaPort  = 8013;                   # Default port csaAgent listens on
 
-my $targetIp = $ARGV[0];  # This really must be an IP address, since it's used for authentication
-my $command  = $ARGV[1];
+my $targetIp = shift;     # This really must be an IP address, since it's used for authentication
+my $command  = $ARGV[0];
 
 my $response;
 
@@ -81,7 +81,7 @@ elsif ($command eq 'volume') {
     print "*** Starting test of $command\n";
     
     my $newVol = $ARGV[1];
-    
+print "Sending volume command with arg=$newVol\n";
     $response = $soap->volume(
                     &authentication,
                     SOAP::Data->type('int')->name(newVolume => $newVol));
