@@ -12,8 +12,6 @@
 # - Vertically align process names in grid when a station has more than one running
 # - Periodically (at ShowGames scan rate) refresh the display, but keep all form settings
 # - Do an alert before executing if multiple stations are checked (safety measure)
-# - Is there an easy, simple, and consistent way to integrate the sound playlist into the
-#   user interface, so available sounds show up as a pull-down menu for arg1?
 # - Try to make everything work with Mozilla, IE, and Opera (currently have a problem
 #   with font sizes and text box background colors)
 # - Need icons for machines in "inactive" and "no data" status
@@ -48,6 +46,8 @@
 #   be changed in a GUI way?
 # - Make grid icons do something visual if PC is "in use" but has idle time
 #   over a certain threshold
+# - Nicer controls: choose sound to play from pull-down menu; set volume from
+#   a slider, etc.
 
 # Features for ShowGames2
 # - Record poll cycle time
@@ -370,18 +370,40 @@ function UpdateHelp(which) {
 
 function CheckAll(field) {
     for (i = 0; i < field.length; i++)
-	field[i].checked = true ;
+	field[i].checked = true;
 }
 
 function ClearAll(field) {
     for (i = 0; i < field.length; i++)
-	field[i].checked = false ;
+	field[i].checked = false;
 }
 
 function PlaySound(soundobj) {
-  var thissound = eval("document."+soundobj);
-  thissound.Play();
+    var thissound = eval("document."+soundobj);
+    thissound.Play();
 }
+
+function SafetyCheck() {
+    count=0;
+    for (i=1; i<=27; i++) {
+    var enc=eval("document.cmdEntry.actOn.checked");
+        if(enc){
+            cnt++;
+        }
+    }
+}
+
+function SafetyCheck() {
+    var total = 0;
+    var stations = document.cmdEntry.actOn.length;
+    for (var i=0; i < stations; i++) {
+        if (eval("document.cmdEntry.actOn[" + idx + "].checked") == true) {
+            total += 1;
+        }
+    }
+    alert("You selected " + total + " boxes.");
+}
+
 END
 
 for (my $i=0; $i < @hogCmds; $i++) {
@@ -492,7 +514,7 @@ if (param('Execute')) {
     
     # Turn off output buffering so we get real-time output from here on
     $| = 1;
-
+print javascript("SafetyCheck()");
     # Run the method on each requested station in different threads
     print "Working . . .";
     $totalStartTime = [gettimeofday];
