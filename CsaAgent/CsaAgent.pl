@@ -3,7 +3,7 @@
 
 # CsaAgent: Remote system management agent, part of the Cyberscape
 # Game Center Management System.  Allows remote monitoring and control
-# of certain aspects of a personal computer.
+# of personal computers used in internet cafes / game centers.
 # Copyright (c) 2003-2004 by Cyberscape Enterprises, Inc.
 #
 # This is copyrighted commercial software that may only be used in accordance with
@@ -12,66 +12,9 @@
 # Written by Greg Bloom (original HTTP-based version) and
 # Forrest Thiessen (SOAP-based version with expanded capabilities)
 
-# Features added since final HTTP-based version (called csaClient):
-#   - Changed interface from HTTP to SOAP
-#   - Persistent, changable, and encrypted, agent configuration
-#   - Cryptographic authentication of commands
-#   - Security warnings logged to a remote syslog server
-#   - New functions: idle, beep, drives, getFiles, blockInput, msgBox, authCheck
-#   - Fixed volume function so that it works correctly
-#   - Added compression on large agent responses
-#   - More error checking, so that failures will be both graceful and reported
-
-# General principles:  (1) All arguments to functions must be named; since
-# they are interpreted based on their names, their order in the invoking
-# SOAP message is irrelevent.  (2) Any values returned by functions will
-# similarly be named.  (3) If an argument is optional, it may be
-# present in calling SOAP message, missing completely, or present but
-# with a null value.  (4) If a function is unable to perform as expected,
-# it will return a SOAP fault with a descriptive error message.  (5) Any
-# extra arguments, beyond those required by a function, will be ignored.
-# (6) All function calls are authenticated by validating a token carried
-# in the SOAP envelope header; the token can only be created by someone
-# who knows the agent's internal authentication password.
-
-# Immediate To-Do:
-#   - Check for memory leaks
-#   - See if authenticate method of bypassing null parameter problem will
-#     work for other subs
-#   - Work out if we really need all the namespace qualifications
-#   - msgBox window should pop up on top of other windows--it doesn't
-#   - drives command shows some serial numbers as negative; maybe it
-#     should be displayed as an unsigned integer instead of signed?
-# Development Notes:
-#   - Drives returns empty untyped items for null serial numbers; is
-#     that what we really want?  Regular serial numbers are returned
-#     as integer items; a structure with both int and untyped items
-#     looks odd, and may have interoperability problems.  However,
-#     SOAP::Lite doesn't seem to be able to do the coercion we want
-#     on an inner part of a nested structure.
-#   - After API is done, use it to test token cache
-# Long-Term Improvements:
-#   - Use callers IP address to implement an ACL
-#   - Maybe add command name to authentication token to limit usefulness
-#     of man-in-the-middle attacks
-#   - Remote upgrade capability
-#   - Test interoperability with PHP, Python, Java, and .NET
-#   - Create WSDL description
-#   - Find a way to make CsaAgent more responsive during game play
-#   - We ping the default syslog server to see if it exists, but
-#     Net::Ping apparently only works if running as a Windows admin
-#   - Currently, a command window flashes open and closed when CsaAgent
-#     is executing a command; can it be hidden or done away with?
-#   - Make it so uninstall doesn't require a separate call to CsaAgent
-#     to unblock it
-#   - Consider changing getFile and putFile to use scp/sftp instead of ftp
-#   - Add a command to force the Windows system to do an NTP time update?
-#   - Is there a way to get the memory use by each process, so that can
-#     be returned by the ps command, too?
-
 use strict;
 
-our $VERSION = '2.0.2a1';
+our $VERSION = '2.0.2b2';
 
 
 #######################################################################
@@ -153,7 +96,7 @@ sub Init {
     # the following code tries to set the local IP address, and keeps trying
     # until networking is started and the IP address can be determined.
     do {
-        $main::myIP = inet_ntoa( (gethostbyname( hostname() ))[4] );
+        $main::myIP = inet_ntoa( scalar gethostbyname( hostname() ) );
         sleep(15) if $main::myIP eq '127.0.0.1';
     } until $main::myIP ne '127.0.0.1';
     
