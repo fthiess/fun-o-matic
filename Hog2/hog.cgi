@@ -394,15 +394,7 @@ function SafetyCheck() {
         }
     }
     if (total < 2) { return true; }
-    var doIt = confirm("Execute against "+total+" stations?");
-    if (doIt) {
-        alert("Returning true");
-        return true;
-    }
-    else {
-        alert("Returning false");
-        return false;
-    }
+    return confirm("Execute against "+total+" stations?");
 }
 
 END
@@ -433,7 +425,7 @@ foreach my $infoRef (@hogCmds) {
     push @cmdList, ${$infoRef}[0];
 }
 
-print start_form({name=>'cmdEntry'});
+print start_form({name=>'cmdEntry', onSubmit=>"return SafetyCheck"});
 
 print start_table;
 
@@ -454,7 +446,7 @@ print end_Tr;
 print end_table;
 
 print p,
-      submit({name=>'Execute', value=>'Execute', onSubmit=>"return SafetyCheck"}), " ",
+      submit({name=>'Execute', value=>'Execute'}), " ",
       submit({name=>'Refresh', value=>'Refresh'}), " ",
       button({name=>'Check All', onClick=>'CheckAll(document.cmdEntry.actOn)'}), " ",
       button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'}), br, br, "\n";
