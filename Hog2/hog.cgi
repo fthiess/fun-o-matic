@@ -261,7 +261,7 @@ while (<USAGE>) {
     
     if (not $statusTime) {   # No need to do identical calc for every line in file
         $statusTime =
-            sprintf("Status as of %2d-$2d-%4d  %2d:%02d",
+            sprintf("Status as of %2d-%2d-%4d  %2d:%02d",
                     $sgItems[2], $sgItems[3], $sgItems[0], $sgItems[4], $sgItems[5]);
     }
     
@@ -476,12 +476,11 @@ if (param('Execute')) {
     print "Working . . .";
     $totalStartTime = [gettimeofday];
 
-    # Commands that don't interact with CsaAgent generally run slower
+    # Some commands that don't interact with CsaAgent run slower
     # if multithreaded (like 'wakeUp') or are dangerous because they
     # use shared data structures (like 'setMode'); so, we catch those
     # here and run them in a single thread, instead
-    if ($command eq 'ping' or
-        $command eq 'wakeUp' or
+    if ($command eq 'wakeUp' or
         $command eq 'setMode') {
             print br, hr;
             foreach my $stn (@actOn) {
