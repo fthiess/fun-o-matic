@@ -1,0 +1,2 @@
+RollVersion.pl CsaClient.pl
+perlsvc --force CsaClient.pl
