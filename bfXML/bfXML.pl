@@ -19,8 +19,10 @@
 # - Read .zxml files
 # - Store detailed kill data
 # - Write parse results to MySQL
-# - Read settings from a config file
+# - Read settings from a config file (Config::Properties ?)
 # - Watch a folder for new completed log files
+# - Handicaping: make kills/deaths of better players worth more
+# - 
 
 #######################################################################
 #######################################################################
@@ -163,15 +165,15 @@ my %localKeys = ('6e0b633ab8040bf78465d13bc0e5f362' =>  1,
                  );
 
 # Parameters used to translate game events into skill
-my $minTime =    5.0;  # Minumum number of minutes a player must be alive to earn skill points
-my $hk      =    1.0;  # Human kill points
-my $bk      =    0.2;  # Bot kill points
-my $sk      =   -0.2;  # Spawn kill points
-my $tk      =   -2.0;  # Team kill points
-my $fa      =    2.0;  # Flag attack points
-my $fc      =   10.0;  # Flag capture (CTF) points
-my $lb      =    1.1;  # Local bonus multiplier for players with key hashes in localKeys
-my $mf      = 1000.0;  # Generic multipler to make points have a nice value
+my $minTime =     3.0;  # Minumum number of minutes a player must be alive to earn skill points
+my $hk      =     1.0;  # Human kill points
+my $bk      =     0.2;  # Bot kill points
+my $sk      =    -0.2;  # Spawn kill points
+my $tk      =    -2.0;  # Team kill points
+my $fa      =     2.0;  # Flag attack points
+my $fc      =    10.0;  # Flag capture (CTF) points
+my $lb      =     1.1;  # Local bonus multiplier for players with key hashes in localKeys
+my $mf      =  1000.0;  # Generic multipler to make points have a nice value
 
 # Initialize the parser
 my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
@@ -193,7 +195,6 @@ eval { $parser->parse(Source => {SystemId => $logFile}); };
 if ( $@ ) {
     $@ =~ s/([0-9]) at .*?$/$1/s;
     print "*** PARSE ERROR AFTER TIME $currentTime: $@";
-    print "*** Proceeding to print results prior to parse error. . .\n\n";
     $settings{roundEndTime} = $currentTime;
 }
 else {
@@ -201,54 +202,10 @@ else {
 }
 
 
-print "\nGAME DATA:\n";
-my $duration = $settings{roundEndTime} - $settings{roundInitTime};
-print "            Server Name: $settings{'server name'}\n";
-print "                    Mod: $settings{modid}\n";
-print "                    Map: $settings{map}\n";
-print "                   Mode: $settings{'game mode'}\n";
-print "          Game duration: ", int($duration/60), ":", $duration%60, "\n";
-print "   Final Tickets Team 1: $settings{finalTicketsTeam1}\n";
-print "   Final Tickets Team 2: $settings{finalTicketsTeam2}\n";
-print "           Victory Type: $settings{victoryType}\n";
-
-print "\nHUMAN PLAYERS WE SAW IN GAME:\n\n";
-print "                         Sc HKs BKs SKs TKs Dth Flg CTF  Alive Stn   Points\n";
-for (my $i=0; $i<@players; $i++) {
-    my $alive = $players[$i]{aliveTime};
-    my $localPC = $localKeys{ $players[$i]{keyHash} };
-    
-    my $points = 0;
-    if ( $alive >= 60 * $minTime ) {
-        $points = ( $hk * $players[$i]{humanKills} +
-                    $bk * $players[$i]{botKills}   +
-                    $sk * $players[$i]{sks}        +
-                    $tk * $players[$i]{tks}        +
-                    $fa * $players[$i]{flags}      +
-                    $fc * $players[$i]{CTF} )
-                  * $mf / $alive;
-        $points *= $lb if defined $localPC and $points > 0;
-    }
-
-    printf "%23s %3d %3d %3d %3d %3d %3d %3d %3d %3d:%02d  %2s %8.2f\n",
-        $players[$i]{name},
-        $players[$i]{score},
-        $players[$i]{humanKills},
-        $players[$i]{botKills},
-        $players[$i]{sks},
-        $players[$i]{tks},
-        $players[$i]{deaths},
-        $players[$i]{flags},
-        $players[$i]{CTF},
-        int($alive/60), $alive%60,
-        $localPC,
-        $points;
-}
-
-print "\n\nVEHICLES WE SAW DESTROYED IN GAME:\n";
-for my $key (keys %vehicles) {
-    print "  * ", $key, " (", $vehicles{$key}, " times)\n";
-}
+#print "\n\nVEHICLES WE SAW DESTROYED IN GAME:\n";
+#for my $key (keys %vehicles) {
+#    print "  * ", $key, " (", $vehicles{$key}, " times)\n";
+#}
 
 my $elapsed = tv_interval($startProgram);
 print "\nParser run time: $elapsed seconds.\n";
@@ -386,6 +343,8 @@ sub startRound {
 #######################################################################
 # Handle bf:round end tag
 sub endRound {
+    print "*** END OF ROUND TAG ENCOUNTERED ***\n";
+    return;
 }
 #######################################################################
 #######################################################################
@@ -457,7 +416,7 @@ sub endParam {
 sub startStats {
     my $attributes = pop;
     $settings{roundEndTime} = $attributes->{timestamp} + $baseTime;
-    
+
     # Clean up aliveTime for anyone still alive at end of round
     for my $player (keys %pid2upid) {
         if ($spawnTime{$player}) {
@@ -471,6 +430,56 @@ sub startStats {
 #######################################################################
 # Handle bf:roundstats end tag
 sub endStats {
+    print "\nROUNDSTATS STRUCTURE ENCOUNTERED--------------------\n";
+    my $duration = $settings{roundEndTime} - $settings{roundInitTime};
+    print "            Server Name: $settings{'server name'}\n";
+    print "                    Mod: $settings{modid}\n";
+    print "                    Map: $settings{map}\n";
+    print "                   Mode: $settings{'game mode'}\n";
+    print "          Game duration: ", int($duration/60), ":", $duration%60, "\n";
+    print "   Final Tickets Team 1: $settings{finalTicketsTeam1}\n";
+    print "   Final Tickets Team 2: $settings{finalTicketsTeam2}\n";
+    print "           Victory Type: $settings{victoryType}\n";
+    
+    print "\nHUMAN PLAYERS WE SAW IN THE ROUND:\n\n";
+    print "                         Sc HKs BKs SKs TKs Dth Flg CTF  Alive Stn   Points\n";
+    for (my $i=0; $i<@players; $i++) {
+        my $alive = $players[$i]{aliveTime};
+        my $localPC = $localKeys{ $players[$i]{keyHash} };
+        
+        my $points = 0;
+        if ( $alive >= 60 * $minTime ) {
+            $points = ( $hk * $players[$i]{humanKills} +
+                        $bk * $players[$i]{botKills}   +
+                        $sk * $players[$i]{sks}        +
+                        $tk * $players[$i]{tks}        +
+                        $fa * $players[$i]{flags}      +
+                        $fc * $players[$i]{CTF} )
+                      * $mf / $alive;
+            $points *= $lb if defined $localPC and $points > 0;
+        }
+    
+        printf "%23s %3d %3d %3d %3d %3d %3d %3d %3d %3d:%02d  %2s %8.2f\n",
+            $players[$i]{name},
+            $players[$i]{score},
+            $players[$i]{humanKills},
+            $players[$i]{botKills},
+            $players[$i]{sks},
+            $players[$i]{tks},
+            $players[$i]{deaths},
+            $players[$i]{flags},
+            $players[$i]{CTF},
+            int($alive/60), $alive%60,
+            $localPC,
+            $points;
+    }
+    print "----------------------------------------------------\n";
+    
+    # It seems we get a restartMap event after every round, which
+    # can suffice to clear out the stats for the previous round;
+    # if that's not always true, code can be put here to force
+    # the stats to be cleared.
+
 }
 #######################################################################
 #######################################################################
@@ -515,6 +524,7 @@ sub eventRoundInit {
     foreach my $key (keys %parameters) {
         $settings{$key} = $parameters{$key};
     }
+    print "*** ROUNDINIT EVENT ENCOUNTERED at $currentTime ***\n";
     return;
 }
 #######################################################################
@@ -755,8 +765,7 @@ sub eventRadioMessage {
 }
 #######################################################################
 sub eventRestartMap {
-    printTime($currentTime);
-    print "*** RESTART MAP EVENT\n";
+    print "*** RESTART MAP EVENT ENCOUNTERED  at $currentTime ***\n";
     
     for (my $i=0; $i<@players; $i++) {
             my $href = $players[$i];
