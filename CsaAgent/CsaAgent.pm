@@ -7,14 +7,14 @@
 
 use strict;
 use Data::Dumper;
-use Net::Ping::External qw(ping);
+
 
 # Test code
 my $obj = CsaAgentAPI->new('67.154.136.227', 8013, 'CHANGE_ME');
 
 my ($success, $answer) = $obj->version;
 print "version: Success=$success, Reply=$answer\n";
-sleep(1);
+
 
 #($success, my $left, my $right) = $obj->volume;
 #print "volume: Success=$success, Reply=$left/$right\n";
@@ -44,7 +44,7 @@ sleep(1);
 #my @procId   = @$procRef;
 #my @path     = @$pathRef;
 #my @userTime = @$timeRef;
-#
+
 #print "Running Processes:\n",
 #    "PID   User Mode Time  Path to Executable\n";
 #my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
@@ -87,15 +87,6 @@ sleep(1);
 #($success, $answer) = $obj->beep(2000, 1000);
 #print "beep: Success=$success, Response to beep: $answer\n";
 
-#($success, my $idleTime, my $sinceStart) = $obj->idle;
-#print "idle: Success=$success, idle time=$idleTime, time since start=$sinceStart\n";
-
-#($success, $answer) = $obj->blockInput;
-#print "blockInput: Success=$success\n";
-#
-#($success, $answer) = $obj->unBlockInput;
-#print "unBlockInput: Success=$success\n";
-
 #($success, $answer) = $obj->msgBox('Test window message', 4, 'Test Window Title');
 #print "msgBox: Success=$success, result=$answer\n";
 
@@ -118,11 +109,6 @@ sleep(1);
 #    print "Config command failed: $paramRef\n";
 #}
 
-$success = $obj->ping;
-print "ping: Success=$success\n";
-
-$success = ping(host => '67.154.136.227');
-print "Direct ping: $success\n";
 
 exit;
 
@@ -133,7 +119,6 @@ package CsaAgentAPI;
 use SOAP::Lite;
 use IO::Socket;
 use Sys::Hostname;
-use Net::Ping::External;
 
 
 #######################################################################
@@ -146,7 +131,7 @@ sub new {
 
   
   # This should work on both Linux and Windows:
-  my $myIP = inet_ntoa( (gethostbyname( hostname() ))[4] );
+  my $myIP = inet_ntoa( scalar gethostbyname( hostname() ) );
   
   my $soapObj = SOAP::Lite
     -> uri('http://cyberscapearena.com/CsaAgent')
@@ -162,6 +147,7 @@ sub new {
   
   return $self;
 }
+
 #######################################################################
 #######################################################################
 #######################################################################
@@ -223,7 +209,6 @@ sub play {
         return wantarray ? (0, $response->faultstring) : 0;
         }
     return wantarray ? (1, $response->method->{soundList}) : 1;
-
 }
 
 
@@ -244,7 +229,6 @@ sub launch {
         return wantarray ? (0, $response->faultstring) : 0;
         }
     return wantarray ? (1, '') : 1;
-
 }
 
 #######################################################################
@@ -295,7 +279,6 @@ sub cmd {
         return wantarray ? (0, $response->faultstring) : 0;
         }
     return wantarray ? (1, $response->method->{resultText}) : 1;
-
 }
 
 #######################################################################
@@ -311,7 +294,6 @@ sub say {
         return wantarray ? (0, $response->faultstring) : 0;
         }
     return wantarray ? (1, '') : 1;
-
 }
 
 #######################################################################
@@ -327,7 +309,6 @@ sub shutdown {
         return wantarray ? (0, $response->faultstring) : 0;
         }
     return wantarray ? (1, '') : 1;
-
 }
 
 #######################################################################
@@ -343,7 +324,6 @@ sub reboot {
         return wantarray ? (0, $response->faultstring) : 0;
         }
     return wantarray ? (1, '') : 1;
-
 }
 
 #######################################################################
@@ -364,7 +344,6 @@ sub drives {
                            $arghash->{fsType},
                            $arghash->{driveType},
                            ) : 1;
-
 }
 
 #######################################################################
@@ -381,7 +360,6 @@ sub beep {
         return wantarray ? (0, $response->faultstring) : 0;
         }
     return wantarray ? (1, '') : 1;
-
 }
 
 #######################################################################
@@ -396,7 +374,6 @@ sub idle {
         return wantarray ? (0, $response->faultstring) : 0;
         }
     return wantarray ? (1, $response->method->{idleTime}, $response->method->{sinceStart}) : 1;
-
 }
 
 #######################################################################
@@ -444,7 +421,6 @@ sub msgBox {
         return wantarray ? (0, $response->faultstring) : 0;
         }
     return wantarray ? (1, $response->method->{result}) : 1;
-
 }
 
 #######################################################################
@@ -502,15 +478,6 @@ sub config {
 
 }
 
-#######################################################################
-sub ping {
-    my $self = shift;
-
-    return Net::Ping::External::ping( host => $self->{targetIP} );
-}
-
-
-# wake
 
 1;
 
@@ -522,7 +489,7 @@ sub ping {
 package Utilities;
 
 use SOAP::Lite;
-use Digest::SHA1 qw(sha1_base64);
+use Digest::SHA1 qw( sha1_base64 );
 use Time::HiRes qw( time );
 
 #######################################################################

@@ -797,7 +797,6 @@ use Win32::API;
     my %tokenCache;
     
     sub authenticate {
-        use Data::Dumper;
         my ($envelope) = shift;
 
         my ($pack, $file, $line, $subname, $hasargs, $wantarray,
