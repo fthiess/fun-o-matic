@@ -189,20 +189,19 @@ MainLoop();
 
 ############################################################################
 # fetch config hash of supported games and current file stats for this user
-sub getUserConfig
-{
+sub getUserConfig {
     statusOut("Fetching game save states from server");
 
     # first fetch the current config file hash that defines supported games
     # and the locations of their files
     my $soapResponse = 
-        SOAP::Lite -> uri('http://cyberscapearena.net/CsaSaveServer')->
-            proxy('http://cyberscapearena.net/CsaSave/CsaSaveServer.cgi')->
-            getCurrentConfig($csaUser);
+        SOAP::Lite ->
+            uri('http://cyberscapearena.net/CsaSaveServer') ->
+                proxy('http://cyberscapearena.net/CsaSave/CsaSaveServer.cgi') ->
+                    getCurrentConfig($csaUser);
 
 
-    if ($soapResponse->fault)
-    {
+    if ($soapResponse->fault) {
         statusOut("Server state fetch failed: ".
                   $soapResponse->faultcode. 
                   " ". $soapResponse->faultstring, "\n");
@@ -217,24 +216,19 @@ sub getUserConfig
     }
 
     # response from server okay, so get current state on local computer
-    else
-    {
-        my $argHash = $soapResponse->method;
-        $configHash = $argHash->{config};
-
+    else {
+        #my $argHash = $soapResponse->method;
+        #$configHash = $argHash->{config};
+        $configHash = $soapResponse->method->{config};
 
         # for each supported game, insert client dir tree info in config hash  
-        foreach $game (sort keys %{$configHash->{"games"}})
-        {
+        foreach $game (sort keys %{$configHash->{"games"}}) {
             # localize any excluded targets already in the manifest
-            foreach my $target
-                (sort keys %{$configHash->{"games"}->{$game}->{"manifest"}})
-            {
+            foreach my $target (sort keys %{$configHash->{"games"}->{$game}->{"manifest"}}) {
                 my $newTarget = $target;
                 $newTarget =~ s/PCUSER/$Win32User/g;
 
-                if ($newTarget ne $target)
-                {
+                if ($newTarget ne $target) {
                     $configHash->{"games"}->{$game}->
                         {"manifest"}->{$newTarget} =
                             $configHash->{"games"}->{$game}->
@@ -246,19 +240,14 @@ sub getUserConfig
             }
 
             # generate client dir tree
-            foreach my $target 
-                (sort keys %{$configHash->{"games"}->{$game}->{"manifest"}})
-            {
+            foreach my $target (sort keys %{$configHash->{"games"}->{$game}->{"manifest"}}) {
                 # if it's a valid (non-blocked) target, add it to the dir tree
-                if ($configHash->{"games"}->{$game}->{"manifest"}->{$target})
-                {
-                    if (-d $target)
-                    {
+                if ($configHash->{"games"}->{$game}->{"manifest"}->{$target}) {
+                    if (-d $target) {
                         $configHash->{"games"}->{$game}->{"client dir tree"}->
                             {$target}->{'subdir'} = getTree($target);
                     }
-                    elsif (-f $target)
-                    {
+                    elsif (-f $target) {
                         $configHash->{"games"}->{$game}->{"client dir tree"}->
                         	{$target} = getTree($target);
                     }
@@ -278,11 +267,9 @@ sub getTree
 
     my %dirHash;
 
-    if (-d $target)
-    {
+    if (-d $target) {
         opendir(DIRHANDLE, "$target");
-        foreach my $entity (readdir(DIRHANDLE))
-        {
+        foreach my $entity (readdir(DIRHANDLE)) {
             next if ($entity eq "." || $entity eq "..");
 
             # skip entities that are specifically designated invalid for xfer
@@ -300,8 +287,7 @@ sub getTree
 
             $dirHash{"$target\\$entity"} = \%statHash;
 
-            if (-d "$target\\$entity")
-            {
+            if (-d "$target\\$entity") {
                 $dirHash{"$target\\$entity"}->{'subdir'} = 
                     getTree("$target\\$entity");
             }
@@ -312,8 +298,7 @@ sub getTree
     elsif ((!defined $configHash->{"games"}->{$game}->
                 {"manifest"}->{"$target"} ||
             $configHash->{"games"}->{$game}->{"manifest"}->{"$target"}) &&
-           -f $target)
-    {
+           -f $target) {
 
         my %statHash;
 
@@ -332,21 +317,18 @@ sub getTree
 #######################################################################
 # transfer all files that are newer on the client into the appropriate
 # location on the server
-sub checkIn
-{
+sub checkIn {
     # clear help message from status display
     clearStatus();
 
     # verify login and password
-    if (authenticateUser())
-    {
+    if (authenticateUser()) {
         # get current save state for this user on server
         getUserConfig();
 
         # for each supported game, find files that are newer than server
         # version and check them in
-        foreach $game (sort keys %{$configHash->{"games"}})
-        {
+        foreach $game (sort keys %{$configHash->{"games"}}) {
             traverseIn($configHash->{"games"}->{$game}->{"client dir tree"},
                        $configHash->{"games"}->{$game}->{"server dir tree"});
         }
@@ -358,21 +340,18 @@ sub checkIn
 #######################################################################
 # transfer all files that are newer on the server into the appropriate
 # location on the client
-sub checkOut
-{
+sub checkOut {
     # clear help message from status display
     clearStatus();
 
     # verify login and password
-    if (authenticateUser())
-    {
+    if (authenticateUser()) {
         # get current save state for this user on server
         getUserConfig();
 
         # for each supported game, find files that are newer on server
         # and check them out
-        foreach $game (sort keys %{$configHash->{"games"}})
-        {
+        foreach $game (sort keys %{$configHash->{"games"}}) {
             traverseOut($configHash->{"games"}->
                             {$game}->{"client dir tree"},
                         $configHash->{"games"}->
@@ -385,8 +364,7 @@ sub checkOut
 
 ########################################################
 # compare username and MD5 hash of password to DB entry
-sub authenticateUser
-{
+sub authenticateUser {
     # disable buttons
     $checkInButton->configure(-state => 'disabled');
     $checkOutButton->configure(-state => 'disabled');
@@ -399,10 +377,8 @@ sub authenticateUser
     # make connection to database
     my $dbh = DBI->connect($connString, $dbUser, $dbPass);
 
-    if (! $dbh)
-    {
-        statusOut("Unable to connect to the Cyberscape database. Reason:".
-                  $DBI::errstr);
+    if (! $dbh) {
+        statusOut("Unable to connect to the Cyberscape database. Reason: $DBI::errstr");
 
         # re-enable buttons
         $checkInButton->configure(-state => 'normal');
@@ -423,13 +399,11 @@ sub authenticateUser
     # compare against MD5 hash of user-supplied password
     my $userHash = md5_hex($csaPass);
 
-    if (defined $passHash && defined $userHash && $passHash eq $userHash)
-    {
+    if (defined $passHash && defined $userHash && $passHash eq $userHash) {
         statusOut("User authentication successful");
         return 1;
     }
-    else
-    {
+    else {
         statusOut("User Authentication failed!");
 
         # re-enable buttons
@@ -446,14 +420,12 @@ sub authenticateUser
 
 ################################################################
 # traverse client config hash, checking in files that are newer
-sub traverseIn
-{
+sub traverseIn {
     my ($clientDirHash, $serverDirHash) = @_;
 
     $serverDirHash = {} if $serverDirHash eq "";
 
-    foreach my $entity (sort keys %$clientDirHash)
-    {
+    foreach my $entity (sort keys %$clientDirHash) {
         my $clientEntity = $entity;
         my $serverEntity = mapClientToServer($entity);
 
@@ -468,10 +440,8 @@ sub traverseIn
         }
 
         # if we have a directory, recursively traverse it
-        elsif (exists $clientDirHash->{$clientEntity}->{"subdir"})
-        {
-            if (!exists $serverDirHash->{$serverEntity})
-            {
+        elsif (exists $clientDirHash->{$clientEntity}->{"subdir"}) {
+            if (!exists $serverDirHash->{$serverEntity}) {
                 mkdirOnServer("$serverEntity");
 
                 # add a dir hash stub so we don't get undef on further
@@ -489,14 +459,12 @@ sub traverseIn
 
 ################################################################
 # traverse server config hash, checking out files that are newer
-sub traverseOut
-{
+sub traverseOut {
     my ($clientDirHash, $serverDirHash) = @_;
 
     $serverDirHash = {} if $serverDirHash eq "";
 
-    foreach my $entity (sort keys %$serverDirHash)
-    {
+    foreach my $entity (sort keys %$serverDirHash) {
         my $clientEntity = mapServerToClient($entity);
         my $serverEntity = $entity;
 
@@ -522,12 +490,9 @@ sub traverseOut
         }
 
         # we have a directory, recursively traverse it
-        elsif (exists $serverDirHash->{$serverEntity}->{"subdir"})
-        {
-            if (!exists $clientDirHash->{$clientEntity})
-            {
-                if (! -d $clientEntity && !mkdirOnClient("$clientEntity"))
-                {
+        elsif (exists $serverDirHash->{$serverEntity}->{"subdir"}) {
+            if (!exists $clientDirHash->{$clientEntity}) {
+                if (! -d $clientEntity && !mkdirOnClient("$clientEntity")) {
                     return;
                 }
 
@@ -545,8 +510,7 @@ sub traverseOut
 
 ######################################################################
 # translate client path for this user and game to generic server path
-sub mapClientToServer
-{
+sub mapClientToServer {
     my ($newTarget) = @_;
 
     my $serverRoot = $configHash->{"server root"};
@@ -561,8 +525,7 @@ sub mapClientToServer
 
 ##############################################################
 # translate server path for this user and game to client path
-sub mapServerToClient
-{
+sub mapServerToClient {
     my ($newTarget) = @_;
 
     my $serverRoot = $configHash->{"server root"};
@@ -576,8 +539,7 @@ sub mapServerToClient
 
 ###########################################
 # Get a file from the server to the client
-sub getFile
-{
+sub getFile {
     my ($serverFile, $clientFile) = @_;
 
     my ($clientDir) = $clientFile =~ m{(.*\\)};
@@ -585,16 +547,12 @@ sub getFile
     # make sure dir for this file exists before trying a put
     mkdirOnClient($clientDir);
 
-    if (openFTP())
-    {
+    if (openFTP()) {
         statusOut(
          "Get file from $serverFile to $clientFile");
 
         # get file
-        if (!$FTP->Get($serverFile,
-                       $clientFile, 
-                       0))
-        {
+        if (!$FTP->Get($serverFile, $clientFile, 0)) {
             statusOut("Failed to fetch $serverFile");
         }
 
@@ -603,8 +561,7 @@ sub getFile
 
 ###########################################
 # Put a file from the client to the server
-sub putFile
-{
+sub putFile {
     my ($clientFile, $serverFile) = @_;
 
     my ($serverDir) = $serverFile =~ m{(.*/)};
@@ -612,15 +569,12 @@ sub putFile
     # make sure dir for this file exists before trying a put
     mkdirOnServer($serverDir);
 
-    if (openFTP())
-    {
+    if (openFTP()) {
         statusOut(
          "Put file from $clientFile to $serverFile");
 
         # put file
-        if (!$FTP->Put($clientFile,
-                       $serverFile))
-        {
+        if (!$FTP->Put($clientFile, $serverFile)) {
             statusOut("Failed to put $clientFile");
         }
     }
@@ -629,8 +583,7 @@ sub putFile
 
 #############################
 # create a new dir on client
-sub mkdirOnClient
-{
+sub mkdirOnClient {
     my $clientDir = shift;
 
     my @subdirList = split(/\\/, $clientDir);
@@ -640,21 +593,17 @@ sub mkdirOnClient
     my $pathSoFar;
 
     my $createFlag = 0;
-    foreach my $dir (@subdirList)
-    {
+    foreach my $dir (@subdirList) {
         $pathSoFar .= $dir."\\";
-        if (!Win32::SetCwd($pathSoFar))
-        {
+        if (!Win32::SetCwd($pathSoFar)) {
             $createFlag = 1;
 
-            if (!mkdir($pathSoFar))
-            {
+            if (!mkdir($pathSoFar)) {
                 statusOut("Failed to to create dir $clientDir on client");
                 Win32::SetCwd($oldPath);
                 return 0;
             }
-            elsif (!Win32::SetCwd($dir))
-            {
+            elsif (!Win32::SetCwd($dir)) {
                 statusOut("Failed to to CD to new dir $dir on client");
                 Win32::SetCwd($oldPath);
                 return 0;
@@ -675,32 +624,27 @@ sub mkdirOnServer
 
     my @subdirList = split(/\//, $serverDir);
 
-    if (openFTP())
-    {
+    if (openFTP()) {
         my $oldPath = $FTP->Pwd();
 
         $FTP->Cd('/');
         my $pathSoFar;
 
         my $createFlag = 0;
-        foreach my $dir (@subdirList)
-        {
+        foreach my $dir (@subdirList) {
             next if !$dir;
 
             # believe it or not, Cd() lies, so we have to check using Pwd
             $pathSoFar .= "/".$dir;
-            if (!$FTP->Cd($dir) || $FTP->Pwd() ne $pathSoFar)
-            {
+            if (!$FTP->Cd($dir) || $FTP->Pwd() ne $pathSoFar) {
                 $createFlag = 1;
 
-                if (!$FTP->Mkdir($dir))
-                {
+                if (!$FTP->Mkdir($dir)) {
                     statusOut("Failed to to create dir $serverDir on server");
                     $FTP->Cd($oldPath);
                     return 0;
                 }
-                elsif (!$FTP->Cd($dir))
-                {
+                elsif (!$FTP->Cd($dir)) {
                     statusOut("Failed to to CD to new dir $dir on server");
                     $FTP->Cd($oldPath);
                     return 0;
@@ -716,8 +660,7 @@ sub mkdirOnServer
 
 ###############################################
 # add line(s) to the end of the status display
-sub statusOut
-{
+sub statusOut {
     $status->insert("end", join('\n', @_)."\n\n");
     $status->yviewMoveto(1);
     $top->update();
@@ -725,36 +668,30 @@ sub statusOut
 
 #####################################
 # clear all text from status display
-sub clearStatus
-{
+sub clearStatus {
     $status->delete('1.0', 'end');
 }
 
 
 ########################################################
 # try to open an FTP connection if it doesn't yet exist
-sub openFTP
-{
-    if (!defined $FTP)
-    {
+sub openFTP {
+    if (!defined $FTP) {
         $INET = new Win32::Internet();
         my $result = $INET->FTP($FTP,
                                 $ftpServer,
                                 $ftpUser,
                                 $ftpPass);
-        if (!defined $result)
-        {
+        if (!defined $result) {
             statusOut("Unable to connect to the Cyberscape FTP server");
             return 0;
         }
-        else
-        {
+        else {
             statusOut("Connection to FTP server successful");
             return 1;
         }
     }
-    else
-    {
+    else {
         return 1;
     }
 }
@@ -764,14 +701,8 @@ sub openFTP
 ################################################################
 # Embedded graphics data generated using bintoscalar.pl utility
 
-sub recycle_gif 
-{
-	# FILENAME: C:/cygwin/home/gr138491/dev/arena/sg/recycle.gif
-	# THIS FUNCTION RETURNS A BASE64 ENCODED
-	# REPRESENTATION OF THE ABOVE FILE.
-	# SUITABLE FOR USE BY THE -data PROPERTY.
-	# OF A Perl/Tk PHOTO.
-	my $binary_data = <<EOD;
+sub recycle_gif {
+    my $binary_data = <<EOD;
 R0lGODlhIAAgAMQAAAAAAP///wAAzAAAmQAAdwAAZgAAVf//Zv//mf//zP8AAN0AAMwAALsAAKoA
 AJkAAIgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwAAAAA
 IAAgAAAF/2AijmRpnmiqrmyLHjAiz7J7Hg3DLPyi+ApRoWCwHRC5XU/BFBGGhmhLluwBhU+ilCXT
@@ -780,7 +711,7 @@ OSh3BSUIDpeFJpqdlKCXozZiBK4FCCUPqg6srrexJBCzora3BLkjD7uzrAO/wSK7xCkDJgPHrsnK
 ENUPKNAk0Ns1JdXW2Nki29DT1N8QJ+QJ5OUo6LsmAgLt5Obn6Ncj8/T1CAcp4BHTx68fN4AqBMZL
 UNBgtxUCCTbcBqOFQBEN51FEaLEaxowGK7ISQUMGjJMiRwPaCAEAOw==
 EOD
-	return($binary_data);
+    return($binary_data);
 } # END recycle_gif...
 
 
@@ -789,14 +720,8 @@ EOD
 # button images generated at 
 #  http://www.coolarchive.com/buttons.cfm?parameter=show&style=24
 # Resize to 60%, 19pt font
-sub checkin_gif 
-{
-	# FILENAME: C:/cygwin/home/gr138491/dev/arena/sg/CheckIn.gif
-	# THIS FUNCTION RETURNS A BASE64 ENCODED
-	# REPRESENTATION OF THE ABOVE FILE.
-	# SUITABLE FOR USE BY THE -data PROPERTY.
-	# OF A Perl/Tk PHOTO.
-	my $binary_data = <<EOD;
+sub checkin_gif {
+    my $binary_data = <<EOD;
 R0lGODlhUgAVANUAAG5pcNjU2pqa6VNTaMbG79ra90xMVhQUFb29xlNVicvM+AAIvQAHrQAFVBAY
 vRMarScwuCEonDU8zkNLzgAMuQANqAALlQALhQAIcwAIYxMhxhQhuQkMMyUupUJKvUpTxi81dlZe
 1m546G513jI0UbS48fDx/gUWxiU2zjRByY+X50ZW1kpThGhuisnR90pTY////////wAAAAAAAAAA
@@ -811,20 +736,14 @@ mtXqBgsgIq7o6rRq1LNmqypFS1VbVrZaySJ18ADsqbFyr2KNCzeqXrZu16blKtdBhQsgUEnQcKKx
 gwtvjVs3BooaSONezry58+fQo0uf/pzBYQwNGOOuwL279+/eLYgfT768+fPo06e/sLvBgRPb1ctH
 f6G+/fv42e/ez7+////7cYBAA/UB+F8GCCao4IINNOjggxBGKOGEFDbAAQBBAAA7
 EOD
-	return($binary_data);
+    return($binary_data);
 } # END checkin_gif...
 
 
 
 
-sub checkout_gif 
-{
-	# FILENAME: C:/cygwin/home/gr138491/dev/arena/sg/CheckOut.gif
-	# THIS FUNCTION RETURNS A BASE64 ENCODED
-	# REPRESENTATION OF THE ABOVE FILE.
-	# SUITABLE FOR USE BY THE -data PROPERTY.
-	# OF A Perl/Tk PHOTO.
-	my $binary_data = <<EOD;
+sub checkout_gif {
+    my $binary_data = <<EOD;
 R0lGODlhUgAVANUAAG5pcNjU2pqa6VNTaMbG79ra90xMVhQUFb29xlNVicvM+AAIvQAHrQAFVBAY
 vRMarScwuCEonDU8zkNLzgAMuQANqAALlQALhQAIcwAIYxMhxhQhuQkMMyUupUJKvUpTxi81dlZe
 1m546G513jI0UbS48fDx/gUWxiU2zjRByY+X50ZW1kpThGhuisnR90pTY////////wAAAAAAAAAA
@@ -840,20 +759,14 @@ KFjAgGHX7N/Ikytfbjv4cAwZNbQOTr269evYs2vfzh07g8cYGlAOXqG8+fPoz1tYz769+/fw48uX
 f4F4gwMnyM/fH/+C//8ABlgfcQQWaOCBCBLIAQIN+JcgghlEKOGEFDZg4YUYZqjhhhx22AUABwAE
 AQA7
 EOD
-	return($binary_data);
+    return($binary_data);
 } # END checkout_gif...
 
 
 
 
-sub exit_gif 
-{
-	# FILENAME: C:/cygwin/home/gr138491/dev/arena/sg/Exit.gif
-	# THIS FUNCTION RETURNS A BASE64 ENCODED
-	# REPRESENTATION OF THE ABOVE FILE.
-	# SUITABLE FOR USE BY THE -data PROPERTY.
-	# OF A Perl/Tk PHOTO.
-	my $binary_data = <<EOD;
+sub exit_gif {
+    my $binary_data = <<EOD;
 R0lGODlhUgAVANUAAOmanfjLze/Gx4lTVr0ADq0ADb0QHa0TIM41Qs5DT/7w8bkAE6gAEpUAEIUA
 D3MAC1QACMYTJrkUJzMJDbgnNZwhLaUlMsk0Rb1CTsZKV3YvN9ZWYuhufN5ueVEyNfG0umMADMYF
 HM4lO9ZGWuePmoRKVIpob/fJ0mNKU3BtadrX1GhTU/fa2lZMTBUUFMa9vf///////wAAAAAAAAAA
@@ -868,7 +781,7 @@ esopVqQ+iVKVGvQrVAMMHGhAhSBCiLdw48qdC9fn2213YYTAm5eu379wCSxIq2HDCBEhCChezLix
 gwsfTry48ePHHWSG4CJEbuTQjTuYTr26deWZs2vfzr179gkvIEz33h2E+fPo00NYz769+/fw48uH
 MCFFEAA7
 EOD
-	return($binary_data);
+    return($binary_data);
 } # END exit_gif...
 
 
