@@ -25,18 +25,21 @@ body {
 }
 
 .stationName {
-    font: normal 12px Arial, sans-serif;;
+    font: normal 12px Arial, sans-serif;
+}
+
+.stationIcon {
+    float: left;
 }
 
 .procList {
-    display: block;
-    vertical-align: top;
+    float: right;
     font-size: 120%;
     font-style: italic;
 }
 
 #working {
-    font: oblique normal bold 150% arial, sans-serif;
+    font: oblique normal bold 150% Arial, sans-serif;
     text-decoration: blink;
 }
 

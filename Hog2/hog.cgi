@@ -283,17 +283,17 @@ for (my $row=0; $row < scalar @grid; $row++) {
     for (my $col=0; $col < scalar @{$grid[$row]}; $col++) {
         $station = $grid[$row][$col];
 	if ($station) {
-	    autoEscape(0);  # Because CGI.pm didn't plan on spans inside a label
-            print td( checkbox({ name    => 'actOn',
-                                 checked => 0,
-                                 value   => "$station,",
-                                 label   => span({class=>'stationName'}, $stationInfo[$station][0])
-                               }), br,
-		      img({ name => "icon".$station,
-                            src  => "$rsrcDir/".$icons{$stationIcon[$station]}[0] }),
-		      span({class => 'procList'}, $stationProc[$station])
+            print td( div({class=>'stationName'},
+			  checkbox({name    => 'actOn',
+				    checked => 0,
+				    value   => "$station,",
+				    label   => $stationInfo[$station][0],
+				   }) ),
+		      div({class => 'procList'}, $stationProc[$station]),
+		      img({name  => "icon".$station,
+			   class => 'stationIcon',
+                           src   => "$rsrcDir/".$icons{$stationIcon[$station]}[0] }),
                     ), "\n";
-            autoEscape(1);
 	}
 	else {
 	    print td;   # Blank cell in grid if @grid has a '0' in this position
