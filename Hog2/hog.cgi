@@ -23,6 +23,8 @@
 # - Make grid icons flash when a command is in progress (esp multithreaded)
 # - Make grid icons do something visual if PC is "in use" but has idle time
 #   over a certain threshold
+# - Figure out best way to reset (or not) multiple selected PCs after a
+#   command to avoid inadvertantly sending commands to unintended PCs
 
 # CsaAgent Features
 # - Consider adding a "killByName" feature to CsaAgent
@@ -30,6 +32,9 @@
 #   volume level, idle time, boot time, CD present, blockInput status, etc.
 #   "report" would be used by ShowGames2 scans, instead of "ps"
 # - Make msgBox pop to front of all windows
+
+# Features for Hog3:
+# - Integration with Librarian and Customer Database
 
 
 use strict;
@@ -207,7 +212,7 @@ my (@items, $signature, $station, $state, $name, $icon);
 my (@stationIcon, @stationProc);
 
 #######################################################################
-# Read the usage.csv file created by ShowGames and parse it
+# Read and parse the usage.csv file created by ShowGames
 #######################################################################
 
 # Initialize the status arrays, because sometimes ShowGames misses stations
@@ -249,14 +254,49 @@ close USAGE;
 
 
 #######################################################################
-# Preliminaries for setting up the web display
+# JavaScript code
 #######################################################################
 
-print header, "\n";
+print header, start_html("Hand o' God II");
 
 print <<END;
-<SCRIPT LANGUAGE="JavaScript">
+<script type="text/javascript">
 <!-- Begin
+
+var cmdDesc=new Array()
+cmdDesc[0]="Display CsaAgent version"
+cmdDesc[1]="Return testing information"
+cmdDesc[2]="Display running processes"
+cmdDesc[3]="Kill processes"
+cmdDesc[4]="Display idle time and time of last boot"
+
+var arg1Desc=new Array()
+arg1Desc[0]="null"
+arg1Desc[1]="test"
+arg1Desc[2]="red"
+arg1Desc[3]="green"
+arg1Desc[4]="blue"
+
+var arg2Desc=new Array()
+arg2Desc[0]="null"
+arg2Desc[1]="test"
+arg2Desc[2]="red"
+arg2Desc[3]="green"
+arg2Desc[4]="blue"
+
+var arg3Desc=new Array()
+arg3Desc[0]="null"
+arg3Desc[1]="test"
+arg3Desc[2]="red"
+arg3Desc[3]="green"
+arg3Desc[4]="blue"
+
+function updateHelp(which){
+document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex]
+document.getElementById('arg1Help').innerHTML=arg1Desc[which.selectedIndex]
+document.getElementById('arg2Help').innerHTML=arg2Desc[which.selectedIndex]
+document.getElementById('arg3Help').innerHTML=arg3Desc[which.selectedIndex]
+}
 
 function checkAll(field) {
     for (i = 0; i < field.length; i++)
@@ -272,19 +312,36 @@ function clearAll(field) {
 </script>
 END
 
-print start_html("Hand o' God II"),
-    h1("Hand o' God II"),
+#######################################################################
+# Display controls at top of page
+#######################################################################
+
+print h1("Hand o' God II"),
     start_form({name=>'cmdEntry'}),
-    popup_menu({name=>'command',
+    popup_menu({name=>'command', onChange=>'updateHelp(document.cmdEntry.command)',
 	        values=>[qw(version authCheck ps kill idle volume play say beep
 			    msgBox cmd launch shutdown reboot blockInput unBlockInput
 			    drives putFiles getFiles config)]}), '  ',
-    textfield('arg1'), '  ', textfield('arg2'), '  ', textfield('arg3'), p,
-    start_table({border=>'1', style=>"border-collapse: collapse", width=>'800'}), "\n";
+    textfield('arg1'), '  ', textfield('arg2'), '  ', textfield('arg3'), br;
+
+print span({id=>'cmdHelp', align=>'left', style=>'font:italic 10px Arial'}),
+      span({id=>'arg1Help', align=>'left', style=>'font:italic 10px Arial'}),
+      span({id=>'arg2Help', align=>'left', style=>'font:italic 10px Arial'}),
+      span({id=>'arg3Help', align=>'left', style=>'font:italic 10px Arial'});
+
+# Force initial display of help text
+print <<END;
+<script type="text/javascript">
+<!-- Begin
+updateHelp(document.cmdEntry.command)
+</script>
+END
 
 #######################################################################
 # Now print the game station grid
 #######################################################################
+
+print start_table({border=>'1', style=>"border-collapse: collapse", width=>'800'}), "\n";
 
 for (my $row=0; $row < scalar @grid; $row++) {
     print start_Tr, "\n";
@@ -306,21 +363,18 @@ for (my $row=0; $row < scalar @grid; $row++) {
     print end_Tr, "\n";
 }
 
-# Finish up the table and temporarily turn off buffering so the whole grid
-# will be displayed before we start processing any commands
-$| = 1;
-print end_table;
-#$| = 0;     # We're leaving buffering off for now so we can see each result as it comes in
-
 #######################################################################
 # Action buttons at the bottom of the display
 #######################################################################
+
+# Turn off buffering so we get real-time output from here on
+$| = 1;
 
 print p, submit(name=>'Execute'), " ",
       button({name=>'Check All', onClick=>'checkAll(document.cmdEntry.actOn)'}), " ",
       button({name=>'Clear All', onClick=>'clearAll(document.cmdEntry.actOn)'}),
       end_form;
-
+ 
 #######################################################################
 # And here's where we execute the commands that we've been given
 #######################################################################
