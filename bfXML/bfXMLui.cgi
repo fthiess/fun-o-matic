@@ -18,6 +18,13 @@ my $db       = 'bfXML';
 my $dbUser   = 'bfXML';
 my $dbPass   = 'CHANGE_ME';
 
+my $team1Color   = '#ffeeee';
+my $team2Color   = '#eeeeff';
+my $neutralColor = '#eeeeee';
+
+my $sortDes = '<font>&#9650;</font>';  # Up-arrow character
+my $sortAsc = '<font>&#9660;</font>';  # Down-arrow character
+
 print header, start_html('bfXML Game Statistics');
 
 my $show = param('show');
@@ -82,7 +89,7 @@ sub playerList {
       <tr>
         <font size ="2">
         <td width="17%" align="center">Player</td>
-        <td width="5%" align="center">Skill</td>
+        <td width="5%" align="center">Skill$sortAsc</td>
         <td width="5%" align="center">Score</td>
         <td width="5%" align="center">Rounds</td>
         <td width="5%" align="center">HK</td>
@@ -102,7 +109,7 @@ HEADER
     
     while ($sth1->fetch) {
         print "<tr onMouseOver=\"this.style.backgroundColor=\'#eeeeee\';\" onMouseOut=\"this.style.backgroundColor=\'\';\">";
-        print td( a({href=>"$myURL/show=playerHistory&player=$ppid"}, $name) );
+        print td( a({href=>"$myURL?show=playerHistory&player=$ppid"}, $name) );
         printf "<td align=\"right\">%5.2f</td>", $skill;
         print td({align=>'right'},
                  [$score, $rounds, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, Hms($alive1), Hms($alive2)]
@@ -168,6 +175,8 @@ sub playerHistory {
     $sth1->bind_col(21, \$map);
     $sth1->bind_col(22, \$gameMode);
 
+    print h1("Player History:");
+
     print <<HEADER;
     <font face ="sans-serif" size="1">
     <table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse" bordercolor="#111111" width="100%">
@@ -195,14 +204,24 @@ sub playerHistory {
 HEADER
 
     while ($sth1->fetch) {
+        my $color = $neutralColor;
+        if (($alive1)/($alive1+$alive2) < 0.4) {
+            $color = $team2Color;
+        }
+        elsif (($alive1)/($alive1+$alive2) > 0.6) {
+            $color = $team1Color;
+        }
+        
         my ($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $isdst) = localtime( $logBaseTime + $roundStartTime );
         my $date = sprintf "%2d-%2d-%4d %2d:%02d", $mon, $mday, $year+1900, $hour, $min;
         
         print "<tr onMouseOver=\"this.style.backgroundColor=\'#eeeeee\';\" onMouseOut=\"this.style.backgroundColor=\'\';\">";
-        print td( a({href=>"$myURL/show=roundInfo&round=$roundID"}, $date) );
-        print td($mod), td($map), td($gameMode), td({align=>'right'}, Hms($roundEndTime-$roundStartTime) );
-        printf "<td align=\"right\">%5.2f</td>", $skill;
-        print td({align=>'right'},
+        print td( a({href=>"$myURL?show=roundInfo&round=$roundID", bgcolor=>$color}, $date) );
+        print td({bgcolor=>$color},
+                 [$mod, $map, $gameMode]);
+        print td({align=>'right', bgcolor=>$color}, Hms($roundEndTime-$roundStartTime) );
+        printf "<td align=\"right\", bgcolor=$color>%5.2f</td>", $skill;
+        print td({align=>'right', bgcolor=>$color},
                  [$score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, Hms($alive1), Hms($alive2)]
                  );
         print "</tr>\n";
@@ -337,11 +356,19 @@ sub roundInfo {
 HEADER
 
     while ($sth2->fetch) {
+        my $color = $neutralColor;
+        if (($alive1)/($alive1+$alive2) < 0.4) {
+            $color = $team2Color;
+        }
+        elsif (($alive1)/($alive1+$alive2) > 0.6) {
+            $color = $team1Color;
+        }
+        
         print "<tr onMouseOver=\"this.style.backgroundColor=\'#eeeeee\';\" onMouseOut=\"this.style.backgroundColor=\'\';\">";
-        print td( a({href=>"$myURL/show=playerHistory&player=$playerID"}, $name) );
-        printf "<td align=\"right\">%5.2f</td>", $skill;
-        $kd = sprintf "%5.2f", ($hk + $bk) / $deaths;
-        print td({align=>'right'},
+        print td( a({href=>"$myURL?show=playerHistory&player=$playerID"}, $name) );
+        printf "<td align=\"right\", bgcolor=$color>%5.2f</td>", $skill;
+        $kd = $deaths ? sprintf "%5.2f", ($hk + $bk) / $deaths : 'NA';
+        print td({align=>'right', bgcolor=>$color},
                  [$score, $hk, $bk, $sk, $tk, $deaths, $kd, $fc, $fd, $ctf, Hms($alive1), Hms($alive2)]
                  );
         print "</tr>\n";
