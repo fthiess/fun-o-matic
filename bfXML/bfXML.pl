@@ -44,6 +44,8 @@
 # - Clan ranking
 # - Name aliases
 # - What happens when zlib errors out? Any graceful way to catch it?
+# - Objectives and ObjectiveTKs are not tracked, nor are they stored in the
+#   database; should they be, to save work later when DICE implements them?
 
 # Long Term:
 # - Handicaping: make kills/deaths of better players worth more
@@ -83,6 +85,7 @@ my $startProgram = [gettimeofday];
 # Variables to track parse state
 my @elementStack = ('TOPLEVEL');
 
+my ($engine, $namespace);
 my $logBaseTime;
 my $currentTime;
 my $currentName;
@@ -395,8 +398,25 @@ sub endNonPrint {
 # Handle bf:log start tag
 sub startLog {
     my $attributes = pop;
-    die "Invalid BF1942 XML log structure" if $elementStack[-2] ne "TOPLEVEL";
-    die "Incompatible BF1942 XML log format" if $attributes->{version} ne '1.1';
+    die "Invalid BF XML log structure" if $elementStack[-2] ne "TOPLEVEL";
+    
+    # We go through some gyrations here because of the way DICE Sweden (BF1942) and
+    # DICE Canada (BFV) chose to incompatibly identify and name their XML name spaces
+    die "Incompatible BF XML log format version" if $attributes->{version} ne '1.1';
+    if ( $attributes->{'xmlns:bf'} ) {
+        $engine = 'BF1942';
+        $namespace = $attributes->{'xmlns:bf'};
+        die "Incompatible BF XML log format namespace" if $namespace ne 'http://www.dice.se/xmlns/bf/1.1';
+    }
+    elsif ( $attributes->{'xmlns:bfv'} ) {
+        $engine = 'BFV';
+        $namespace = $attributes->{'xmlns:bfv'};
+        die "Incompatible BF XML log format namespace" if $namespace ne 'http://www.dice.se/xmlns/bfv/1.0';
+    }
+    else {
+        die "Incompatible BF XML log format namespace";
+    }
+
     return;
 }
 #######################################################################
@@ -408,6 +428,12 @@ sub endLog {
 # Handle bf:round start tag
 sub startRound {
     my $attributes = pop;
+    
+    # This is a fallback to estimate the time the round started in case there is no
+    # roundInit event (it was omitted in the earliest versions of the BFV Linux server)
+    # and no restartMap event (don't know if that can happen, but seems like it could).
+    # In all cases, the final value of roundStartTime is the latest of bf:round, roundInit,
+    # and restartMap.
     $settings{roundStartTime} = $attributes->{timestamp};
     return;
 }
@@ -492,8 +518,9 @@ sub startStats {
 # Handle bf:roundstats end tag
 sub endStats {
     print "\nROUNDSTATS STRUCTURE ENCOUNTERED--------------------\n";
-    my $duration = $settings{roundEndTime} - $settings{roundInitTime};
+    my $duration = $settings{roundEndTime} - $settings{roundStartTime};
     print "            Server Name: $settings{'server name'}\n";
+    print "            Game Engine: $engine\n";
     print "                    Mod: $settings{modid}\n";
     print "                    Map: $settings{map}\n";
     print "                   Mode: $settings{'game mode'}\n";
@@ -503,7 +530,7 @@ sub endStats {
     print "           Victory Type: $settings{victoryType}\n";
     
     print "\nHUMAN PLAYERS WE SAW IN THE ROUND:\n\n";
-    print "                         Sc HKs BKs SKs TKs Dth  K/D  Flg CTF  Alive1 Alive2  Stn   Skill\n";
+    print "                         Sc HKs BKs SKs TKs Dth  K/D  Flg Def CTF  Alive1 Alive2  Stn   Skill\n";
     for (my $i=0; $i<@players; $i++) {
         my $alive = $players[$i]{aliveTeam1} + $players[$i]{aliveTeam2};
         my $localPC = $localKeys{ $players[$i]{keyHash} };
@@ -521,7 +548,7 @@ sub endStats {
             $skill *= $lb if defined $localPC and $skill > 0;
         }
                 
-        printf "%23s %3d %3d %3d %3d %3d %3d %5.2f %3d %3d  %3d:%02d %3d:%02d   %2s %7.2f\n",
+        printf "%23s %3d %3d %3d %3d %3d %3d %5.2f %3d %3d %3d  %3d:%02d %3d:%02d   %2s %7.2f\n",
             $players[$i]{name},
             $players[$i]{score},
             $players[$i]{humanKills},
@@ -531,6 +558,7 @@ sub endStats {
             $players[$i]{deaths},
             ($players[$i]{humanKills}+$players[$i]{botKills}+$players[$i]{sks}+$players[$i]{tks})/($players[$i]{deaths}+1),
             $players[$i]{flags},
+            $players[$i]{defences},
             $players[$i]{CTF},
             int($players[$i]{aliveTeam1}/60), $players[$i]{aliveTeam1}%60,
             int($players[$i]{aliveTeam2}/60), $players[$i]{aliveTeam2}%60,
@@ -615,7 +643,19 @@ sub endTickets {
 #######################################################################
 #######################################################################
 sub eventRoundInit {
-    $settings{roundInitTime} = $currentTime;
+    # Anything that happens between roundInit and restartMap is in a twilight-zone;
+    # the game can be played, but nothing that happens counts.  We want to track
+    # chat during this time, so we reset the chatLog here, but DON'T reset it
+    # in restartMap.  On the other hand, you could argue that all player data
+    # (alive times, scores, etc.) should be reset here--but the earliest versions
+    # of the BFV Linux server didn't have roundInit events, so, since what
+    # happens in the twilight-zone interval doesn't matter (other than chat)
+    # we leave all the player data alone, and reset it later during the restartMap
+    # event, which we KNOW will be coming along shortly.  Just to be paranoid,
+    # though, we set the roundStartTime here, just in case there isn't a
+    # restartMap. . .
+    
+    $settings{roundStartTime} = $currentTime;
     $chatLog = '';
     foreach my $key (keys %parameters) {
         $settings{$key} = $parameters{$key};
@@ -653,6 +693,7 @@ sub eventCreatePlayer {
                         deaths     => 0,
                         tks        => 0,  # Team kills
                         flags      => 0,  # Flags captured
+                        defences   => 0,  # Flag defenses
                         CTF        => 0,  # CTF flags captured
                         points     => 0,  # Skill points earned
                         aliveTeam1 => 0,  # Time played in game on Team 1
@@ -723,6 +764,11 @@ sub eventScoreEvent {
     my $scoreType  = $parameters{score_type};
 
     if ($scoreType eq 'Kill') {
+        # A "Kill" scoreEvent is the first part of a two-part attributable
+        # death; the Kill scoreEvent says who killed whom with what weapon,
+        # and it is followed by a "DeathNoMsg" scoreEvent in which the
+        # victim actually dies
+        
         # Update kill counts
         $players[$victimUpid]{deaths}++ if defined $victimUpid;
         if (defined $playerUpid) {
@@ -748,6 +794,8 @@ sub eventScoreEvent {
                                     ];
     }
     elsif ($scoreType eq 'DeathNoMsg') {
+        # "DeathNoMsg" records the death of a player *after* a corresponding
+        # "Kill" scoreEvent has attributed it to their killer
         if (defined $playerUpid) {
             #die "DeathNoMsg with no prior spawn at $currentTime"
             #    if $players[$playerUpid]{lastspawn} == 0;
@@ -771,6 +819,7 @@ sub eventScoreEvent {
         delete $partialKillData{$player};
     }
     elsif ($scoreType eq 'Death') {
+        # "Death" is an unattributable death
         if (defined $playerUpid) {
             $players[$playerUpid]{deaths}++;
             #die "Death with no prior spawn at $currentTime"
@@ -781,19 +830,45 @@ sub eventScoreEvent {
         $spawnTime{$player} = 0;
     }
     elsif ($scoreType eq 'TK') {
-        $players[$playerUpid]{tks}++      if defined $playerUpid;
-        $players[$playerUpid]{score} -= 2 if defined $playerUpid;
+        $players[$playerUpid]{tks}++           if defined $playerUpid;
+        $players[$playerUpid]{score} -= 2      if defined $playerUpid;
     }
     elsif ($scoreType eq 'Attack') {
-        $players[$playerUpid]{flags}++    if defined $playerUpid;
-        $players[$playerUpid]{score} += 2 if defined $playerUpid;
+        # "Attack" in BF1942 means a non-CTF flag capture; there is no "Attack" in BFV
+        $players[$playerUpid]{flags}++         if defined $playerUpid;
+        if ($engine eq 'BF1942') {
+            $players[$playerUpid]{score} += 2  if defined $playerUpid;
+        }
     }
     elsif ($scoreType eq 'FlagCapture') {
-        $players[$playerUpid]{CTF}++       if defined $playerUpid;
-        $players[$playerUpid]{score} += 10 if defined $playerUpid;
+        # In BF1942, "FlagCapture" means a CTF flag capture; in BFV it means a regular flag capture
+        if ($engine eq 'BF1942') {
+            $players[$playerUpid]{CTF}++       if defined $playerUpid;
+            $players[$playerUpid]{score} += 10 if defined $playerUpid;
+        }
+        elsif ($engine eq 'BFV') {
+            $players[$playerUpid]{flags}++     if defined $playerUpid;
+            $players[$playerUpid]{score} += 2  if defined $playerUpid;
+        }
+    }
+    elsif ($scoreType eq 'Defence') {
+        # "Defence" in BFV means a reverting a partially-captured flag back to your own side;
+        # there is no "Defence" in BF1942
+        $players[$playerUpid]{defences}++      if defined $playerUpid;
+        # $players[$playerUpid]{score} += 2 if defined $playerUpid;  # Don't know how to score
+    }
+    elsif ($scoreType eq 'Objective') {
+        # Note: As of BF1942 1.6 / BFV 1.0 these are NOT logged, but we'll put it here, anyway
+        $players[$playerUpid]{objectives}++    if defined $playerUpid;
+        # $players[$playerUpid]{score} += 2 if defined $playerUpid;  # Don't know how to score
+    }
+    elsif ($scoreType eq 'ObjectiveTK') {
+        # Note: As of BF1942 1.6 / BFV 1.0 these are NOT logged, but we'll put it here, anyway
+        $players[$playerUpid]{objectivetks}++  if defined $playerUpid;
+        # $players[$playerUpid]{score} += 2 if defined $playerUpid;  # Don't know how to score
     }
     else {
-        print "*** UNRECOGNIZED SCORE TYPE: $scoreType  at Time $currentTime ***\n";
+        print "*** UNRECOGNIZED SCORE TYPE: $scoreType at Time $currentTime ***\n";
     }
 
     return;
@@ -904,6 +979,8 @@ sub eventRadioMessage {
 sub eventRestartMap {
     print "*** RESTART MAP EVENT ENCOUNTERED  at $currentTime ***\n";
     
+    $settings{roundStartTime} = $currentTime;
+    
     for (my $i=0; $i<@players; $i++) {
             my $href = $players[$i];
             for my $key (keys %$href) {
@@ -939,7 +1016,7 @@ sub printTime {
 # Utility to dump round data to the database
 sub dbWrite {
     my ($sth1, $sth2, $sth3, $sth5, $sth4, $sth6);
-    my ($ppid, $pLastSeen, $pScore, $pHK, $pBK, $pSK, $pTK, $pDeaths, $pFC, $pCTF, $pAlive1, $pAlive2, $pSkill, $pRounds);
+    my ($ppid, $pLastSeen, $pScore, $pHK, $pBK, $pSK, $pTK, $pDeaths, $pFC, $pFD, $pCTF, $pAlive1, $pAlive2, $pSkill, $pRounds);
     my $skill;
     
     # Don't save anything if there were no human players in the game
@@ -948,7 +1025,7 @@ sub dbWrite {
     my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass);
     
     $sth1 = $dbh->prepare('INSERT INTO rounds
-                                (logFile, logBaseTime, roundInitTime, roundEndTime, chatLog,
+                                (logFile, logBaseTime, engine, roundStartTime, roundEndTime, chatLog,
                                  serverName, mod, map, gameMode, timeLimit, scoreLimit,
                                  spawnTime, spawnDelay, gameStartDelay,
                                  soldierFF, vehicleFF, ticketRatio, alliedTR, coopSkill, coopCPU,
@@ -956,24 +1033,24 @@ sub dbWrite {
                                  soldierFFonSplash, vehicleFFonSplash, punkbuster,
                                  finalTicketsTeam1, finalTicketsTeam2, winningTeam, victoryType)
                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $sth2 = $dbh->prepare('SELECT playerID, lastSeen, score, hk, bk, sk, tk,
-                                deaths, fc, ctf, aliveTeam1, aliveTeam2,
+                                deaths, fc, fd, ctf, aliveTeam1, aliveTeam2,
                                 skill, rounds
                             FROM players
                             WHERE UPPER(name) = UPPER(?)');
     $sth3 = $dbh->prepare('INSERT INTO players (name) VALUES (?)');
     $sth4 = $dbh->prepare('UPDATE players
                             SET lastSeen=?, score=?, hk=?, bk=?, sk=?, tk=?,
-                                deaths=?, fc=?, ctf=?, aliveTeam1=?, aliveTeam2=?,
+                                deaths=?, fc=?, fd=?, ctf=?, aliveTeam1=?, aliveTeam2=?,
                                 skill=?, rounds=?
                             WHERE playerID = ?');
     $sth5 = $dbh->prepare('INSERT INTO results
                                 (roundID, playerID, keyHash,
-                                 score, hk, bk, sk, tk, deaths, fc, ctf,
+                                 score, hk, bk, sk, tk, deaths, fc, fd, ctf,
                                  aliveTeam1, aliveTeam2, skill, station)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $sth6 = $dbh->prepare('INSERT INTO kills
                                 (roundID, timestamp,
                                  killerID, killerCoord,
@@ -986,35 +1063,36 @@ sub dbWrite {
     # all the relevent settings and results into it.
     $sth1->bind_param( 1, $logFile,                     SQL_VARCHAR);
     $sth1->bind_param( 2, $logBaseTime,                 SQL_INTEGER);
-    $sth1->bind_param( 3, $settings{roundInitTime},     SQL_FLOAT);
-    $sth1->bind_param( 4, $settings{roundEndTime},      SQL_FLOAT);
-    $sth1->bind_param( 5, $chatLog);
-    $sth1->bind_param( 6, $settings{'server name'},     SQL_VARCHAR);
-    $sth1->bind_param( 7, $settings{modid},             SQL_VARCHAR);
-    $sth1->bind_param( 8, $settings{map},               SQL_VARCHAR);
-    $sth1->bind_param( 9, $settings{'game mode'},       SQL_VARCHAR);
-    $sth1->bind_param(10, $settings{gametime},          SQL_INTEGER);
-    $sth1->bind_param(11, $settings{scorelimit},        SQL_INTEGER);
-    $sth1->bind_param(12, $settings{spawntime},         SQL_INTEGER);
-    $sth1->bind_param(13, $settings{spawndelay},        SQL_INTEGER);
-    $sth1->bind_param(14, $settings{gamestartdelay},    SQL_INTEGER);
-    $sth1->bind_param(15, $settings{soldierff},         SQL_INTEGER);
-    $sth1->bind_param(16, $settings{vehicleff},         SQL_INTEGER);
-    $sth1->bind_param(17, $settings{ticketratio},       SQL_INTEGER);
-    $sth1->bind_param(18, $settings{alliedtr},          SQL_INTEGER);
-    $sth1->bind_param(19, $settings{coopskill},         SQL_INTEGER);
-    $sth1->bind_param(20, $settings{coopcpu},           SQL_INTEGER);
-    $sth1->bind_param(21, $settings{tagdistance},       SQL_INTEGER);
-    $sth1->bind_param(22, $settings{tagdistancescope},  SQL_INTEGER);
-    $sth1->bind_param(23, $settings{kickback},          SQL_INTEGER);
-    $sth1->bind_param(24, $settings{kickbacksplash},    SQL_INTEGER);
-    $sth1->bind_param(25, $settings{soldierffonsplash}, SQL_INTEGER);
-    $sth1->bind_param(26, $settings{vehicleffonsplash}, SQL_INTEGER);
-    $sth1->bind_param(27, $settings{sv_punkbuster},     SQL_INTEGER);
-    $sth1->bind_param(28, $settings{finalTicketsTeam1}, SQL_INTEGER);
-    $sth1->bind_param(29, $settings{finalTicketsTeam2}, SQL_INTEGER);
-    $sth1->bind_param(30, $settings{winningTeam},       SQL_INTEGER);
-    $sth1->bind_param(31, $settings{victoryType},       SQL_INTEGER);
+    $sth1->bind_param( 3, $engine,                      SQL_VARCHAR);
+    $sth1->bind_param( 4, $settings{roundStartTime},    SQL_FLOAT);
+    $sth1->bind_param( 5, $settings{roundEndTime},      SQL_FLOAT);
+    $sth1->bind_param( 6, $chatLog);
+    $sth1->bind_param( 7, $settings{'server name'},     SQL_VARCHAR);
+    $sth1->bind_param( 8, $settings{modid},             SQL_VARCHAR);
+    $sth1->bind_param( 9, $settings{map},               SQL_VARCHAR);
+    $sth1->bind_param(10, $settings{'game mode'},       SQL_VARCHAR);
+    $sth1->bind_param(11, $settings{gametime},          SQL_INTEGER);
+    $sth1->bind_param(12, $settings{scorelimit},        SQL_INTEGER);
+    $sth1->bind_param(13, $settings{spawntime},         SQL_INTEGER);
+    $sth1->bind_param(14, $settings{spawndelay},        SQL_INTEGER);
+    $sth1->bind_param(15, $settings{gamestartdelay},    SQL_INTEGER);
+    $sth1->bind_param(16, $settings{soldierff},         SQL_INTEGER);
+    $sth1->bind_param(17, $settings{vehicleff},         SQL_INTEGER);
+    $sth1->bind_param(18, $settings{ticketratio},       SQL_INTEGER);
+    $sth1->bind_param(19, $settings{alliedtr},          SQL_INTEGER);
+    $sth1->bind_param(20, $settings{coopskill},         SQL_INTEGER);
+    $sth1->bind_param(21, $settings{coopcpu},           SQL_INTEGER);
+    $sth1->bind_param(22, $settings{tagdistance},       SQL_INTEGER);
+    $sth1->bind_param(23, $settings{tagdistancescope},  SQL_INTEGER);
+    $sth1->bind_param(24, $settings{kickback},          SQL_INTEGER);
+    $sth1->bind_param(25, $settings{kickbacksplash},    SQL_INTEGER);
+    $sth1->bind_param(26, $settings{soldierffonsplash}, SQL_INTEGER);
+    $sth1->bind_param(27, $settings{vehicleffonsplash}, SQL_INTEGER);
+    $sth1->bind_param(28, $settings{sv_punkbuster},     SQL_INTEGER);
+    $sth1->bind_param(29, $settings{finalTicketsTeam1}, SQL_INTEGER);
+    $sth1->bind_param(30, $settings{finalTicketsTeam2}, SQL_INTEGER);
+    $sth1->bind_param(31, $settings{winningTeam},       SQL_INTEGER);
+    $sth1->bind_param(32, $settings{victoryType},       SQL_INTEGER);
 
     
     $sth1->execute;
@@ -1040,11 +1118,12 @@ sub dbWrite {
             $sth2->bind_col( 7, \$pTK);
             $sth2->bind_col( 8, \$pDeaths);
             $sth2->bind_col( 9, \$pFC);
-            $sth2->bind_col(10, \$pCTF);
-            $sth2->bind_col(11, \$pAlive1);
-            $sth2->bind_col(12, \$pAlive2);
-            $sth2->bind_col(13, \$pSkill);
-            $sth2->bind_col(14, \$pRounds);
+            $sth2->bind_col(10, \$pFD);
+            $sth2->bind_col(11, \$pCTF);
+            $sth2->bind_col(12, \$pAlive1);
+            $sth2->bind_col(13, \$pAlive2);
+            $sth2->bind_col(14, \$pSkill);
+            $sth2->bind_col(15, \$pRounds);
             $sth2->fetch;
             $players[$i]{ppid} = $ppid;  # This is used later when writing the "kills" table
         }
@@ -1054,7 +1133,7 @@ sub dbWrite {
             $ppid = $dbh->{'mysql_insertid'};  # Caution if porting: MySQL-specific feature
             $players[$i]{ppid} = $ppid;
             $pLastSeen =0; $pScore = 0; $pHK = 0; $pBK = 0; $pSK = 0; $pTK = 0; $pDeaths = 0;
-            $pFC = 0; $pCTF = 0; $pAlive1 = 0; $pAlive2 = 0; $pSkill = 0; $pRounds = 0;
+            $pFC = 0; $pFD = 0; $pCTF = 0; $pAlive1 = 0; $pAlive2 = 0; $pSkill = 0; $pRounds = 0;
         }
 
         my $alive = $players[$i]{aliveTeam1} + $players[$i]{aliveTeam2};
@@ -1079,10 +1158,10 @@ sub dbWrite {
         # wants to display stats.  The cumulative stats need to be updated
         # periodically to account for the declining value of past games toward
         # skill level and to correct for any "data rot" that may creep in.
-        $pLastSeen = $pLastSeen > $logBaseTime + $settings{roundInitTime}
+        $pLastSeen = $pLastSeen > $logBaseTime + $settings{roundStartTime}
             ? $pLastSeen
-            : $logBaseTime + $settings{roundInitTime};
-        my $age = ( $timeNow - ($logBaseTime + $settings{roundInitTime}) )/86400;
+            : $logBaseTime + $settings{roundStartTime};
+        my $age = ( $timeNow - ($logBaseTime + $settings{roundStartTime}) )/86400;
         my $addedSkill = $age < $decayLimit
             ? $skill * $decayMultiplier ** int($age / $decayPeriod)
             : 0;
@@ -1095,12 +1174,13 @@ sub dbWrite {
         $sth4->bind_param( 6, $pTK     + $players[$i]{tks},        SQL_INTEGER);
         $sth4->bind_param( 7, $pDeaths + $players[$i]{deaths},     SQL_INTEGER);
         $sth4->bind_param( 8, $pFC     + $players[$i]{flags},      SQL_INTEGER);
-        $sth4->bind_param( 9, $pCTF    + $players[$i]{CTF},        SQL_INTEGER);
-        $sth4->bind_param(10, $pAlive1 + $players[$i]{aliveTeam1}, SQL_FLOAT);
-        $sth4->bind_param(11, $pAlive2 + $players[$i]{aliveTeam2}, SQL_FLOAT);
-        $sth4->bind_param(12, $pSkill  + $addedSkill,              SQL_FLOAT);
-        $sth4->bind_param(13, $pRounds + 1,                        SQL_INTEGER);
-        $sth4->bind_param(14, $ppid,                               SQL_INTEGER);
+        $sth4->bind_param( 9, $pFD     + $players[$i]{defences},   SQL_INTEGER);
+        $sth4->bind_param(10, $pCTF    + $players[$i]{CTF},        SQL_INTEGER);
+        $sth4->bind_param(11, $pAlive1 + $players[$i]{aliveTeam1}, SQL_FLOAT);
+        $sth4->bind_param(12, $pAlive2 + $players[$i]{aliveTeam2}, SQL_FLOAT);
+        $sth4->bind_param(13, $pSkill  + $addedSkill,              SQL_FLOAT);
+        $sth4->bind_param(14, $pRounds + 1,                        SQL_INTEGER);
+        $sth4->bind_param(15, $ppid,                               SQL_INTEGER);
         
         $sth4->execute;
         
@@ -1115,11 +1195,12 @@ sub dbWrite {
         $sth5->bind_param( 8, $players[$i]{tks},                   SQL_INTEGER);
         $sth5->bind_param( 9, $players[$i]{deaths},                SQL_INTEGER);
         $sth5->bind_param(10, $players[$i]{flags},                 SQL_INTEGER);
-        $sth5->bind_param(11, $players[$i]{CTF},                   SQL_INTEGER);
-        $sth5->bind_param(12, $players[$i]{aliveTeam1},            SQL_FLOAT);
-        $sth5->bind_param(13, $players[$i]{aliveTeam2},            SQL_FLOAT);
-        $sth5->bind_param(14, $skill,                              SQL_FLOAT);
-        $sth5->bind_param(15, $localKeys{ $players[$i]{keyHash} }, SQL_VARCHAR);
+        $sth5->bind_param(11, $players[$i]{defences},              SQL_INTEGER);
+        $sth5->bind_param(12, $players[$i]{CTF},                   SQL_INTEGER);
+        $sth5->bind_param(13, $players[$i]{aliveTeam1},            SQL_FLOAT);
+        $sth5->bind_param(14, $players[$i]{aliveTeam2},            SQL_FLOAT);
+        $sth5->bind_param(15, $skill,                              SQL_FLOAT);
+        $sth5->bind_param(16, $localKeys{ $players[$i]{keyHash} }, SQL_VARCHAR);
         
         $sth5->execute;
     }
