@@ -405,10 +405,10 @@ print td( textfield('arg1') ), td( textfield('arg2') ), td( textfield('arg3') ),
 print end_Tr;
 
 print start_Tr({class=>'helpText'});
-print td( span({id=>'cmdHelp',  align=>'left'}, '') ),
-      td( span({id=>'arg1Help', align=>'left'}, '') ),
-      td( span({id=>'arg2Help', align=>'left'}, '') ),
-      td( span({id=>'arg3Help', align=>'left'}, '') ), "\n";
+print td( span({id=>'cmdHelp'}, '') ),
+      td( span({id=>'arg1Help'}, '') ),
+      td( span({id=>'arg2Help'}, '') ),
+      td( span({id=>'arg3Help'}, '') ), "\n";
 print end_Tr;
 
 print end_table;

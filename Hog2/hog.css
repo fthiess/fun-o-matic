@@ -1,2 +1,2 @@
 body       {background-color: #B8B4DE;}
-.helpText  {font:italic 10px Arial;}
+.helpText  {font: italic 10px Arial, sans-serif; text-align: left;}
