@@ -377,9 +377,11 @@ END
 # Display controls at top of page
 #######################################################################
 
-print h1("Hand o' God II"),
-    start_form({name=>'cmdEntry'}),
-    popup_menu({name=>'command', onChange=>'updateHelp(document.cmdEntry.command)',
+print h1("Hand o' God II"), start_form({name=>'cmdEntry'});
+
+
+
+print popup_menu({name=>'command', onChange=>'updateHelp(document.cmdEntry.command)',
 	        values=>[qw(version authCheck ps kill idle volume play say beep
 			    msgBox cmd launch shutdown reboot blockInput unBlockInput
 			    drives putFiles getFiles config)]}), '  ',
@@ -391,14 +393,12 @@ print span({id=>'cmdHelp',  align=>'left', style=>'font:italic 10px Arial'}, '')
       span({id=>'arg2Help', align=>'left', style=>'font:italic 10px Arial'}, ''),
       span({id=>'arg3Help', align=>'left', style=>'font:italic 10px Arial'}, ''), "\n";
 
-# Force initial display of help text
-print <<END;
-<script type="text/javascript">
-<!-- Begin
-updateHelp(document.cmdEntry.command)
-//  End -->
-</script>
-END
+print p,
+      submit(name=>'Execute'), " ",
+      button({name=>'Check All', onClick=>'checkAll(document.cmdEntry.actOn)'}), " ",
+      button({name=>'Clear All', onClick=>'clearAll(document.cmdEntry.actOn)'});
+
+
 
 #######################################################################
 # Now print the game station grid
@@ -426,18 +426,20 @@ for (my $row=0; $row < scalar @grid; $row++) {
     print end_Tr, "\n";
 }
 
+print end_table, end_form;
+
 #######################################################################
-# Action buttons at the bottom of the display
+# Force initial display of help text
 #######################################################################
 
-# Turn off buffering so we get real-time output from here on
-$| = 1;
+print <<END;
+<script type="text/javascript">
+<!-- Begin
+updateHelp(document.cmdEntry.command)
+//  End -->
+</script>
+END
 
-print p, submit(name=>'Execute'), " ",
-      button({name=>'Check All', onClick=>'checkAll(document.cmdEntry.actOn)'}), " ",
-      button({name=>'Clear All', onClick=>'clearAll(document.cmdEntry.actOn)'}),
-      end_form;
- 
 #######################################################################
 # And here's where we execute the commands that we've been given
 #######################################################################
@@ -449,6 +451,8 @@ if (param()) {
     my $arg2    = param('arg2');  undef $arg2 if $arg2 eq '';
     my $arg3    = param('arg3');  undef $arg3 if $arg3 eq '';
     
+    # Turn off buffering so we get real-time output from here on
+    $| = 1;
     
     # Run the method on each requested station in different threads
     print "Starting threads";
@@ -475,7 +479,7 @@ if (param()) {
             }
         }
     } until $allFinished;
-    print br, "All threads finished.", br;
+    print br, "All threads finished", br;
     
     # Now collect and print results from each thread
     print hr;
