@@ -1,0 +1,440 @@
+#!/usr/local/ActivePerl-5.8/bin/perl -w
+# $Header$
+
+# Perl module to provide an object-oriented API to access CsaAgents (CsaAgent.pl)
+# running on remote PCs
+
+# The API module doesn't do much argument checking: if you supply the wrong arguments
+# you can expect to get errors back from the CsaAgent instance receiving your commands,
+# rather than from the API.
+
+# In general, parameters that are optional for CsaAgent (e.g. the directory
+# parameter for cmd) should be specified in API calls as nulls when not needed,
+# otherwise SOAP::Lite might complain: this API asks it to send all parameters for
+# each method, and SOAP::Lite is sometimes ungraceful about sending parameters
+# with undef values.
+
+use strict;
+
+package CsaAgent;
+
+use SOAP::Lite;
+use Socket;
+use Sys::Hostname;
+
+
+#######################################################################
+# Construct a new CsaAgent object
+sub new {
+    my $class    = shift;
+  
+    my $targetIP = shift;
+    my $csaPort  = shift;
+    my $password = shift;
+
+    $targetIP = inet_ntoa( scalar gethostbyname($targetIP) ) if not ($targetIP =~ /\d+\.\d+\.\d+\.\d+/);
+  
+    #my $myIP = inet_ntoa( scalar gethostbyname( hostname() ) );
+    my $myIP = '67.154.136.143';  # Temporary hack until we fix Louie
+  
+    my $soapObj = SOAP::Lite
+        -> uri('http://cyberscapearena.com/CsaAgent')
+        -> proxy("http://$targetIP:$csaPort",
+                 options => {compress_threshold => 5000}
+                 );
+  
+    my $self = bless {soapObj  => $soapObj,
+                      password => $password,
+                      myIP     => $myIP,
+                      targetIP => $targetIP,
+                      }, $class;
+  
+    return $self;
+}
+
+#######################################################################
+# Set parameters used by ftpPut and ftpGet
+sub ftp {
+    my $self = shift;
+    
+    $self->{ftpServer}   = $_[0];
+    $self->{ftpLogin}    = $_[1];
+    $self->{ftpPassword} = $_[2];
+
+    return $self;
+}
+
+
+#######################################################################
+#######################################################################
+# API methods that invoke methods of remote CsaAgent instances
+#######################################################################
+sub version {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->version( Utilities::authentication($self) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{csaVersion}) : 1;
+}
+
+#######################################################################
+sub authCheck {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->authCheck( Utilities::authentication($self) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, @{$response->method}
+                                {qw(epochTime deltaTime authWindow agentIP peerIP)}) : 1;
+
+}
+
+#######################################################################
+sub ps {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->ps( Utilities::authentication($self) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    my $arghash = $response->method;
+    return wantarray ? (1, $arghash->{procId},
+                           $arghash->{name},
+                           $arghash->{userTime},
+                           $arghash->{memory},
+                           $arghash->{path}) : 1;
+}
+
+#######################################################################
+sub kill {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->kill( Utilities::authentication($self),
+                                   SOAP::Data->name(pidList => \@_) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+}
+
+#######################################################################
+sub idle {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+  
+    my $response = $soapObj->idle( Utilities::authentication($self) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{idleTime}, $response->method->{sinceStart}) : 1;
+}
+
+#######################################################################
+sub volume {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+  
+    my $response = $soapObj->volume( Utilities::authentication($self),
+                                     SOAP::Data->type('int')->name(newVolume => $_[0]) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{left}, $response->method->{right}) : 1;
+
+}
+
+
+#######################################################################
+sub play {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->play( Utilities::authentication($self),
+                                   SOAP::Data->type('string')->name(soundFile => $_[0]) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{soundList}) : 1;
+}
+
+#######################################################################
+sub say {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->say( Utilities::authentication($self),
+                                  SOAP::Data->type('string')->name(message => $_[0]) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+}
+
+#######################################################################
+sub beep {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->beep( Utilities::authentication($self),
+                                   SOAP::Data->type('int')->name(frequency => $_[0]),
+                                   SOAP::Data->type('int')->name(duration  => $_[1]) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+}
+
+#######################################################################
+sub msgBox {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->msgBox( Utilities::authentication($self),
+                                     SOAP::Data->type('string')->name(message => $_[0]),
+                                     SOAP::Data->type('int')   ->name(flags   => $_[1]),
+                                     SOAP::Data->type('string')->name(title   => $_[2]));
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{result}) : 1;
+}
+
+#######################################################################
+sub cmd {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->cmd(
+                        Utilities::authentication($self),
+                        SOAP::Data->type('string')->name(command   => $_[0]),
+                        SOAP::Data->type('string')->name(directory => $_[1])
+                                   );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{resultText}) : 1;
+}
+
+#######################################################################
+sub launch {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->launch(
+                        Utilities::authentication($self),
+                        SOAP::Data->type('string')->name(application => $_[0]),
+                        SOAP::Data->type('string')->name(arguments   => $_[1]),
+                        SOAP::Data->type('string')->name(directory   => $_[2])
+                                   );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+}
+
+#######################################################################
+sub shutdown {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+  
+    my $response = $soapObj->shutdown( Utilities::authentication($self),
+                                       SOAP::Data->type('int')->name(action => 0) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+}
+
+#######################################################################
+sub reboot {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+  
+    my $response = $soapObj->shutdown( Utilities::authentication($self),
+                                       SOAP::Data->type('int')->name(action => 1) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+}
+
+#######################################################################
+sub blockInput {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+  
+    my $response = $soapObj->blockInput( Utilities::authentication($self),
+                                         SOAP::Data->type('int')->name(action => 1) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+}
+
+#######################################################################
+sub unBlockInput {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+  
+    my $response = $soapObj->blockInput( Utilities::authentication($self),
+                                         SOAP::Data->type('int')->name(action => 0) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+}
+
+#######################################################################
+sub drives {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->drives( Utilities::authentication($self) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    my $arghash = $response->method;
+    return wantarray ? (1, $arghash->{root},
+                           $arghash->{name},
+                           $arghash->{serialNumber},
+                           $arghash->{fsType},
+                           $arghash->{driveType},
+                           ) : 1;
+}
+
+#######################################################################
+sub putFiles {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->putFiles( Utilities::authentication($self),
+                                       SOAP::Data->type('string')->name(server   => $self->{ftpServer}),
+                                       SOAP::Data->type('string')->name(login    => $self->{ftpLogin}),
+                                       SOAP::Data->type('string')->name(password => $self->{ftpPassword}),
+                                       SOAP::Data->type('string')->name(srcPath  => $_[0]),
+                                       SOAP::Data->type('string')->name(tgtPath  => $_[1]) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{resultText}) : 1;
+}
+
+#######################################################################
+sub getFiles {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->getFiles( Utilities::authentication($self),
+                                       SOAP::Data->type('string')->name(server   => $self->{ftpServer}),
+                                       SOAP::Data->type('string')->name(login    => $self->{ftpLogin}),
+                                       SOAP::Data->type('string')->name(password => $self->{ftpPassword}),
+                                       SOAP::Data->type('string')->name(srcPath  => $_[0]),
+                                       SOAP::Data->type('string')->name(tgtPath  => $_[1]) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{resultText}) : 1;
+}
+
+#######################################################################
+sub config {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+    
+    my $response;
+    
+    if (@_ == 0) {
+        $response = $soapObj->config( Utilities::authentication($self) );
+    }
+    elsif (@_ == 1) {
+        $response = $soapObj->config( Utilities::authentication($self),
+                                      SOAP::Data->name(parameters => $_[0]) );
+    }
+    else {
+        $response = $soapObj->config( Utilities::authentication($self),
+                                      SOAP::Data->name(parameters => $_[0]),
+                                      SOAP::Data->name(values     => $_[1]) );
+    }
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{parameters}, $response->method->{values}) : 1;
+
+}
+
+
+1;
+
+
+#######################################################################
+# Internal utility functions not accessible from outside
+#######################################################################
+package Utilities;
+
+use SOAP::Lite;
+use Digest::SHA1 qw( sha1_base64 );
+use Time::HiRes qw( time );
+
+#######################################################################
+# Returns a SOAP::Header object containing authentication information
+sub authentication {
+    my $self = shift;
+    
+    my $password = $self->{password};
+    my $myIP     = $self->{myIP};
+    my $targetIP = $self->{targetIP};
+    
+    return if $password eq '';
+    my $timeStamp = time;
+    my $authToken = sha1_base64($password, $timeStamp, $targetIP, $myIP).'=';
+    return SOAP::Header->name(timeStamp => $timeStamp),
+           SOAP::Header->name(authToken => $authToken);
+}
+#######################################################################
