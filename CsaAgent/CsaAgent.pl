@@ -803,7 +803,8 @@ use Win32::API;
 # be authenticated.  Note that if the authPassword config parameter
 # has been deleted, then authentication will be disabled
 # IMPORTANT: Because a timestamp is part of the token, clocks on
-# computers using CsaAgent must be synchronized!
+# computers using CsaAgent must be synchronized to within the tolerance
+# set by the authWindow parameter.
 {
     my %tokenCache;
     
