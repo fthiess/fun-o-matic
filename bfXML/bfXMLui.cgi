@@ -22,10 +22,11 @@ my $team1Color   = '#ffeeee';
 my $team2Color   = '#eeeeff';
 my $neutralColor = '#eeeeee';
 
-my $sortDes = '<font>&#9650;</font>';  # Up-arrow character
-my $sortAsc = '<font>&#9660;</font>';  # Down-arrow character
+my $sortDes = '<font>&#9650;</font>';  # Up-triangle character
+my $sortAsc = '<font>&#9660;</font>';  # Down-triangle character
 
 print header, start_html('bfXML Game Statistics');
+print h5('NOTICE: This is pre-alpha software; it is still missing planned features');
 
 my $show = param('show');
 if (not defined $show or $show eq 'playerList') {
@@ -82,6 +83,8 @@ sub playerList {
     $sth1->bind_col(15, \$alive2);
     $sth1->bind_col(16, \$skill);
     $sth1->bind_col(17, \$rounds);
+    
+    print h1('Players in Cyberscape Desert Combat / Battlefield: Vietnam Database');
     
     print <<HEADER;
     <font face ="sans-serif" size="1">
@@ -290,7 +293,7 @@ sub roundInfo {
         print "Robot Skill Level: $coopSkill%", br;
         print "Robot CPU Utilization: $coopCPU", br;
     }
-    print "Final Tickets for Team 1 / Team 2: $finalTicketsTeam1 / $finalTicketsTeam2";
+    print "Final Tickets for Each Team: <font color=\"#FF0000\">$finalTicketsTeam1</font> / <font color=\"#0000FF\">$finalTicketsTeam2</font>";
     
     print hr;
     
@@ -337,7 +340,7 @@ sub roundInfo {
     <table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse" bordercolor="#111111" width="100%">
       <tr>
         <font size ="2">
-        <td width="28%" align="center">Name</td>
+        <td width="28%" align="center">Name$sortDes</td>
         <td width="9%" align="center">Skill</td>
         <td width="7%" align="center">Score</td>
         <td width="4%" align="center">HK</td>
