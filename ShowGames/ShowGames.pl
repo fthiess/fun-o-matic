@@ -114,6 +114,7 @@ my %defaultProcesses =
     'c:\windows\system32\wisptis.exe' => 1,
     'c:\program files\steam\lsclient.exe' => 1,
     'c:\program files\microsoft games\rise of nations\rise.exe' => 1,
+    'c:\program files\microsoft games\rise of nations\thrones.exe' => 1,
     'c:\program files\ea games\battlefield 1942\blackscreen.exe' => 1,
     'c:\program files\ea games\command and conquer generals\game.dat' => 1,
     'c:\windows\system32\alg.exe' => 1,
