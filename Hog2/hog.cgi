@@ -75,6 +75,9 @@ our $showGamesFile;     # Name of ShowGames current status file
 our $modeFile;          # Name of ShowGames station mode file
 our $csaPort;           # Port to use to communicate with CsaAgents
 our $csaPassword;       # Authentication password to use with CsaAgents
+our $csaFTPserver;      # Server to use for getFiles and putFiles FTP transfers
+our $csaFTPaccount;     # Account to use for getFiles and putFiles FTP transfers
+our $csaFTPpassword;    # Password to use for getFiles and putFiles FTP transfers
 our %gameSignatures;    # Hash containing conversions of process signatures to English names
 our %ignoreSignatures;  # Hash containing signatures of processes to ignore
 our $rsrcDir;           # Directory containing icon and sound resource files
@@ -430,7 +433,8 @@ sub execMethod {
     my $pcName = $stationInfo[$stn][0];
     my $output;
     
-    my $csa = CsaAgent->new($stationInfo[$stn][1], $csaPort, $csaPassword);
+    my $csa = CsaAgent->new($stationInfo[$stn][1], $csaPort, $csaPassword)
+                      ->ftp($csaFTPserver, $csaFTPaccount, $csaFTPpassword);
     
     ###########################################################
     if ($command eq 'version') {
