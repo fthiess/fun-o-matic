@@ -14,7 +14,7 @@
 
 use strict;
 
-our $VERSION = '2.0.2';
+our $VERSION = '2.0.3b1';
 
 
 #######################################################################
@@ -227,9 +227,10 @@ sub authCheck {
     
     my $headerHash = $envelope->header;
     my $timeStamp = $headerHash->{timeStamp};
+    my $deltaTime = defined $timeStamp ? time - $timeStamp : undef;
     
     return SOAP::Data->name(epochTime  => time),
-           SOAP::Data->name(deltaTime  => (time - $timeStamp) ),
+           SOAP::Data->name(deltaTime  => $deltaTime ),
            SOAP::Data->name(authWindow => $main::authWindow),
            SOAP::Data->name(agentIP    => $main::myIP),
            SOAP::Data->name(peerIP     => $main::peerAddr);
