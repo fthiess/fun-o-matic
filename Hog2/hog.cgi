@@ -178,13 +178,13 @@ my $allDoneSnd = 'finished.wav';
 # first entry for each type of status is the default icon; the second icon is for
 # use to indicate an action is in progress (e.g. flashing)
 my %icons = (
-    'off'                     => ['icon0.gif', 'icon0.gif'],
-    'inactive'                => ['icon0.gif', 'icon0.gif'],
-    'maintenance'             => ['icon3.gif', 'icon3.gif'],
-    'no charge'               => ['icon4.gif', 'icon4.gif'],
-    'c:\windows\explorer.exe' => ['icon1.gif', 'icon1.gif'],  # A hack: all active machines run this process
-    'in use'                  => ['icon2.gif', 'icon2.gif'],  # Another hack: this entry only used internally
-    'no data'                 => ['icon0.gif', 'icon0.gif'],  # Also only used internally
+    'off'                     => ['icon0.gif', 'icon0-f.gif'],
+    'inactive'                => ['icon0.gif', 'icon0-f.gif'],
+    'maintenance'             => ['icon3.gif', 'icon3-f.gif'],
+    'no charge'               => ['icon4.gif', 'icon4-f.gif'],
+    'c:\windows\explorer.exe' => ['icon1.gif', 'icon1-f.gif'],  # A hack: all active machines run this process
+    'in use'                  => ['icon2.gif', 'icon2-f.gif'],  # Another hack: this entry only used internally
+    'no data'                 => ['icon0.gif', 'icon0-f.gif'],  # Also only used internally
 );
 +
 # 2D array giving layout of game stations in the grid that will be displayed
