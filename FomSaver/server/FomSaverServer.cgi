@@ -2,7 +2,8 @@
 
 # $Header$
 
-# CsaSaveServer.cgi: Server side of CsaSave
+# FomSaverServer.cgi: Server side of FomSaver game state saver, a component of
+# the Fun-o-Matic Cafe Management System.  Info at fun-o-matic.org
 
 # ***** BEGIN LICENSE BLOCK *****
 # Version: MPL 1.1/GPL 2.0/LGPL 2.1
@@ -17,11 +18,11 @@
 # for the specific language governing rights and limitations under the
 # License.
 #
-# The Original Code is CsaSave.
+# The Original Code is FomSaver module of Fun-o-Matic.
 #
 # The Initial Developer of the Original Code is
 # Cyberscape Enterprises, Inc.
-# Portions created by the Initial Developer are Copyright (C) 2004
+# Portions created by the Initial Developer are Copyright (C) 2004-5
 # the Initial Developer. All Rights Reserved.
 #
 # Contributor(s):
@@ -47,20 +48,20 @@ use strict;
 use SOAP::Transport::HTTP;
 
 SOAP::Transport::HTTP::CGI   
-    -> dispatch_to('CsaSaveServer')     
+    -> dispatch_to('FomSaverServer')     
     -> handle;
 
 ### DEBUG ###
 #use Data::Dumper;
-#print Dumper(CsaSaveServer::getCurrentConfig("zzz", "woody"));
+#print Dumper(FomSaverServer::getCurrentConfig("zzz", "woody"));
 
 
 
 
-use CsaSaveConfig;
+use FomSaverConfig;
 
 
-package CsaSaveServer;
+package FomSaverServer;
 
 our ($configHash, $game);
 
@@ -72,7 +73,7 @@ our ($configHash, $game);
 sub getCurrentConfig {
     my ($progname, $user) = @_;
 
-    $configHash = new CsaSaveConfig($user);
+    $configHash = new FomSaverConfig($user);
 
     my $ftpRoot = $configHash->{'ftp root'}.'/'.$user;
     my $serverRoot = $configHash->{'server root'}.'/'.$user;
@@ -86,19 +87,19 @@ sub getCurrentConfig {
         foreach my $clientTarget 
             (sort keys %{$configHash->{'games'}->{$game}->{'manifest'}})
         {
-            my $serverTarget = CsaSaveUtil::mapClientToServer("$serverRoot/$game", 
+            my $serverTarget = FomSaverUtil::mapClientToServer("$serverRoot/$game", 
                                                  $clientTarget);
 
             if (-d $serverTarget)
             {
                 $configHash->{'games'}->{$game}->{'server dir tree'}->
                     {$serverTarget}->{'subdir'} = 
-                        CsaSaveUtil::getTree($serverTarget);
+                        FomSaverUtil::getTree($serverTarget);
             }
             elsif (-f $serverTarget)
             {
                 $configHash->{'games'}->{$game}->{'server dir tree'}->
-                    {$serverTarget} = CsaSaveUtil::getTree($serverTarget);
+                    {$serverTarget} = FomSaverUtil::getTree($serverTarget);
             }
         }
     }
@@ -108,12 +109,12 @@ sub getCurrentConfig {
 
 
 #######################################################################
-# This package contains private subroutines used by CsaSave; they
+# This package contains private subroutines used by FomSaver; they
 # have to be in a separate package so that they aren't exposed as
 # externally SOAP-callable methods
 #######################################################################
 
-package CsaSaveUtil;
+package FomSaverUtil;
 
 
 #######################################################################

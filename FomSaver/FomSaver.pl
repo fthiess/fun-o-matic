@@ -2,7 +2,8 @@
 
 # $Header$
 
-# CsaSave: Client side of CsaSave game state saving system
+# FomSaver: Client side of FomSaver game state saver, a component of
+# the Fun-o-Matic Cafe Management System.  Info at fun-o-matic.org
 
 # ***** BEGIN LICENSE BLOCK *****
 # Version: MPL 1.1/GPL 2.0/LGPL 2.1
@@ -17,11 +18,11 @@
 # for the specific language governing rights and limitations under the
 # License.
 #
-# The Original Code is CsaSave.
+# The Original Code is FomSaver module of Fun-o-Matic.
 #
 # The Initial Developer of the Original Code is
 # Cyberscape Enterprises, Inc.
-# Portions created by the Initial Developer are Copyright (C) 2004
+# Portions created by the Initial Developer are Copyright (C) 2004-5
 # the Initial Developer. All Rights Reserved.
 #
 # Contributor(s):
@@ -75,7 +76,7 @@ my $FTP;
 # on both server and client
 our ($configHash, $game);
 
-my ($csaUser, $csaPass);
+my ($fomUser, $fomPass);
 
 # GUI globals
 my $top;
@@ -100,7 +101,7 @@ $SIG{ALRM} = \&catchAlrm;
 #######################################################################
 # Construct and launch GUI
 #######################################################################
-$top = new MainWindow(-title => 'Cyberscape Game Saver');
+$top = new MainWindow(-title => 'Cyberscape GameSaver');
 
 my $image=$top->Photo(-data => recycle_gif(), -format => 'gif');
 $top->Icon(-image => $image);
@@ -177,7 +178,8 @@ The "Check In" button will save all the latest saved games and
 settings from this computer to the Cyberscape server.
 
 Normally, you will "Check Out" before you start playing, and
-"Check In" when you are done.
+"Check In" when you are done.  The first time you use GameSaver,
+play normally, and "Check In" when you are ready to leave.
 
 If you don't have a username and password, sign up at
 cyberscapearena.com.  It's free!
@@ -186,7 +188,7 @@ END
 );
 
 
-$top->Label(-text => "CsaSave Version 0.2a1")
+$top->Label(-text => "FomSaver Version 0.2b2")
     ->pack(-anchor => 'e');
 
 $user->focus;
@@ -265,8 +267,8 @@ sub authenticateUser {
     $top->update;
 
     # Get user/pass from GUI
-    $csaUser = $user->get;
-    $csaPass = $password->get;
+    $fomUser = $user->get;
+    $fomPass = $password->get;
 
     # Make connection to database
     my $dbh = DBI->connect($connString, $dbUser, $dbPass);
@@ -286,15 +288,15 @@ sub authenticateUser {
     # We're using a PHP-Nuke user database for authentication, so
     # query for field user_password
     my ($passHash) = $dbh->selectrow_array( 
-        "SELECT user_password FROM nuke_users WHERE username=\'$csaUser\'");
+        "SELECT user_password FROM nuke_users WHERE username=\'$fomUser\'");
 
     # Tidy up
     $dbh->disconnect();
 
     # Compare against MD5 hash of user-supplied password
     if (defined $passHash and
-        defined $csaPass and
-        $passHash eq md5_hex($csaPass)) {
+        defined $fomPass and
+        $passHash eq md5_hex($fomPass)) {
             statusOut('User authentication successful!');
             return 1;
     }
@@ -326,15 +328,14 @@ sub getUserConfig {
     # and the locations of their files
     my $soapResponse = 
         SOAP::Lite
-            -> uri('http://cyberscapearena.net/CsaSaveServer')
-            -> proxy('http://cyberscapearena.net/CsaSave/CsaSaveServer.cgi')
-            -> getCurrentConfig($csaUser);
+            -> uri('http://cyberscapearena.net/FomSaverServer')
+            -> proxy('http://cyberscapearena.net/FomSaver/FomSaverServer.cgi')
+            -> getCurrentConfig($fomUser);
 
 
     if ($soapResponse->fault) {
         statusOut('Server state fetch failed: '.
-                  $soapResponse->faultcode. 
-                  ' '. $soapResponse->faultstring, "\n");
+                  $soapResponse->faultcode.' '.$soapResponse->faultstring, "\n");
 
         # Re-enable buttons
         $checkInButton->configure(-state => 'normal');
@@ -549,7 +550,7 @@ sub mapClientToServer {
 
     my $ftpRoot = $configHash->{'ftp root'};
 
-    $newTarget =~ s/C:/$ftpRoot\/$csaUser\/$game/;
+    $newTarget =~ s/C:/$ftpRoot\/$fomUser\/$game/;
     $newTarget =~ s/\\/\//g;
     $newTarget =~ s/$Win32User/PCUSER/g;
 
@@ -566,7 +567,7 @@ sub mapServerToClient {
 
     my $serverRoot = $configHash->{'server root'};
 
-    $newTarget =~ s/$serverRoot\/$csaUser\/$game/C:/;
+    $newTarget =~ s/$serverRoot\/$fomUser\/$game/C:/;
     $newTarget =~ s/\//\\/g;
     $newTarget =~ s/PCUSER/$Win32User/g;
 

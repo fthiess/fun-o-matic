@@ -1,6 +1,7 @@
 # $Header$
 
-# CsaSaveConfig.pm: Configuration for CsaSaveServer.cgi
+# FomSaverConfig.pm: Configuration for FomSaverServer.cgi, a component of
+# the Fun-o-Matic Cafe Management System.  Info at fun-o-matic.org
 
 # ***** BEGIN LICENSE BLOCK *****
 # Version: MPL 1.1/GPL 2.0/LGPL 2.1
@@ -15,15 +16,16 @@
 # for the specific language governing rights and limitations under the
 # License.
 #
-# The Original Code is CsaSave.
+# The Original Code is FomSaver module of Fun-o-Matic.
 #
 # The Initial Developer of the Original Code is
 # Cyberscape Enterprises, Inc.
-# Portions created by the Initial Developer are Copyright (C) 2004
+# Portions created by the Initial Developer are Copyright (C) 2004-5
 # the Initial Developer. All Rights Reserved.
 #
 # Contributor(s):
 #   Gregory Bloom (Gregory.Bloom@gmail.com)
+#   Forrest Thiessen (thiessen@cyberscapearena.com)
 #
 # Alternatively, the contents of this file may be used under the terms of
 # either the GNU General Public License Version 2 or later (the "GPL"), or
@@ -40,7 +42,7 @@
 # ***** END LICENSE BLOCK *****
 
 
-package CsaSaveConfig;
+package FomSaverConfig;
 
 sub new
 {
@@ -48,13 +50,13 @@ sub new
     my $class = ref($proto) || $proto;
 
     ###########################################################################
-    # config hash controls what directory trees or individual files are
-    # included or excluded from check in/out
+    # The config hash controls what directory trees or individual files are
+    # included or excluded from check-in and check-out
     #
-    # each element in the manifest will relate a target dir or file
+    # Each element in the manifest will relate a target dir or file
     # on the client
     #
-    # elements having zero value are excluded, non-zero valued items
+    # Elements having zero value are excluded, while non-zero valued items
     # are included in the backup
     #
     # NOTE: every instance of "PCUSER" in an entry will be replaced by
@@ -66,8 +68,8 @@ sub new
     my $config = {
         # Server root: location on server where CsaSave data is stored.
         # Note that because our FTP server chroots us to CsaSave's home
-        # directory ("/var/CsaSave"), we set the server root to "/".
-        "server root" => "/var/CsaSave",
+        # directory ("/var/CsaSave"), we set the ftp root to "/".
+        "server root" => "/var/FomSaver",
         "ftp root" => ".",
 
         "games" => {

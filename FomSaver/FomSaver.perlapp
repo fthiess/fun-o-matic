@@ -2,12 +2,12 @@
 PAP-Version: 1.0
 Packer: C:\Program Files\ActiveState Perl Dev Kit 6.0\bin\perlapp.exe
 Clean: 
-Cwd: C:/Documents and Settings/Management/Desktop/sandbox/CsaSave
-Date: 2004-11-21 20:57:48
+Cwd: C:/Documents and Settings/Management/Desktop/sandbox/FomSaver
+Date: 2005-02-15 20:46:36
 Debug: 
 Dependent: 
 Dyndll: 
-Exe: CsaSave.exe
+Exe: FomSaver.exe
 Force: 1
 Gui: 1
 Hostname: CYBER-00
@@ -15,11 +15,11 @@ Icon: recycle.ico
 No-Compress: 
 No-Logo: 
 Runlib: 
-Script: CsaSave.pl
+Script: FomSaver.pl
 Shared: none
 Tmpdir: 
 Verbose: 
-Version-Comments: 
+Version-Comments: Fun-o-Matic.org
 Version-CompanyName: Cyberscape Enterprises, Inc.
 Version-FileDescription: 
 Version-FileVersion: 
@@ -27,6 +27,6 @@ Version-InternalName:
 Version-LegalCopyright: 
 Version-LegalTrademarks: 
 Version-OriginalFilename: 
-Version-ProductName: CsaSave
+Version-ProductName: FomSaver
 Version-ProductVersion: 
 Xclude: 
