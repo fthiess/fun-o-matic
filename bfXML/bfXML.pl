@@ -33,6 +33,7 @@ my $currentTime;
 my $currentName;
 my $currentType;
 my $currentChars;
+my $previousChars;
 my $currentEvent;
 my $currentTeam;
 
@@ -91,12 +92,12 @@ my %radioMessage = ( 1 => 'Roger',
                     19 => 'Submarine spotted',
                     20 => 'Aircraft spotted',
                     21 => 'Mines spotted',
-                    22 => 'Game 1',
-                    23 => 'Game 2',
-                    24 => 'Game 3',
-                    26 => 'Game 5',
-                    27 => 'Game 6',
-                    28 => 'Game 7',
+                    22 => '<Game 1>',
+                    23 => '<Game 2>',
+                    24 => '<Game 3>',
+                    26 => '<Game 5>',
+                    27 => '<Game 6>',
+                    28 => '<Game 7>',
                     29 => 'Defending',
                     30 => 'Attacking',
                     31 => 'Roger',
@@ -122,8 +123,9 @@ my %radioMessage = ( 1 => 'Roger',
                     51 => 'UNKNOWN RADIO MESSAGE #51',
                    );
 
+# These are the key hashes of PCs that are to be treated specially
 my %localKeys = ('410c65c10cf6e2f9b3e9b2f4a94a7f66' =>  1,
-                '5796a18a84e13db813ec1ad24fefa877' =>  2,
+                 '5796a18a84e13db813ec1ad24fefa877' =>  2,
                  'd09fcbe060c322f0b26cda91dd710504' =>  3,
                  '368203249f8e72be7e6828acc160c378' =>  4,
                  '3e361e3d9e014dfe3917f32f68289e53' =>  5,
@@ -170,8 +172,20 @@ $settings{baseTime} = $baseTime;
 $parser->parse(Source => {SystemId => $logFile});
 print "\nParse complete!\n\n";
 
-print "PLAYERS WE SAW IN GAME:\n\n";
-print "                         Sc Kills(H) TKs SKs Dth Flg CTF  Alive Key Hash\n";
+
+print "\GAME DATA:\n";
+my $duration = $settings{roundEndTime} - $settings{roundInitTime};
+print "            Server Name: $settings{'server name'}\n";
+print "                    Mod: $settings{modid}\n";
+print "                    Map: $settings{map}\n";
+print "                   Mode: $settings{'game mode'}\n";
+print "          Game duration: ", int($duration/60), ":", $duration%60, "\n";
+print "   Final Tickets Team 1: $settings{finalTicketsTeam1}\n";
+print "   Final Tickets Team 2: $settings{finalTicketsTeam2}\n";
+print "           Victory Type: $settings{victoryType}\n";
+
+print "\nHUMAN PLAYERS WE SAW IN GAME:\n\n";
+print "                         Sc Kills(H) TKs SKs Dth Flg CTF  Alive\n";
 for (my $i=0; $i<@players; $i++) {
     my $alive = $players[$i]{aliveTime};
     printf "%23s %3d %3d(%2d)  %3d %3d %3d %3d %3d %3d:%02d %-32s\n",
@@ -183,22 +197,13 @@ for (my $i=0; $i<@players; $i++) {
         $players[$i]{deaths},
         $players[$i]{flags},
         $players[$i]{CTF},
-        int($alive/60), $alive%60,
-        $players[$i]{keyHash};
+        int($alive/60), $alive%60;
 }
 
 print "\n\nVEHICLES WE SAW DESTROYED IN GAME:\n";
 for my $key (keys %vehicles) {
     print "  * ", $key, " (", $vehicles{$key}, " times)\n";
 }
-
-print "\nGame Data:\n";
-my $duration = $settings{roundEndTime} - $settings{roundInitTime};
-print "          Game duration: ", int($duration/60), ":", $duration%60, "\n";
-print "   Final Tickets Team 1: $settings{finalTicketsTeam1}\n";
-print "   Final Tickets Team 2: $settings{finalTicketsTeam2}\n";
-print "           Victory Type: $settings{victoryType}\n";
-
 
 my $elapsed = tv_interval($startProgram);
 print "\nParser run time: $elapsed seconds.\n";
@@ -231,7 +236,8 @@ sub start_element {
 
     push @elementStack, $elName;
 
-    if    ($elName eq 'bf:log')         {startLog($elAttr);}
+    if    ($elName eq 'bf:nonprint')    {startNonPrint($elAttr);}
+    elsif ($elName eq 'bf:log')         {startLog($elAttr);}
     elsif ($elName eq 'bf:round')       {startRound($elAttr);}
     elsif ($elName eq 'bf:server')      {startServer($elAttr);}
     elsif ($elName eq 'bf:setting')     {startSetting($elAttr);}
@@ -257,23 +263,29 @@ sub end_element {
     die "XML Error: closing tag doesn't match opening tag"
         if $elName ne $elementStack[-1];
     
-    if    ($elName eq 'bf:log')         {endLog();}
-    elsif ($elName eq 'bf:round')       {endRound();}
-    elsif ($elName eq 'bf:server')      {}  # Ignore these
-    elsif ($elName eq 'bf:setting')     {endSetting();}
-    elsif ($elName eq 'bf:event') {
-        die "Unknown event type $currentEvent"
-            if not defined $dispatchEvent{$currentEvent};
-        &{$dispatchEvent{$currentEvent}};
+    if    ($elName eq 'bf:nonprint')        {endNonPrint();}
+    else {
+        $currentChars = $previousChars . $currentChars;
+        $previousChars = '';
+    
+        if    ($elName eq 'bf:log')         {endLog();}
+        elsif ($elName eq 'bf:round')       {endRound();}
+        elsif ($elName eq 'bf:server')      {}  # Ignore these
+        elsif ($elName eq 'bf:setting')     {endSetting();}
+        elsif ($elName eq 'bf:event') {
+            die "Unknown event type $currentEvent"
+                if not defined $dispatchEvent{$currentEvent};
+            &{$dispatchEvent{$currentEvent}};
+        }
+        elsif ($elName eq 'bf:param')       {endParam();}
+        elsif ($elName eq 'bf:roundstats')  {endStats();}
+        elsif ($elName eq 'bf:winningteam') {endWinner();}
+        elsif ($elName eq 'bf:victorytype') {endVictory();}
+        elsif ($elName eq 'bf:teamtickets') {endTickets();}
+        elsif ($elName eq 'bf:playerstat')  {}  # Ignore these
+        elsif ($elName eq 'bf:statparam')   {}  # Ignore these
+        else {die "Unrecognized end tag: $elName";}
     }
-    elsif ($elName eq 'bf:param')       {endParam();}
-    elsif ($elName eq 'bf:roundstats')  {endStats();}
-    elsif ($elName eq 'bf:winningteam') {endWinner();}
-    elsif ($elName eq 'bf:victorytype') {endVictory();}
-    elsif ($elName eq 'bf:teamtickets') {endTickets();}
-    elsif ($elName eq 'bf:playerstat')  {}  # Ignore these
-    elsif ($elName eq 'bf:statparam')   {}  # Ignore these
-    else {die "Unrecognized end tag: $elName";}
     
     pop @elementStack;
     
@@ -291,6 +303,17 @@ sub characters {
 #######################################################################
 #######################################################################
 # PART 3: Handlers for specific XML events
+#######################################################################
+#######################################################################
+# Handle bf:nonprint start tag
+sub startNonPrint {
+    $previousChars .= $currentChars;
+}
+#######################################################################
+# Handle bf:nonprint end tag
+sub endNonPrint {
+    $previousChars .= chr($currentChars);
+}
 #######################################################################
 #######################################################################
 # Handle bf:log start tag
@@ -420,7 +443,6 @@ sub startVictory {
 sub endVictory {
     $settings{victoryType} = $currentChars;
 }
-#######################################################################
 #######################################################################
 #######################################################################
 # Handle bf:teamtickets start tag
