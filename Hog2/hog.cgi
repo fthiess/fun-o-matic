@@ -12,39 +12,25 @@ use CGI qw/:standard *table *Tr/;
 print header,
     start_html("Hand o' God II"),
     h1("Hand o' God II"),
-    start_form({name=>'entry'}),
-    popup_menu(-name=>'command',
-	       -values=>[qw(version ps kill idle volume play say beep msgBox
+    start_form({name=>'cmdEntry'}),
+    popup_menu({name=>'command',
+	        values=>[qw(version ps kill idle volume play say beep msgBox
 			    cmd launch shutdown restart blockInput unBlockInput
-			    drives putFiles getFiles config)]), '  ',
+			    drives putFiles getFiles config)]}), '  ',
     textfield('arg1'), '  ', textfield('arg2'), '  ', textfield('arg3'), p,
     start_table({border=>'1', style=>"border-collapse: collapse", width=>'800'}), "\n";
 
 print <<EOM;
 <SCRIPT LANGUAGE="JavaScript">
-<!-- 	
-// by Nannette Thacker
-// http://www.shiningstar.net
-// This script checks and unchecks boxes on a form
-// Checks and unchecks unlimited number in the group...
-// Pass the Checkbox group name...
-// call buttons as so:
-// <input type=button name="CheckAll"   value="Check All"
-	//onClick="checkAll(document.myform.list)">
-// <input type=button name="UnCheckAll" value="Uncheck All"
-	//onClick="uncheckAll(document.myform.list)">
-// -->
 
 <!-- Begin
-function checkAll(field)
-{
-for (i = 0; i < field.length; i++)
+function checkAll(field) {
+    for (i = 0; i < field.length; i++)
 	field[i].checked = true ;
 }
 
-function uncheckAll(field)
-{
-for (i = 0; i < field.length; i++)
+function uncheckAll(field) {
+    for (i = 0; i < field.length; i++)
 	field[i].checked = false ;
 }
 //  End -->
@@ -72,7 +58,7 @@ print end_Tr;
 print end_table;
     
 print p, submit(name=>'Execute'), " ",
-      button({name=>'Check All', onClick=>'checkAll(document.entry.actOn)'}), " ",
+      button({name=>'Check All', onClick=>'checkAll(document.cmdEntry.actOn)'}), " ",
       reset(name=>'Reset'), "\n",
       end_form;
 
