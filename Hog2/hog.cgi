@@ -151,7 +151,7 @@ print header,
       start_html({title=>"Hand o' God II",
                   style=>'hog2.css'}),
       start_div({align=>'center'}),
-      img({src=>"$rsrcDir/title.png", alt=>'Hand o' God'}),
+      img({src=>"$rsrcDir/title.png", alt=>"Hand o' God"}),
       p;
 
 #######################################################################
