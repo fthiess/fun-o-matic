@@ -33,9 +33,7 @@
 # Development Notes:
 #
 # To Be Done:
-# - Build chatlog and save to database
-# - Label chat/radio messages as axis/allies/global
-# - Score decay
+# - Change how name changes, team changes, disc/reconn affect upid
 # - Handle banned players and banned names
 # - Command-line parameters
 # - Less than minTime handled correctly? We won't get ref to non-existent players?
@@ -48,6 +46,10 @@
 # - Check out what units are for range calculation; do they vary
 #   depending on map scale?
 # - Clan ranking
+# - Track heals and repairs
+# - Clan tags in names
+# - Consider doing something with team size data; maybe a bonus for
+#   being on an undersized team?
 
 
 #######################################################################
@@ -79,6 +81,7 @@ my $currentChars;
 my $previousChars;
 my $currentEvent;
 my $currentTeam;
+my $chatLog = '';
 
 my %settings;
 my %parameters;
@@ -91,7 +94,6 @@ my @botsOnTeam   = (0,0,0);
 my @humansOnTeam = (0,0,0);
 my %spawnTime;
 
-my %vehicles;
 my %partialKillData;
 my @killData;
 
@@ -218,7 +220,13 @@ my $db       = 'bfXML';
 my $dbUser   = 'bfXML';
 my $dbPass   = 'CHANGE_ME';
 
-
+# Skill decay parameters: as rounds age, the skill they add to players' cumulative
+# skill is multiplied by decayMultiplier every time decayPeriod days pass; after
+# decayLimit days, the skill from individual rounds no longer count toward
+# cumulative skill.
+my $decayPeriod     = 30.0;  # Days
+my $decayMultiplier =  0.5;
+my $decayLimit      = 90.0;  # Days
 
 
 # Initialize the parser
@@ -261,12 +269,6 @@ if ( $@ ) {
 else {
     print "\nParse complete!\n\n";
 }
-
-
-#print "\n\nVEHICLES WE SAW DESTROYED IN GAME:\n";
-#for my $key (keys %vehicles) {
-#    print "  * ", $key, " (", $vehicles{$key}, " times)\n";
-#}
 
 my $elapsed = tv_interval($startProgram);
 print "\nParser run time: $elapsed seconds.\n";
@@ -326,7 +328,7 @@ sub end_element {
     die "XML Error: closing tag doesn't match opening tag"
         if $elName ne $elementStack[-1];
     
-    if    ($elName eq 'bf:nonprint')        {endNonPrint();}
+    if        ($elName eq 'bf:nonprint')    {endNonPrint();}
     else {
         $currentChars = $previousChars . $currentChars;
         $previousChars = '';
@@ -548,6 +550,8 @@ sub endStats {
             $range;
     }
     
+    print "\n\nCHATLOG:\n$chatLog\n";
+    
     print "----------------------------------------------------\n";
     
     # It seems we get a restartMap event after every round, which
@@ -600,6 +604,7 @@ sub endTickets {
 #######################################################################
 sub eventRoundInit {
     $settings{roundInitTime} = $currentTime;
+    $chatLog = '';
     foreach my $key (keys %parameters) {
         $settings{$key} = $parameters{$key};
     }
@@ -619,8 +624,7 @@ sub eventCreatePlayer {
     my $newPlayer = 1;
     
     for (my $i=0; $i<@players; $i++) {
-        if ($players[$i]{name} eq $newPlayerName) {
-                print "Saw ", $newPlayerName, " reenter the game.\n";
+        if ($players[$i]{name} eq $newPlayerName) {  # Saw someone reenter the game
                 $newPlayer = 0;
                 $players[$i]{name} = $newPlayerName;
                 $players[$i]{team} = $newPlayerTeam;
@@ -646,9 +650,6 @@ sub eventCreatePlayer {
     }
     
     $humansOnTeam[$newPlayerTeam]++;
-    
-    printTime($currentTime);
-    print "$newPlayerName created.\n";
     
     return;
 }
@@ -700,8 +701,6 @@ sub eventExitVehicle {
 }
 #######################################################################
 sub eventDestroyVehicle {
-    $vehicles{ $parameters{vehicle} } += 1;
-    return;
 }
 #######################################################################
 sub eventScoreEvent {
@@ -797,9 +796,7 @@ sub eventSetTeam {
     my $newTeam = $parameters{team};
     $humansOnTeam[$newTeam]++;
     $humansOnTeam[ 3 - $newTeam ]--;
-    
-    printTime($currentTime);
-    print "Player ", $players[$upid]{name}," changed teams.\n";
+
     return;
 }
 #######################################################################
@@ -816,11 +813,7 @@ sub eventDestroyPlayer {
     my $pid = $parameters{player_id};
     if ($pid < 150) {  # Human
         my $upid = $pid2upid{$pid};
-        
         $humansOnTeam[ $players[$upid]{team} ]--;
-        
-        printTime($currentTime);
-        print $players[$upid]{name}, " destroyed.\n";
         delete $pid2upid{$pid};
     }
     else {  # Robot
@@ -832,8 +825,6 @@ sub eventDestroyPlayer {
 sub eventDisconnectPlayer {
     my $pid = $parameters{player_id};
     my $upid = $pid2upid{$pid};
-    printTime($currentTime);
-    print $players[$upid]{name}, " disconnected.\n";
     return;
 }
 #######################################################################
@@ -844,27 +835,26 @@ sub eventEndMedPack {
 }
 #######################################################################
 sub eventChat {
-    printTime($currentTime);
+    $chatLog .= printTime($currentTime);
     my $upid = $pid2upid{ $parameters{player_id} };
-    print $players[$upid]{name}, " said: ", $parameters{text},"\n";
+    my $to = $parameters{team} ? ' (to own team): ' : ' (to everyone): ';
+    $chatLog .= $players[$upid]{name} . $to . $parameters{text} . "\n";
     return;
 }
 #######################################################################
 sub eventRadioMessage {
     my $msg = $parameters{message};
-    printTime($currentTime);
     if ($radioMessage{$msg}) {
         my $sender = $parameters{player_id};
-        if ($sender > 150) {
-            print "Robot ";
+        if ($sender < 150) {
+            $chatLog .= printTime($currentTime);
+            $chatLog .= $players[ $pid2upid{$sender} ]{name} .
+                " radios team " . $players[ $pid2upid{$sender} ]{team} .
+                ": " . $radioMessage{$msg} . "\n";
         }
-        else {
-            print "Player ", $players[ $pid2upid{$sender} ]{name}, " ";
-        }
-        print "radios: ", $radioMessage{$msg}, "\n";
     }
     else {
-        print "UNKNOWN RADIO MESSAGE #$msg\n" if not $radioMessage{$msg};
+        print "UNKNOWN RADIO MESSAGE #$msg at $currentTime\n" if not $radioMessage{$msg};
     }
     return;
 }
@@ -901,10 +891,7 @@ sub printTime {
     my $min  = int($now / 60);
     my $sec  = int($now - 60*$min);
     my $frac = int(100*($now - 60*$min - $sec));
-    #printf '%3d:%02d.%02d - ', $min, $sec, $frac;
-    printf '%3d:%02d.%02d (%2d/%2d %2d/%2d) - ',
-        $min, $sec, $frac, $humansOnTeam[1], $botsOnTeam[1], $humansOnTeam[2], $botsOnTeam[2];
-    return;
+    return sprintf '%3d:%02d.%02d - ', $min, $sec, $frac;
 }
 #######################################################################
 # Utility to dump round data to the database
@@ -919,14 +906,14 @@ sub dbWrite {
     my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass);
     
     $sth1 = $dbh->prepare('INSERT INTO rounds
-                                (logFile, logBaseTime, roundInitTime, roundEndTime,
+                                (logFile, logBaseTime, roundInitTime, roundEndTime, chatLog,
                                  serverName, mod, map, gameMode, timeLimit, scoreLimit,
                                  spawnTime, spawnDelay, gameStartDelay,
                                  soldierFF, vehicleFF, ticketRatio, alliedTR, coopSkill, coopCPU,
                                  tagDistance, tagDistanceScope, kickBack, kickBackSplash,
                                  soldierFFonSplash, vehicleFFonSplash, punkbuster,
                                  finalTicketsTeam1, finalTicketsTeam2, winningTeam, victoryType)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $sth2 = $dbh->prepare('SELECT playerID, lastSeen, score, hk, bk, sk, tk,
@@ -957,32 +944,33 @@ sub dbWrite {
     $sth1->bind_param( 2, $logBaseTime,                 SQL_INTEGER);
     $sth1->bind_param( 3, $settings{roundInitTime},     SQL_FLOAT);
     $sth1->bind_param( 4, $settings{roundEndTime},      SQL_FLOAT);
-    $sth1->bind_param( 5, $settings{'server name'},     SQL_VARCHAR);
-    $sth1->bind_param( 6, $settings{modid},             SQL_VARCHAR);
-    $sth1->bind_param( 7, $settings{map},               SQL_VARCHAR);
-    $sth1->bind_param( 8, $settings{'game mode'},       SQL_VARCHAR);
-    $sth1->bind_param( 9, $settings{gametime},          SQL_INTEGER);
-    $sth1->bind_param(10, $settings{scorelimit},        SQL_INTEGER);
-    $sth1->bind_param(11, $settings{spawntime},         SQL_INTEGER);
-    $sth1->bind_param(12, $settings{spawndelay},        SQL_INTEGER);
-    $sth1->bind_param(13, $settings{gamestartdelay},    SQL_INTEGER);
-    $sth1->bind_param(14, $settings{soldierff},         SQL_INTEGER);
-    $sth1->bind_param(15, $settings{vehicleff},         SQL_INTEGER);
-    $sth1->bind_param(16, $settings{ticketratio},       SQL_INTEGER);
-    $sth1->bind_param(17, $settings{alliedtr},          SQL_INTEGER);
-    $sth1->bind_param(18, $settings{coopskill},         SQL_INTEGER);
-    $sth1->bind_param(19, $settings{coopcpu},           SQL_INTEGER);
-    $sth1->bind_param(20, $settings{tagdistance},       SQL_INTEGER);
-    $sth1->bind_param(21, $settings{tagdistancescope},  SQL_INTEGER);
-    $sth1->bind_param(22, $settings{kickback},          SQL_INTEGER);
-    $sth1->bind_param(23, $settings{kickbacksplash},    SQL_INTEGER);
-    $sth1->bind_param(24, $settings{soldierffonsplash}, SQL_INTEGER);
-    $sth1->bind_param(25, $settings{vehicleffonsplash}, SQL_INTEGER);
-    $sth1->bind_param(26, $settings{sv_punkbuster},     SQL_INTEGER);
-    $sth1->bind_param(27, $settings{finalTicketsTeam1}, SQL_INTEGER);
-    $sth1->bind_param(28, $settings{finalTicketsTeam2}, SQL_INTEGER);
-    $sth1->bind_param(29, $settings{winningTeam},       SQL_INTEGER);
-    $sth1->bind_param(30, $settings{victoryType},       SQL_INTEGER);
+    $sth1->bind_param( 5, $chatLog);
+    $sth1->bind_param( 6, $settings{'server name'},     SQL_VARCHAR);
+    $sth1->bind_param( 7, $settings{modid},             SQL_VARCHAR);
+    $sth1->bind_param( 8, $settings{map},               SQL_VARCHAR);
+    $sth1->bind_param( 9, $settings{'game mode'},       SQL_VARCHAR);
+    $sth1->bind_param(10, $settings{gametime},          SQL_INTEGER);
+    $sth1->bind_param(11, $settings{scorelimit},        SQL_INTEGER);
+    $sth1->bind_param(12, $settings{spawntime},         SQL_INTEGER);
+    $sth1->bind_param(13, $settings{spawndelay},        SQL_INTEGER);
+    $sth1->bind_param(14, $settings{gamestartdelay},    SQL_INTEGER);
+    $sth1->bind_param(15, $settings{soldierff},         SQL_INTEGER);
+    $sth1->bind_param(16, $settings{vehicleff},         SQL_INTEGER);
+    $sth1->bind_param(17, $settings{ticketratio},       SQL_INTEGER);
+    $sth1->bind_param(18, $settings{alliedtr},          SQL_INTEGER);
+    $sth1->bind_param(19, $settings{coopskill},         SQL_INTEGER);
+    $sth1->bind_param(20, $settings{coopcpu},           SQL_INTEGER);
+    $sth1->bind_param(21, $settings{tagdistance},       SQL_INTEGER);
+    $sth1->bind_param(22, $settings{tagdistancescope},  SQL_INTEGER);
+    $sth1->bind_param(23, $settings{kickback},          SQL_INTEGER);
+    $sth1->bind_param(24, $settings{kickbacksplash},    SQL_INTEGER);
+    $sth1->bind_param(25, $settings{soldierffonsplash}, SQL_INTEGER);
+    $sth1->bind_param(26, $settings{vehicleffonsplash}, SQL_INTEGER);
+    $sth1->bind_param(27, $settings{sv_punkbuster},     SQL_INTEGER);
+    $sth1->bind_param(28, $settings{finalTicketsTeam1}, SQL_INTEGER);
+    $sth1->bind_param(29, $settings{finalTicketsTeam2}, SQL_INTEGER);
+    $sth1->bind_param(30, $settings{winningTeam},       SQL_INTEGER);
+    $sth1->bind_param(31, $settings{victoryType},       SQL_INTEGER);
 
     
     $sth1->execute;
@@ -990,8 +978,12 @@ sub dbWrite {
     $sth1->finish;
     print "Settings for round id=$roundID saved\n";
     
+    my $timeNow = time;
+    
     for (my $i=0; $i<@players; $i++) {
         # Find player in "players" table, or insert them if they're not in it yet
+        next if not $players[$i]{aliveTime};  # Make no entry if they never spawned in
+        
         $sth2->bind_param(1, $players[$i]{name});
         my $temp = $sth2->execute;
         if ($temp == 1) {
@@ -1042,7 +1034,14 @@ sub dbWrite {
         # wants to display stats.  The cumulative stats need to be updated
         # periodically to account for the declining value of past games toward
         # skill level and to correct for any "data rot" that may creep in.
-        $pLastSeen = $pLastSeen > $settings{logStartTime} ? $pLastSeen : $settings{logStartTime};
+        $pLastSeen = $pLastSeen > $logBaseTime + $settings{roundInitTime}
+            ? $pLastSeen
+            : $logBaseTime + $settings{roundInitTime};
+        my $age = ( $timeNow - ($logBaseTime + $settings{roundInitTime}) )/86400;
+        my $addedSkill = $age < $decayLimit
+            ? $skill * $decayMultiplier ** int($age / $decayPeriod)
+            : 0;
+        
         $sth4->bind_param( 1, $pLastSeen,                          SQL_INTEGER);
         $sth4->bind_param( 2, $pScore  + $players[$i]{score},      SQL_INTEGER);
         $sth4->bind_param( 3, $pHK     + $players[$i]{humanKills}, SQL_INTEGER);
@@ -1053,7 +1052,7 @@ sub dbWrite {
         $sth4->bind_param( 8, $pFC     + $players[$i]{flags},      SQL_INTEGER);
         $sth4->bind_param( 9, $pCTF    + $players[$i]{CTF},        SQL_INTEGER);
         $sth4->bind_param(10, $pAlive  + $alive,                   SQL_FLOAT);
-        $sth4->bind_param(11, $pSkill  + $skill,                   SQL_FLOAT);
+        $sth4->bind_param(11, $pSkill  + $addedSkill,              SQL_FLOAT);
         $sth4->bind_param(12, $pRounds + 1,                        SQL_INTEGER);
         $sth4->bind_param(13, $ppid,                               SQL_INTEGER);
         
