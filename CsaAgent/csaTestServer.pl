@@ -6,8 +6,8 @@
 # FJT 11 Jan 2004, based on earlier HTTP-based csaClient by GJB
 
 # Features added since last HTTP-based version:
-#   - Changed interface to SOAP
-#   - Persistent encrypted configuration
+#   - Changed interface from HTTP to SOAP
+#   - Persistent (and encrypted) configuration
 #   - Authentication of commands
 #   - Security warnings optionally logged to syslog
 #   - New functions: idle, beep, drives, getFiles
@@ -33,12 +33,8 @@
 #   - Implement idle function
 #   - Write API module that can be used by anyone without needing
 #     to know anything about SOAP
-#   - Put a checksum hash in the config file that includes the IP
-#     address of this machine (both to catch errors and to prevent
-#     a different config file from another machine being substituted
 #   - Check memory usage; monitor during testing to check for
 #     memory leaks
-#   - Check whether we really need all the "our"s
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -81,7 +77,7 @@ qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::ip = $1;
 
 # As part of the default configuration, try pinging for a host named
 # "syslog".  If one answers, we use it as the default syslog server.
-my $p = Net::Ping->new("udp");
+my $p = Net::Ping->new("udp");  # We use UDP in case we don't have Admin priviledges
 $main::config{"Syslog"} = "syslog" if $p->ping("syslog");
 $p->close();
 
@@ -98,7 +94,8 @@ if (-e $main::configFile) {
          $rawText = <CONFIG>;}
 
         if ( $hash eq sha1_base64($main::ip, $rawText) ) {
-            $configText = Rijndael::decipher( $main::configKey, decode_base64($rawText) );
+            my $rawCrypt = decode_base64($rawText);
+            $configText = Rijndael::decipher( $main::configKey, $rawCrypt );
             foreach (split /\n/, $configText) {
                 s/#.*//; s/^\s+//; s/\s+$//;  # clear any whitespace & comments
                 next unless length;
@@ -576,8 +573,8 @@ sub config {
         while ( ($parameter, $value) = each(%main::config) ) {
             $plainText .= "$parameter = $value\n";
         }
-        my $rawText = encode_base64( Rijndael::encipher($main::configKey, $plainText) );
-        my $hash = sha1_base64($main::ip, $rawText)."\n";
+        my $rawCypher = encode_base64( Rijndael::encipher($main::configKey, $plainText) );
+        my $hash = sha1_base64($main::ip, $rawCypher)."\n";
         print CONFIG $hash.$rawText;
         close CONFIG;
     }
