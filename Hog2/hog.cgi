@@ -160,7 +160,7 @@ while (<USAGE>) {
 	$stationIcon[$station] = $signature;
     }
     else {
-        next if $signature =~ /.*\.(tmp)|(dat)$/;      # Some general processes to ignore
+        next if $signature =~ /.*\.(tmp|dat|\d+)$/;    # Some general processes to ignore
         $signature =~ s/.*\\(.*\\.*$)/$1/;             # Convert process path to "signature"
         next if $ignoreSignatures{$signature};
         $stationIcon[$station] = 'in use';
