@@ -12,7 +12,7 @@ use Sys::Hostname;
 use Time::HiRes qw( time );
 
 
-#$ENV{HTTP_proxy} = "http://localhost:5049/";   # SOAPscope proxy; un-comment if using SOAPscope
+#$ENV{HTTP_proxy} = "http://localhost:5049/";   # Un-comment if debugging with SOAPscope
 
 my $password = 'CHANGE_ME';  # Default authentication password
 my $csaPort  = 8013;                   # Default port csaAgent listens on
@@ -70,7 +70,7 @@ if ($command eq 'ps') {
 elsif ($command eq 'reportAll') {
     print "*** Starting test of $command\n";
     
-    $response = $soap->ps(&authentication);
+    $response = $soap->reportAll(&authentication);
     
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";

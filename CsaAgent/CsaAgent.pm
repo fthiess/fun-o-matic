@@ -22,6 +22,7 @@ use SOAP::Lite;
 use Socket;
 use Sys::Hostname;
 
+#$ENV{HTTP_proxy} = "http://localhost:5049/";   # Un-comment if debugging with SOAPscope
 
 #######################################################################
 # Construct a new CsaAgent object
@@ -148,7 +149,7 @@ sub killPID {
 
     my $soapObj = $self->{soapObj};
 
-    my $response = $soapObj->kill( Utilities::authentication($self),
+    my $response = $soapObj->killPID( Utilities::authentication($self),
                                    SOAP::Data->name(pidList => \@_) );
 
     if ($response->fault) {

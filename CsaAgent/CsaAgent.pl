@@ -17,18 +17,11 @@
 #   work for other subs
 # - drives command shows some serial numbers as negative; maybe it
 #   should be displayed as an unsigned integer instead of signed?
-# - Try compiling with smaller set of includes to reduce memory footprint
-
-# Test List:
-# - Beep repetition
-# - killName
-# - volume level out of range
-# - reportAll
 
 
 use strict;
 
-our $VERSION = '2.1.0b1';
+our $VERSION = '2.1.0b2';
 
 
 #######################################################################
@@ -302,11 +295,13 @@ sub reportAll {
     my $password = $main::config{authPassword};
     delete $main::config{authPassword};
     
-    my $result = ps(0), volume(0), idle(0);
+    my @psResult   = ps(0);
+    my @volResult  = volume(0);
+    my @idleResult = idle(0);
 
     $main::config{authPassword} = $password if defined $password;
 
-    return $result;
+    return @psResult, @volResult, @idleResult;
 }
 #######################################################################
 
