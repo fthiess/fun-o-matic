@@ -52,6 +52,8 @@
 #   should be displayed as an unsigned integer instead of signed?
 # - Make putFiles/getFiles overwrite directories/files during transfers
 #   (right now they require that target directories don't exist)
+#   UPDATE: putFiles seems to tell you overwrites are successful, but
+#   doesn't do them at all.
 # - Hog times out during long FTP transfers--they are still running when
 #   Hog reports they are done.  Maybe have csaAgent send some kind of
 #   heartbeat signal?  Something that could be used to display a progress
