@@ -103,6 +103,7 @@ my %radioMessage = ( 1 => 'Roger',
                     22 => '<Game 1>',
                     23 => '<Game 2>',
                     24 => '<Game 3>',
+                    25 => '<Game 4>',  # Is this real?  Saw it in a log
                     26 => '<Game 5>',
                     27 => '<Game 6>',
                     28 => '<Game 7>',
@@ -348,6 +349,7 @@ sub startNonPrint {
 # Handle bf:nonprint end tag
 sub endNonPrint {
     $previousChars .= chr($currentChars);
+    $currentChars = '';
 }
 #######################################################################
 #######################################################################
