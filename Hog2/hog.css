@@ -29,12 +29,15 @@ body {
 }
 
 .procList {
+    display: block;
     vertical-align: top;
     font-size: 120%;
     font-style: italic;
 }
 
 #working {
+    font: oblique normal bold 150% arial, sans-serif;
+    text-decoration: blink;
 }
 
 .results h1 {
