@@ -1,0 +1,522 @@
+#!/usr/bin/perl -w
+
+# $Header$
+
+# Hog2: Version 2 of "Hand 'o God" cybercafe management user interface
+# Version 1 by Greg Bloom: used HTTP CsaClient
+# Version 2 by Forrest Thiessen: using SOAP CsaAgent, adding PC status display, multithreading
+
+# Development Notes:
+# - Add non-Csa functions: ping, wakeup, mode setting
+# - Add variable descriptive text over argument boxes ("magic menu")
+# - Convert styling to full CSS
+# - Consider keeping a local cache of status so that icons change
+#   immediately rather than waiting for next ShowGames scan
+# - Make command execution multi-threaded
+# - Convert 'idle' responses to days-hours-min-sec
+# - Vertically align process names in grid when a station has more than one running
+# - Periodically (at ShowGames scan rate) refresh the display
+# - Display time since last ShowGames scan
+# - Add a refresh button
+# - Display RTT for authCheck, subtract it from deltaTime
+# - Make grid icons flash when a command is in progress (esp multithreaded)
+# - Make grid icons do something visual if PC is "in use" but has idle time
+#   over a certain threshold
+
+# CsaAgent Features
+# - Consider adding a "killByName" feature to CsaAgent
+# - Consider adding a "report" feature to CsaAgent that returns processes,
+#   volume level, idle time, boot time, CD present, blockInput status, etc.
+#   "report" would be used by ShowGames2 scans, instead of "ps"
+# - Make msgBox pop to front of all windows
+
+
+use strict;
+
+use CGI qw( :standard *table *Tr *pre );
+use CGI::Carp qw( fatalsToBrowser );
+use FindBin qw( $Bin );
+use Time::HiRes qw( time );
+use lib qw(.);                 # Must have a copy of CsaAgent.pm in the same directory for now
+use CsaAgent;
+
+
+my $configFile = "$Bin/hog2.conf";   # Configuration file to be used by Hog2
+
+
+#######################################################################
+# Read config file
+#######################################################################
+
+#unless (my $result = do $configFile) {
+#    die "couldn't read config file $configFile: $@"   if $@;
+#    die "couldn't do config file $configFile: $!"     unless defined $result;
+#    die "couldn't run config file $configFile"        unless $result;
+#}
+
+# The file where ShowGames saves PC status for the current scan cycle
+my $showGamesFile = '/var/www/html/ShowGames/usage.csv';
+
+# CsaAgent parameters
+my $csaPort = 8013;
+my $csaPassword = 'CHANGE_ME';
+
+# Hash containing mapping between process "signatures" and the plain-English
+# names of programs
+my %gameSignatures = (
+    'system\armyops.exe'                                => "America's Army",
+    'battlefield 1942\bf1942.exe'                       => 'BF: 1942',
+    'battlefield vietnam\bfvietnam.exe'                 => 'BF: Vietnam',
+    'command and conquer generals\generals.exe'         => 'C&C: Generals',
+    'command & conquer generals zero hour\generals.exe' => 'Gen: Zero Hour',
+    'command and conquer generals\blitzkrieg2.exe'      => 'Blitzkreig2',
+    'diablo ii\game.exe'                                => 'Diablo II',
+    'everquest\eqgame.exe'                              => 'EverQuest',
+    'everquest\_verquest.exe'                           => 'EverQuest',
+    'halo\halo.exe'                                     => 'Halo',
+    'halo custom edition\haloce.exe'                    => 'Halo',
+    'counter-strike\hl.exe'                             => 'Counter-Strike',
+    'counter-strike\cstrike.exe'                        => 'Counter-Strike',
+    'day of defeat\hl.exe'                              => 'Day of Defeat',
+    'deathmatch classic\hl.exe'                         => 'Deathmatch',
+    'half-life\hl.exe'                                  => 'Half Life Engine',
+    'opposing force\hl.exe'                             => 'Opposing Force',
+    'ricochet\hl.exe'                                   => 'Ricochet',
+    'team fortress classic\hl.exe'                      => 'TFC',
+    'planetside\planetside.exe'                         => 'PlanetSide',
+    'starcraft\starcraft.exe'                           => 'StarCraft',
+    'starwarsgalaxies\swgclient_r.exe'                  => 'Star Wars Gal',
+    'launchpad\_aunchpad.exe'                           => 'SOE Launchpad',
+    'launchpad\launchpad.exe'                           => 'SOE Launchpad',
+    'system\ut2003.exe'                                 => 'UT2003',
+    'warcraft iii\war3.exe'                             => 'Warcraft III',
+    'warcraft iii\frozen throne.exe'                    => 'Warcraft III',
+    'bearshare\bearshare.exe'                           => 'BearShare',
+    'desktop\morpheus.exe'                              => 'Morepheus',
+    'kazaa k++\kazaa.kpp'                               => 'Kazaa',
+    'kazaa lite k++\kazaa.kpp'                          => 'Kazaa',
+    'kazaa lite k++\kazaalite.kpp'                      => 'Kazaa',
+    'kazaa\kazaa.exe'                                   => 'Kazaa',
+    'limeshop\limeshop.exe'                             => 'Limewire',
+    'morpheus\morpheus.exe'                             => 'Morepheus',
+    'winmx\winmx.exe'                                   => 'WinMX',
+    'aim\aimwdi~1.exe'                                  => 'AIM',
+    'aim\aim.exe'                                       => 'AIM',
+    'internet explorer\iexplore.exe'                    => 'Internet Explorer',
+    'system32\notepad.exe'                              => 'Notepad',
+    'accessories\wordpad.exe'                           => 'Wordpad',
+    'ventrilo\ventrilo.exe'                             => 'Ventrilo',
+    'teamspeak2_rc2\teamspeak.exe'                      => 'TeamSpeak',
+    'mirc\mirc.exe'                                     => 'MIRC',
+    'windows media player\wmplayer.exe'                 => 'Win Media Player',
+    'quickt~1\quicktimeplayer.exe'                      => 'QuickTime Player',
+    'hyperbowl\hyperbowl.exe'                           => 'Hyperbowl',
+    'the labyrinth plus! edition\thelabyrinth.exe'      => 'Labyrinth',
+    'reader\acrord32.exe'                               => 'Acrobat Reader',
+);
+
+# Hash containing process "signatures" that should be ignored
+my %ignoreSignatures = (
+    'windows\explorer.exe'                => 1,
+    'system32\userinit.exe'               => 1,
+    'system32\ati2sgag.exe'               => 1,
+    'bin\cygrunsrv.exe'                   => 1,
+    'bin\pdkdebug.exe'                    => 1,
+    'sbin\inetd.exe'                      => 1,
+    'bin\cygrunsrv.exe'                   => 1,
+    'sbin\sshd.exe'                       => 1,
+    'battlefield 1942\blackscreen.exe'    => 1,
+    'battlefield vietnam\blackscreen.exe' => 1,
+    'steam\steam.exe'                     => 1,
+    'system32\rundll32.exe'               => 1,
+    'system32\defrag.exe'                 => 1,
+    'updater\wcmdmgr.exe'                 => 1,
+    'system32\taskmgr.exe'                => 1,
+    'bin\bash.exe'                        => 1,
+    'bin\ssh.exe'                         => 1,
+    'windows\sysupd.exe'                  => 1,
+    'system32\logonui.exe'                => 1,
+    'system32\dfrgntfs.exe'               => 1,
+    'system32\umgr32.exe'                 => 1,
+    'system32\ctfmon.exe'                 => 1,
+    'system32\ntvdm.exe'                  => 1,
+    'system32\dpnsvr.exe'                 => 1,
+);
+
+# Hash mapping machine states to icon files to display representing those states
+my $iconDir = 'images';
+my %icons = (
+    'off'                     => 'icon0.gif',
+    'inactive'                => 'icon0.gif',
+    'maintenance'             => 'icon3.gif',
+    'no charge'               => 'icon4.gif',
+    'c:\windows\explorer.exe' => 'icon1.gif',   # A hack: all active machines run this process
+    'in use'                  => 'icon2.gif',   # Another hack: this entry only used internally
+    'no data'                 => 'icon0.gif',   # Also only used internally
+);
+
+# 2D array giving layout of game stations in the grid that will be displayed
+my @grid = (
+    [ 1,  0,  0,  0],
+    [ 2,  9, 16, 23],
+    [ 3, 10, 17, 24],
+    [ 4, 11, 18,  0],
+    [ 5, 12, 19, 25],
+    [ 6, 13, 20, 26],
+    [ 7, 14, 21,  0],
+    [ 8, 15, 22, 27],
+);
+
+# Station IP addresses, in sequence, by station number
+my @stationIP = (
+    '',                  # No station 0
+    '67.154.136.201',
+    '67.154.136.202',
+    '67.154.136.203',
+    '67.154.136.204',
+    '67.154.136.205',
+    '67.154.136.206',
+    '67.154.136.207',
+    '67.154.136.208',
+    '67.154.136.209',
+    '67.154.136.210',
+    '67.154.136.211',
+    '67.154.136.212',
+    '67.154.136.213',
+    '67.154.136.214',
+    '67.154.136.215',
+    '67.154.136.216',
+    '67.154.136.217',
+    '67.154.136.218',
+    '67.154.136.219',
+    '67.154.136.220',
+    '67.154.136.221',
+    '67.154.136.222',
+    '67.154.136.223',
+    '67.154.136.224',
+    '67.154.136.225',
+    '67.154.136.226',
+    '67.154.136.227',
+);
+
+
+my (@items, $signature, $station, $state, $name, $icon);
+my (@stationIcon, @stationProc);
+
+#######################################################################
+# Read the usage.csv file created by ShowGames and parse it
+#######################################################################
+
+# Initialize the status arrays, because sometimes ShowGames misses stations
+for (my $i=1; $i<=27; $i++) {
+    $stationIcon[$i] = $icons{'no data'};
+    $stationProc[$i] = '';
+}
+
+open USAGE, $showGamesFile or die "Can't open station status file $showGamesFile";
+
+while (<USAGE>) {
+    chomp; @items = split /, /;
+    
+    $signature = $items[7];
+    $signature =~ tr/A-Z/a-z/;   # Convert process path (not a "signature" yet) to lower case
+    
+    my $station = $items[6];
+    $station =~ s/Station //;    # Gives us a numeric station number (1-27)
+
+    if ($icon = $icons{$signature}) {
+	$stationIcon[$station] = $icon;
+    }
+    else {
+        next if $signature =~ /.*\.(tmp)|(dat)$/;      # Some general processes to ignore
+        $signature =~ s/.*\\(.*\\.*$)/$1/;             # Convert process path to "signature"
+        next if $ignoreSignatures{$signature};
+        $stationIcon[$station] = $icons{'in use'};
+        if ($name = $gameSignatures{$signature}) {
+            $stationProc[$station] .= "$name<br>";     # Append in case there's more than one game running
+        }
+        else {
+	    $signature =~ s/.*\\(.*)$/$1/;             # Strip unknowns down to filename
+            $stationProc[$station] = "$signature<br>";
+        }
+    }
+}
+
+close USAGE;
+
+
+#######################################################################
+# Preliminaries for setting up the web display
+#######################################################################
+
+print header, "\n";
+
+print <<END;
+<SCRIPT LANGUAGE="JavaScript">
+<!-- Begin
+
+function checkAll(field) {
+    for (i = 0; i < field.length; i++)
+	field[i].checked = true ;
+}
+
+function clearAll(field) {
+    for (i = 0; i < field.length; i++)
+	field[i].checked = false ;
+}
+
+//  End -->
+</script>
+END
+
+print start_html("Hand o' God II"),
+    h1("Hand o' God II"),
+    start_form({name=>'cmdEntry'}),
+    popup_menu({name=>'command',
+	        values=>[qw(version authCheck ps kill idle volume play say beep
+			    msgBox cmd launch shutdown reboot blockInput unBlockInput
+			    drives putFiles getFiles config)]}), '  ',
+    textfield('arg1'), '  ', textfield('arg2'), '  ', textfield('arg3'), p,
+    start_table({border=>'1', style=>"border-collapse: collapse", width=>'800'}), "\n";
+
+#######################################################################
+# Now print the game station grid
+#######################################################################
+
+for (my $row=0; $row < scalar @grid; $row++) {
+    print start_Tr, "\n";
+    for (my $col=0; $col < scalar @{$grid[$row]}; $col++) {
+        $station = $grid[$row][$col];
+	if ($station) {
+	    my $pcName = sprintf("Cyber-%02d", $station);
+	    print td( {width=>'25%'},          # This really ought to be a computed width
+		      checkbox({name=>'actOn', checked=>0,
+                                value=>"$station,", label=>$pcName}), br,
+		      img({src=>"$iconDir/".$stationIcon[$station]}),
+		      span({style=>'vertical-align: top'},
+                           font({size=>'+1'}, i($stationProc[$station]))) ), "\n";
+	}
+	else {
+	    print td;   # Blank cell in grid
+	}
+    }
+    print end_Tr, "\n";
+}
+
+# Finish up the table and temporarily turn off buffering so the whole grid
+# will be displayed before we start processing any commands
+$| = 1;
+print end_table;
+#$| = 0;     # We're leaving buffering off for now so we can see each result as it comes in
+
+#######################################################################
+# Action buttons at the bottom of the display
+#######################################################################
+
+print p, submit(name=>'Execute'), " ",
+      button({name=>'Check All', onClick=>'checkAll(document.cmdEntry.actOn)'}), " ",
+      button({name=>'Clear All', onClick=>'clearAll(document.cmdEntry.actOn)'}),
+      end_form;
+
+#######################################################################
+# And here's where we execute the commands that we've been given
+#######################################################################
+
+if (param()) {
+    my @actOn   = param('actOn');
+    my $command = param('command');
+    my $arg1    = param('arg1');  undef $arg1 if $arg1 eq '';
+    my $arg2    = param('arg2');  undef $arg2 if $arg2 eq '';
+    my $arg3    = param('arg3');  undef $arg3 if $arg3 eq '';
+    
+    print hr;
+
+    foreach my $stn (@actOn) {
+        my $pcName = sprintf("Cyber-%02d", $stn);
+        print h1("Result from $pcName:");
+        print execMethod($stn, $command, $arg1, $arg2, $arg3);
+    }
+
+print end_html;
+
+exit;
+
+#######################################################################
+# Subroutine to execute a method on a specific PC
+#######################################################################
+sub execMethod {
+        my ($stn, $command, $arg1, $arg2, $arg3) = @_;
+        my $output;
+        
+        my $csa = CsaAgent->new($stationIP[$stn], $csaPort, $csaPassword);
+
+        if ($command eq 'version') {
+            my ($success, $result) = $csa->version;
+	    $output = "Success=$success, Result:" . br . $result;
+        }
+        
+        elsif ($command eq 'authCheck') {
+            my @result = $csa->authCheck;
+            my $success = shift @result;
+            $output = "authCheck: Success=$success" . br .
+                      "       epochTime =" . $result[0] . br .
+                      "       deltaTime =" . $result[1] . br .
+                      "      authWindow =" . $result[2] . br .
+                      "   CsaAgent's IP =" . $result[3] . br .
+                      "         Peer IP =" . $result[4] . br .
+                      "\n";
+        }
+        
+        elsif ($command eq 'ps') {
+            my ($success, $procRef, $nameRef, $timeRef, $memRef, $pathRef) = $csa->ps;
+            my @procId   = @$procRef;
+            my @name     = @$nameRef;
+            my @userTime = @$timeRef;
+            my @memory   = @$memRef;
+            my @path     = @$pathRef;
+            
+            $output = "Running Processes:" . br . "\n" . start_pre .
+                      "PID   Name                   User Mode Time  Memory   Path to Executable\n";
+            my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
+            foreach my $index (@indexSortedByPid) {
+                $output .= sprintf "%4d  %-20s   %11.6f    %6dK   %s\n",
+                           $procId[$index],
+                           $name[$index],
+                           $userTime[$index],
+                           int($memory[$index]/1024),
+                           $path[$index];
+            }
+            $output .= end_pre;
+        }
+        
+        elsif ($command eq 'kill') {
+            my ($success, $answer) = $csa->kill( [$arg1, $arg2, $arg3] );
+            $output = "kill: Success=$success, Response to kill: $answer" . br . "\n";
+        }
+        
+        elsif ($command eq 'idle') {
+            my ($success, $idleTime, $sinceStart) = $csa->idle;
+            $output = "idle: Success=$success, idleTime=$idleTime, sinceStart=$sinceStart" . br . "\n";
+        }
+        
+        elsif ($command eq 'volume') {
+            my ($success, $left, $right) = $csa->volume($arg1);
+            $output = "volume: Success=$success, Reply=$left/$right" . br . "\n";
+        }
+        
+        elsif ($command eq 'play') {
+            my ($success, $answer) = $csa->play($arg1);
+            if ($success) {
+                $output = "play succeeded!  List of sounds returned:" . br . "\n" . start_pre;
+                foreach my $sound ( @$answer ) {
+                            $output .= "    $sound\n";
+                }
+                $output .= end_pre;
+            }
+            else {
+                $output = "play failed: $answer" . br . "\n";
+            }
+        }
+        
+        elsif ($command eq 'say') {
+            my ($success, $answer) = $csa->say($arg1);
+            $output = "say: Success=$success, Response to say: $answer" . br . "\n";
+        }
+        
+        elsif ($command eq 'beep') {
+            my ($success, $answer) = $csa->beep($arg1, $arg2);
+            $output = "beep: Success=$success, Response to beep: $answer" . br . "\n";
+        }
+        
+        elsif ($command eq 'msgBox') {
+            my ($success, $answer) = $csa->msgBox($arg1, $arg2, $arg3);
+            $output = "msgBox: Success=$success, result=$answer" . br . "\n";
+        }
+        
+        elsif ($command eq 'cmd') {
+            my ($success, $answer) = $csa->cmd($arg1, $arg2);
+            $output = "cmd: Success=$success, Response to cmd:" . br . "\n";
+            $output .= pre( escapeHTML($answer) );
+        }
+        
+        
+        elsif ($command eq 'launch') {
+            my ($success, $answer) = $csa->launch($arg1, $arg2, $arg3);
+            $output = "launch: Success=$success, Response to launch: $answer" . br . "\n";
+        }
+        
+        elsif ($command eq 'shutdown') {
+            my ($success, $answer) = $csa->shutdown;
+            $output = "shutdown: Success=$success, Response to shutdown: $answer" . br . "\n";
+        }
+        
+        elsif ($command eq 'reboot') {
+            my ($success, $answer) = $csa->reboot;
+            $output = "reboot: Success=$success, Response to reboot: $answer" . br . "\n";
+        }
+        
+        elsif ($command eq 'blockInput') {
+            my $success = $csa->blockInput;
+            $output = "blockInput: Success=$success" . br . "\n";
+        }
+        
+        elsif ($command eq 'unBlockInput') {
+            my $success = $csa->unBlockInput;
+            $output = "unBlockInput: Success=$success" . br . "\n";
+        }
+        
+        elsif ($command eq 'drives') {
+            my ($success, $rootRef, $drNameRef, $serialNumberRef, $fsTypeRef, $driveTypeRef) =
+                $csa->drives;
+            my @root         = @$rootRef;
+            my @drName       = @$drNameRef;
+            my @serialNumber = @$serialNumberRef;
+            my @fsType       = @$fsTypeRef;
+            my @driveType    = @$driveTypeRef;
+            
+            $output = "Drives:" . br . start_pre . "\n" .
+                      "ROOT   NAME          SERIAL NUMBER  FILE SYS    TYPE\n";
+            foreach my $index (0..scalar(@root)-1) {
+                $output .= sprintf "%3s  %-15s %12d   %-8s  %s\n",
+                    $root[$index],$drName[$index],$serialNumber[$index],$fsType[$index],$driveType[$index];
+            }
+            $output .= end_pre;
+        }
+        
+        elsif ($command eq 'putFiles') {
+            my ($success, $answer) = $csa->putFiles($arg1, $arg2);
+            $output = "putFiles: Success=$success, Response=" . br . "\n";
+            $output .= pre( escapeHTML($answer) );
+        }
+        
+        elsif ($command eq 'getFiles') {
+            my ($success, $answer) = $csa->getFiles($arg1, $arg2);
+            $output = "getFiles: Success=$success, Response=" . br . "\n";
+            $output .= pre( escapeHTML($answer) );
+        }
+        
+        elsif ($command eq 'config') {
+            my ($success, my $paramRef, my $valueRef) = $csa->config;
+            if ($success) {
+                $output = "Config command succeeded; returned configuration:" . br . start_pre . "\n";
+                foreach my $index (0..scalar(@$paramRef)-1) {
+                    $output .= "     ${$paramRef}[$index] = ${$valueRef}[$index]\n";
+                }
+                $output .= end_pre;
+            }
+            else {
+                $output = "Config command failed: $paramRef" . br . "\n";
+            }
+        }
+
+
+	else {
+	    $output = "Command not recognized or not implemented" . br . "\n";
+	}
+        $output .= hr;
+    }
+    
+    return $output;
+}
+
+
