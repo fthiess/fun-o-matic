@@ -73,7 +73,7 @@ my $team1Color   = '#ffeeee';
 my $team2Color   = '#eeeeff';
 my $neutralColor = '#eeeeee';
 
-my $maxRows = 4;     # Maximum number of rows of data to display on a page
+my $maxRows = 20;     # Maximum number of rows of data to display on a page
 #######################################################################
 
 
@@ -313,7 +313,7 @@ sub playerHistory {
         }
         
         my ($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $isdst) = localtime( $logBaseTime + $roundStartTime );
-        my $date = sprintf "%4d-%02d-%02d %02d:%02d", $year+1900, $mon, $mday, $hour, $min;
+        my $date = sprintf "%4d-%02d-%02d %02d:%02d", $year+1900, $mon+1, $mday, $hour, $min;
         
         print "<tr onMouseOver=\"this.style.backgroundColor=\'#eeeeee\';\" onMouseOut=\"this.style.backgroundColor=\'\';\">";
         print td( a({href=>"$myURL?show=roundInfo&round=$roundID", bgcolor=>$color}, $date) );
