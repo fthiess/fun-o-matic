@@ -64,7 +64,7 @@ sub Interactive
 
     do
     {
-        main::doCSA();
+    main::doCSA();
     } while (PerlSvc::Sleep(5));
 }
 
