@@ -13,6 +13,14 @@
 #         called by the end_element handler in Part 2 when a bf:event
 #         tag is closed.
 
+# Development Notes:
+#
+# To Be Done:
+# - Read .zxml files
+# - Store detailed kill data
+# - Write parse results to MySQL
+# - Read settings from a config file
+# - Watch a folder for new completed log files
 
 #######################################################################
 #######################################################################
@@ -154,13 +162,14 @@ my %localKeys = ('410c65c10cf6e2f9b3e9b2f4a94a7f66' =>  1,
                  );
 
 # Parameters used to translate game events into skill
-my $hk =  1.0;  # Human kill points
-my $bk =  0.2;  # Bot kill points
-my $sk = -0.2;  # Spawn kill points
-my $tk = -2.0;  # Team kill points
-my $fa =  2.0;  # Flag attack points
-my $fc = 10.0;  # Flag capture (CTF) points
-my $lb =  1.1;  # Local bonus multiplier
+my $hk =    1.0;  # Human kill points
+my $bk =    0.2;  # Bot kill points
+my $sk =   -0.2;  # Spawn kill points
+my $tk =   -2.0;  # Team kill points
+my $fa =    2.0;  # Flag attack points
+my $fc =   10.0;  # Flag capture (CTF) points
+my $lb =    1.1;  # Local bonus multiplier for players with key hashes in localKeys
+my $mf = 1000.0;  # Generic multipler to make points have a nice value
 
 # Initialize the parser
 my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
@@ -194,24 +203,36 @@ print "   Final Tickets Team 2: $settings{finalTicketsTeam2}\n";
 print "           Victory Type: $settings{victoryType}\n";
 
 print "\nHUMAN PLAYERS WE SAW IN GAME:\n\n";
-print "                         Sc Kills(H) TKs SKs Dth Flg CTF  Alive Stn\n";
+print "                         Sc HKs BKs SKs TKs Dth Flg CTF  Alive Stn   Points\n";
 for (my $i=0; $i<@players; $i++) {
     my $alive = $players[$i]{aliveTime};
     my $localPC = $localKeys{ $players[$i]{keyHash} };
     
+    my $points = 0;
+    if ($alive) {
+        $points = ( $hk * $players[$i]{humanKills} +
+                    $bk * $players[$i]{botKills}   +
+                    $sk * $players[$i]{sks}        +
+                    $tk * $players[$i]{tks}        +
+                    $fa * $players[$i]{flags}      +
+                    $fc * $players[$i]{CTF} )
+                  * $mf / $alive;
+        $points *= $lb if defined $localPC;
+    }
 
-    
-    printf "%23s %3d %3d(%2d)  %3d %3d %3d %3d %3d %3d:%02d  %2s\n",
+    printf "%23s %3d %3d %3d %3d %3d %3d %3d %3d %3d:%02d  %2s %8.2f\n",
         $players[$i]{name},
         $players[$i]{score},
-        $players[$i]{kills}, $players[$i]{humanKills},
-        $players[$i]{tks},
+        $players[$i]{humanKills},
+        $players[$i]{botKills},
         $players[$i]{sks},
+        $players[$i]{tks},
         $players[$i]{deaths},
         $players[$i]{flags},
         $players[$i]{CTF},
         int($alive/60), $alive%60,
-        $localPC;
+        $localPC,
+        $points;
 }
 
 print "\n\nVEHICLES WE SAW DESTROYED IN GAME:\n";
@@ -511,8 +532,8 @@ sub eventCreatePlayer {
         push @players, {name       => $newPlayerName,
                         team       => $newPlayerTeam,
                         score      => 0,  # Original BF1942 score
-                        kills      => 0,
                         humanKills => 0,
+                        botKills   => 0,
                         sks        => 0,  # Spawn kills
                         deaths     => 0,
                         tks        => 0,  # Team kills
@@ -591,15 +612,19 @@ sub eventScoreEvent {
     my $scoreType  = $parameters{score_type};
     
     if ($scoreType eq 'Kill') {
-        $players[$playerUpid]{kills}++      if defined $playerUpid;
-        $players[$playerUpid]{humanKills}++ if (defined $playerUpid) and (defined $victimUpid);
-        $players[$playerUpid]{score}++      if defined $playerUpid;
-        $players[$victimUpid]{deaths}++     if defined $victimUpid;
+        $players[$victimUpid]{deaths}++ if defined $victimUpid;
         if (defined $playerUpid) {
+            $players[$playerUpid]{kills}++;
+            $players[$playerUpid]{score}++;
             if ($currentTime - $spawnTime{$victim} < $safeTime) {
                 $players[$playerUpid]{sks}++;
             }
+            else {
+                if (defined $victimUpid) { $players[$playerUpid]{humanKills}++; }
+                else                     { $players[$playerUpid]{botKills}++;   }
+            }
         }
+        $players[$playerUpid]{humanKills}++ if (defined $playerUpid) and (defined $victimUpid);
     }
     elsif ($scoreType eq 'TK') {
         $players[$playerUpid]{tks}++      if defined $playerUpid;
