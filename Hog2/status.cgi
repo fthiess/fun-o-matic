@@ -66,7 +66,6 @@ my $configFile = "$Bin/hog.conf";   # Configuration file to be used by Hog
 #######################################################################
 our $showGamesDir;      # Directory where ShowGames stores information
 our $showGamesFile;     # Name of ShowGames current status file
-our $modeFile;          # Name of ShowGames station mode file
 our $rrdtool;           # Path to rrdtool command
 our $customerRRD;       # RRD specification for customer count chart
 our $trafficInRRD;      # RRD specification for router traffic in chart
