@@ -55,7 +55,10 @@ use FindBin qw( $Bin );
 
 
 my $configFile = "$Bin/hog.conf";   # Configuration file to be used by Hog
-my $rrdtool = '/usr/bin/rrdtool';    # Full path to rrdtool command
+my $rrdtool = '/usr/bin/rrdtool';   # Full path to rrdtool command
+my $customerRRD   = '"/var/www/html/cacti/rra/louie_currentlyactive_31.rrd":CurrentlyActive:AVERAGE';
+my $trafficInRRD  = '"/var/www/html/cacti/rra/router_traffic_in_15.rrd":traffic_in:AVERAGE';
+my $trafficOutRRD = '"/var/www/html/cacti/rra/router_traffic_in_15.rrd":traffic_out:AVERAGE';
 
 
 #######################################################################
@@ -64,6 +67,12 @@ my $rrdtool = '/usr/bin/rrdtool';    # Full path to rrdtool command
 our $showGamesDir;      # Directory where ShowGames stores information
 our $showGamesFile;     # Name of ShowGames current status file
 our $modeFile;          # Name of ShowGames station mode file
+our $rrdtool;           # Path to rrdtool command
+our $customerRRD;       # RRD specification for customer count chart
+our $trafficInRRD;      # RRD specification for router traffic in chart
+our $trafficOutRRD;     # RRD specification for router traffic out chart
+our $refreshRate;       # How often status display should be refreshed
+our $webcam;            # Path to current webcam photo
 our %gameSignatures;    # Hash containing conversions of process signatures to English names
 our %ignoreSignatures;  # Hash containing signatures of processes to ignore
 our $rsrcDir;           # Directory containing icon and sound resource files
@@ -134,18 +143,8 @@ while (<USAGE>) {
 
 close USAGE;
 
-
 #######################################################################
-# Start sending HTML to the browser
-#######################################################################
-
-print header,
-      start_html({title=>"Hog Status Tool",
-                  style=>'hog.css'});
-
-
-#######################################################################
-# Display Webcam and RRDTool graphs at top of page
+# Create PNG graphics for charts to be displayed at top of status page
 # Note: This code assumes a cron-like process is regularly saving
 # data into the RRD files used here.
 #######################################################################
@@ -162,7 +161,7 @@ qx{$rrdtool graph customers.png \\
     --upper-limit=30 \\
     --lower-limit=0 \\
     --vertical-label="Stations" \\
-    DEF:a="/var/www/html/cacti/rra/louie_currentlyactive_31.rrd":CurrentlyActive:AVERAGE \\
+    DEF:a=$customerRRD \\
     AREA:a#0000FF:"Stations"  \\
     GPRINT:a:LAST:"Current\\:%8.2lf %s"
 };
@@ -179,8 +178,8 @@ qx{$rrdtool graph traffic.png \\
     --upper-limit=1544000 \\
     --lower-limit=0 \\
     --vertical-label="bits per second" \\
-    DEF:a="/var/www/html/cacti/rra/router_traffic_in_15.rrd":traffic_in:AVERAGE \\
-    DEF:b="/var/www/html/cacti/rra/router_traffic_in_15.rrd":traffic_out:AVERAGE \\
+    DEF:a=$trafficInRRD \\
+    DEF:b=$trafficOutRRD \\
     CDEF:cdefa=a,8,* \\
     CDEF:cdefe=b,8,* \\
     AREA:cdefa#00CF00:"Inbound"  \\
@@ -189,24 +188,37 @@ qx{$rrdtool graph traffic.png \\
     GPRINT:cdefe:LAST:"Current\\:%8.2lf %s"
 };
 
+
+#######################################################################
+# Start sending HTML to the browser
+#######################################################################
+print header,
+      start_html({title => 'Hog Status Tool',
+                  style => 'hog.css',
+		  head  => meta( {http-equiv => 'refresh',
+				  content    => $refreshRate,
+				  }),
+		  });
+
+#######################################################################
 # Print the charts and webcam photo
+#######################################################################
 print table({id=>'charts'},
-	    Tr( td( img{src=>'customers.png',
-			alt=>'Graph of customers versus time',
+	    Tr( td( img{src => 'customers.png',
+			alt => 'Customer occupancy graph',
 			} ),
-	        td( {rowspan=>2}, img{src=>'/webcam/video.jpg',
-				      alt=>'Webcam photo',
+	        td( {rowspan=>2}, img{src => $webcam,
+				      alt => 'Webcam photo',
 				      } ),
 	      ),
-	    Tr( td( img{src=>'traffic.png',
-			alt=>'Router traffic graph'
+	    Tr( td( img{src => 'traffic.png',
+			alt => 'Router traffic graph'
 			} ) ),
 	   ), "\n";
 
 #######################################################################
 # Now print the game station grid
 #######################################################################
-
 print start_table({id=>'grid'}), "\n";
 
 for (my $row=0; $row < scalar @grid; $row++) {
