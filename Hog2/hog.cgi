@@ -510,3 +510,12 @@ if (param()) {
 
 
 print end_html;
+
+exit;
+
+#######################################################################
+# Subroutine to execute a method on a specific PC
+
+sub execMethod {
+}
+
