@@ -1,5 +1,5 @@
-#!/usr/bin/perl -w
 #!/usr/local/ActivePerl-5.8/bin/perl -w
+#!/usr/bin/perl -w
 
 #######################################################################
 # CGI User interface for bfXML
@@ -140,7 +140,7 @@ sub playerList {
               td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=sk"},         "SK") ),
               td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=tk"},         "TK") ),
               td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=deaths"},     "Deaths") ),
-              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=fd"},         "FC") ),
+              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=fc"},         "FC") ),
               td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=fd"},         "FD") ),
               td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=ctf"},        "CTF") ),
               td({width=>'8%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=aliveTeam1"}, "Alive 1") ),
@@ -167,8 +167,6 @@ sub playerList {
 
 #######################################################################
 sub playerHistory {
-    
-    my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass, {RaiseError => 1});
     
     my $ppid = param('player');
     
@@ -269,15 +267,12 @@ HEADER
     print "</table></font>\n";
     $sth1->finish;
     
-    $dbh->disconnect;
     return;
 }
 
 #######################################################################
 sub roundInfo {
 
-    my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass, {RaiseError => 1});
-    
     my $roundID = param('round');
     
     my $sth1;
@@ -415,8 +410,6 @@ HEADER
     print "</table></font>\n";
     $sth2->finish;
     
-    $dbh->disconnect;
-    
     print hr, h1('Round Chat Log:');
     print textarea({name=>'Chat Log', default=>$chatLog, rows=>20, cols=>80});
     
@@ -531,7 +524,6 @@ sub killMap {
     $sth3->finish;
     
     # Write the manipulated image back out to a file
-    print "Ready to output map to $resultFile\n";
     open OUTPUT, ">$resultFile";
     binmode OUTPUT;
     print OUTPUT $map->png;
