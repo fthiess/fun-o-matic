@@ -35,7 +35,7 @@ sub new {
     $targetIP = inet_ntoa( scalar gethostbyname($targetIP) ) if not ($targetIP =~ /\d+\.\d+\.\d+\.\d+/);
   
     #my $myIP = inet_ntoa( scalar gethostbyname( hostname() ) );
-    my $myIP = '67.154.136.143';  # Temporary hack until we fix Louie
+    my $myIP = '66.80.219.143';  # Temporary hack until we fix Louie
   
     my $soapObj = SOAP::Lite
         -> uri('http://cyberscapearena.com/CsaAgent')
