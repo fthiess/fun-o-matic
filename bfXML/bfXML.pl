@@ -906,7 +906,6 @@ sub printTime {
 # Utility to dump round data to the database
 sub dbWrite {
     my ($query, $sth1, $sth2, $ppid);
-    my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass);
     
     #my $query = qq{};
     #my $sth = $dbh->prepare($query);
@@ -917,6 +916,9 @@ sub dbWrite {
     
     # Don't save anything if there were no human players in the game
     return if @players == 0;
+
+    my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass);
+    
     
     # Look up players in the current game in the "players" table to discover
     # their permanent player ID (ppid) numbers.  If a player doesn't have one,
@@ -938,10 +940,7 @@ sub dbWrite {
         else {
             $sth2->bind_param(1, $players[$i]{name});
             $sth2->execute;
-            $sth1->bind_param(1, $players[$i]{name});
-            $sth1->execute;
-            $sth1->bind_col(1, \$ppid);
-            $sth1->fetch;
+            $ppid = $dbh->{'mysql_insertid'};
             $players[$i]{ppid} = $ppid;
             print "Inserted Player ", $players[$i]{name}, " into database, ppid=$ppid\n";
         }
