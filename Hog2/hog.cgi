@@ -171,8 +171,11 @@ my %ignoreSignatures = (
     'system32\dpnsvr.exe'                 => 1,
 );
 
+my $rsrcDir = 'resources';
+my $allDoneSnd = 'finished.wav';
+
+
 # Hash mapping machine states to icon files to display representing those states
-my $iconDir = 'images';
 my %icons = (
     'off'                     => 'icon0.gif',
     'inactive'                => 'icon0.gif',
@@ -182,7 +185,7 @@ my %icons = (
     'in use'                  => 'icon2.gif',   # Another hack: this entry only used internally
     'no data'                 => 'icon0.gif',   # Also only used internally
 );
-
++
 # 2D array giving layout of game stations in the grid that will be displayed
 my @grid = (
     [ 1,  0,  0,  0],
@@ -449,6 +452,11 @@ function clearAll(field) {
 	field[i].checked = false ;
 }
 
+function PlaySound(soundobj) {
+  var thissound = eval("document."+soundobj);
+  thissound.Play();
+}
+
 //  End -->
 </script>
 END
@@ -457,7 +465,14 @@ END
 # Display controls at top of page
 #######################################################################
 
-print h1("Hand o' God II"), start_form({name=>'cmdEntry'});
+print h1("Hand o' God II");
+
+print embed({name=>'allDone',
+             src=>"$rsrcDir/$allDoneSnd",
+             autostart=>'false',
+             hidden=>'true'});
+
+print start_form({name=>'cmdEntry'});
 
 print start_table;
 
@@ -501,7 +516,7 @@ for (my $row=0; $row < scalar @grid; $row++) {
 	    print td( {width=>'25%'},          # This really ought to be a computed width
 		      checkbox({name=>'actOn', checked=>0,
                                 value=>"$station,", label=>$pcName}), br,
-		      img({name=>"icon".$station, src=>"$iconDir/".$stationIcon[$station]}),
+		      img({name=>"icon".$station, src=>"$rsrcDir/".$stationIcon[$station]}),
 		      span({style=>'vertical-align: top'},
                            font({size=>'+1'}, i($stationProc[$station]))) ), "\n";
 	}
@@ -577,6 +592,10 @@ if (param()) {
 	print ${$thrRef}[2]->join;
     }
 }
+
+print "<script type=\"text/javascript\"><!-- Begin\n";
+print "PlaySound('allDone')\n";
+print "//  End --></script>\n";
 
 print end_html;
 exit;
@@ -779,7 +798,7 @@ sub SwitchIcon {
     my ($station, $newIcon) = @_;
     
     print "<script type=\"text/javascript\"><!-- Begin\n";
-    print "document.images['icon$station'].src = '$iconDir/$newIcon'\n";
+    print "document.images['icon$station'].src = '$rsrcDir/$newIcon'\n";
     print "//  End --></script>\n";
     
     return;
