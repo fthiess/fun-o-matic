@@ -110,8 +110,10 @@ sub ps {
         }
     my $arghash = $response->method;
     return wantarray ? (1, $arghash->{procId},
-                           $arghash->{path},
-                           $arghash->{userTime}) : 1;
+                           $arghash->{name},
+                           $arghash->{userTime},
+                           $arghash->{memory},
+                           $arghash->{path}) : 1;
 }
 
 #######################################################################

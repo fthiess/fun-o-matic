@@ -1,3 +1,5 @@
+$Header$
+
                    Sample usage of CsaAgent API
 
 -----------------------------------------------------------------------
@@ -72,16 +74,23 @@ PS:
 Returns references to three arrays containing information about processes running
 on the remote machine.
 
-    ($success, $procRef, $pathRef, $timeRef) = $csa->ps;
+    ($success, $procRef, $nameRef, $timeRef, $memRef, $pathRef) = $csa->ps;
     my @procId   = @$procRef;   # Process IDs for each process
-    my @path     = @$pathRef;   # Process path names for each process
+    my @name     = @$nameRef;   # Names of each process
     my @userTime = @$timeRef;   # User time spent by each process
+    my @memory   = @$memRef;    # Current memory usage of each process (bytes)
+    my @path     = @$pathRef;   # Process path names for each process
     
     print "Running Processes:\n",
-        "PID   User Mode Time  Path to Executable\n";
+        "PID   Name                   User Mode Time  Memory   Path to Executable\n";
     my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
     foreach my $index (@indexSortedByPid) {
-        printf "%4d   %11.6f    %s\n",$procId[$index],$userTime[$index],$path[$index];
+        printf "%4d  %-20s   %11.6f    %6dK   %s\n",
+            $procId[$index],
+            $name[$index],
+            $userTime[$index],
+            int($memory[$index]/1024),
+            $path[$index];
     }
 
 -----------------------------------------------------------------------

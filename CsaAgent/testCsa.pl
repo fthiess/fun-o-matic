@@ -50,14 +50,21 @@ if ($command eq 'ps') {
 
     my $arghash = $response->method;
     my @procId   = @{$arghash->{procId}};
+    my @name     = @{$arghash->{name}};
     my @path     = @{$arghash->{path}};
     my @userTime = @{$arghash->{userTime}};
+    my @memory   = @{$arghash->{memory}};
 
     print "Running Processes:\n",
-        "PID   User Mode Time  Path to Executable\n";
+        "PID   Name                   User Mode Time  Memory   Path to Executable\n";
     my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
     foreach my $index (@indexSortedByPid) {
-        printf "%4d   %11.6f    %s\n",$procId[$index],$userTime[$index],$path[$index];
+        printf "%4d  %-20s   %11.6f    %6dK   %s\n",
+            $procId[$index],
+            $name[$index],
+            $userTime[$index],
+            int($memory[$index]/1024),
+            $path[$index];
     }
     
     print "*** Test of $command finished\n";

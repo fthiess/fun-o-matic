@@ -24,7 +24,6 @@
 #   - Check for memory leaks
 #   - See if authenticate method of bypassing null parameter problem will
 #     work for other subs
-#   - Work out if we really need all the namespace qualifications
 #   - msgBox window should pop up on top of other windows--it doesn't
 #   - drives command shows some serial numbers as negative; maybe it
 #     should be displayed as an unsigned integer instead of signed?
@@ -51,9 +50,7 @@
 #   - Make it so uninstall doesn't require a separate call to CsaAgent
 #     to unblock it
 #   - Consider changing getFile and putFile to use scp/sftp instead of ftp
-#   - Add a command to force the Windows system to do an NTP time update?
-#   - Is there a way to get the memory use by each process, so that can
-#     be returned by the ps command, too?
+
 
 
 ----------------------------------------------------------------

@@ -14,7 +14,7 @@
 
 use strict;
 
-our $VERSION = '2.0.2b2';
+our $VERSION = '2.1.0a1';
 
 
 #######################################################################
@@ -244,7 +244,7 @@ sub authCheck {
 #     Entries in each array with the same index correspond to the
 #     same process entity.
 sub ps {
-    my (@procId, @userTime, @path);
+    my (@procId, @name, @path, @userTime, @memory);
     
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
@@ -255,14 +255,18 @@ sub ps {
     foreach my $proc (@info) {
         if (defined $proc->{ExecutablePath}) {
                 push @procId,   $proc->{Handle};
+                push @name,     $proc->{Name};
                 push @path,     $proc->{ExecutablePath};
                 push @userTime, $proc->{UserModeTime};
+                push @memory,   $proc->{WorkingSetSize};
         }
     }
 
     return SOAP::Data -> name(procId   => \@procId),
+           SOAP::Data -> name(name     => \@name),
 	   SOAP::Data -> name(path     => \@path),
-           SOAP::Data -> name(userTime => \@userTime);
+           SOAP::Data -> name(userTime => \@userTime),
+           SOAP::Data -> name(memory   => \@memory);
 }
 #######################################################################
 
@@ -276,12 +280,12 @@ sub kill {
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
     
-    (@_ > 1) or die "No processes specified to kill"; 
+    (@_ > 1) or die "kill: No processes specified to kill"; 
     my $pidListRef = $envelope->method->{pidList};
     if (defined $pidListRef) {@pidList = @{$pidListRef};}
     else {die "No processes specified to kill";}
 
-    die "Some specified processes could not be killed"
+    die "kill: Some specified processes could not be killed"
         if kill(9, @pidList) < @pidList;
     return;
 }
@@ -299,7 +303,7 @@ sub idle {
                             ));
 
     Win32::API->Import('user32', 'BOOL GetLastInputInfo (LASTINPUTINFO plii)')
-        or die "Failed to import GetLastInputInfo";
+        or die "idle: Failed to import GetLastInputInfo";
     
     my $sinceStart = Win32::GetTickCount;
     
@@ -329,7 +333,7 @@ sub volume {
     Win32::API->Import(
                 'winmm',
                 "MMRESULT waveOutGetVolume (HWAVEOUT deviceId, LPDWORD volume)")
-        or die "Failed to import waveOutGetVolume";
+        or die "volume: Failed to import waveOutGetVolume";
     
     my $newVolume;
 
@@ -347,9 +351,9 @@ sub volume {
         Win32::API->Import(
                     'winmm',
                     "MMRESULT waveOutSetVolume (HWAVEOUT deviceId, DWORD volume)")
-            or die "Failed to import waveOutSetVolume";
+            or die "volume: Failed to import waveOutSetVolume";
         
-        waveOutSetVolume(0, $leftRightVol) and die "Can't set volume";
+        waveOutSetVolume(0, $leftRightVol) and die "volume: Can't set volume";
     }
 
     my $readLeftRightVol = 0xdeadbeef;        # reserve a 4-byte buffer
@@ -379,9 +383,9 @@ sub play {
     if (defined $soundFile and $soundFile ne '') {
         my $soundPath = "$Bin/Sounds/$soundFile";
 
-        -f $soundPath or die "Soundfile $soundFile not found";
+        -f $soundPath or die "play: Soundfile $soundFile not found";
         
-        defined Win32::Sound::Play($soundPath, SND_ASYNC) or die "Can't play $soundFile";
+        defined Win32::Sound::Play($soundPath, SND_ASYNC) or die "play: Can't play $soundFile";
     }
 
     my @soundList;
@@ -402,9 +406,9 @@ sub say {
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
     
-    (@_ > 1) or die "No message specified";   
+    (@_ > 1) or die "say: No message specified";   
     my $message = $envelope->method->{message};
-    defined $message or die "No message specified";
+    defined $message or die "say: No message specified";
 
     my $voice = Win32::OLE->new('SAPI.SpVoice');
     $voice->Speak($message);
@@ -428,7 +432,7 @@ sub beep {
     $duration  = 1000 if not defined $duration;
 
     Win32::API->Import('kernel32', 'LONG Beep (LONG frequency, LONG duration)')
-        or die "Failed to import Beep";
+        or die "beep: Failed to import Beep";
     
     Beep($frequency, $duration);
     
@@ -444,10 +448,10 @@ sub msgBox {
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
     
-    (@_ > 1) or die "No message specified";
+    (@_ > 1) or die "msgBox: No message specified";
     my ($message, $flags, $title) =
 	@{$envelope->method}{qw(message flags title)};
-    defined $message or die "No message specified";
+    defined $message or die "msgBox: No message specified";
     $flags = 0     if not defined $flags;
     $title = "CSA" if not defined $title;
 
@@ -469,7 +473,7 @@ sub cmd {
         ($command, $directory) = @{$envelope->method}{qw(command directory)};
     }
 
-    defined $command or die "No command specified";
+    defined $command or die "cmd: No command specified";
     if (not defined $directory) {
         $directory = '.';
     }
@@ -493,7 +497,7 @@ sub launch {
             @{$envelope->method}{qw(application arguments directory)};
     }
 
-    defined $application or die "No executable path specified";
+    defined $application or die "launch: No executable path specified";
 
     $directory = '.' if not defined $directory;
 
@@ -503,7 +507,7 @@ sub launch {
                            0,
                            NORMAL_PRIORITY_CLASS,
                            $directory) or
-        die "Launch failed for $application: ".
+        die "launch: Launch failed for $application: ".
             Win32::FormatMessage(Win32::GetLastError());
     
     return;
@@ -520,13 +524,13 @@ sub shutdown {
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
     
-    (@_ > 1) or die "No action specified";   
+    (@_ > 1) or die "shutdown: No action specified";   
     my ($action, $delay, $force, $message) =
 	@{$envelope->method}{qw(action delay force message)};
-    defined $action or die "No action specified";
+    defined $action or die "shutdown: No action specified";
     
     Win32API::Registry::AllowPriv('SeShutdownPrivilege', 1) or
-	die "Unable to set SeShutdownPrivilege";
+	die "shutdown: Unable to set SeShutdownPrivilege";
 
     my $localMachine = '';
     $delay   = 0  if not defined $delay;
@@ -538,7 +542,7 @@ sub shutdown {
 				  $delay,
 				  $force,
 				  $action) or
-          die "Shutdown failed: $^E";
+          die "shutdown: Shutdown failed: $^E";
 
     return;
 }
@@ -551,12 +555,12 @@ sub blockInput {
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
     
-    (@_ > 1) or die "No action specified";   
+    (@_ > 1) or die "blockInput: No action specified";   
     my $action = $envelope->method->{action};
-    defined $action or die "No action specified";
+    defined $action or die "blockInput: No action specified";
     
     Win32::API->Import("user32", 'BOOL BlockInput(BOOL fBlockIt)' )
-        or die "Failed to import BlockInput";
+        or die "blockInput: Failed to import BlockInput";
 
     BlockInput($action);
     
@@ -633,19 +637,19 @@ sub putFiles {
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
     
-    (@_ > 1) or die "No parameters specified";
+    (@_ > 1) or die "putFiles: No parameters specified";
     my ($server, $login, $password, $srcPath, $tgtPath) =
 	@{$envelope->method}{qw(server login password srcPath tgtPath)};
-    defined $server   or die "No FTP server specified";
-    defined $login    or die "No FTP server login specified";
-    defined $password or die "No FTP server password specified";
-    defined $srcPath  or die "No source path on the server specified";
-    defined $tgtPath  or die "No target path on the agent's machine specified";
+    defined $server   or die "putFiles: No FTP server specified";
+    defined $login    or die "putFiles: No FTP server login specified";
+    defined $password or die "putFiles: No FTP server password specified";
+    defined $srcPath  or die "putFiles: No source path on the server specified";
+    defined $tgtPath  or die "putFiles: No target path on the agent's machine specified";
 
     my $ftp = Net::FTP->new($server)
-        or die "Couldn't connect to $server: $@";
+        or die "putFiles: Couldn't connect to $server: $@";
     $ftp->login($login,$password)
-        or die "Can't login to FTP server: ", $ftp->message;
+        or die "putFiles: Can't login to FTP server: ", $ftp->message;
     $ftp->binary;
     $resultText = CsaUtil::ftpPut($ftp, $srcPath, $tgtPath, '');
     $ftp->quit;
@@ -668,23 +672,23 @@ sub getFiles {
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
     
-    (@_ > 1) or die "No parameters specified";
+    (@_ > 1) or die "getFiles: No parameters specified";
     my ($server, $login, $password, $srcPath, $tgtPath) =
 	@{$envelope->method}{qw(server login password srcPath tgtPath)};
-    defined $server   or die "No FTP server specified";
-    defined $login    or die "No FTP server login specified";
-    defined $password or die "No FTP server password specified";
-    defined $srcPath  or die "No source path on the agent's machine specified";
-    defined $tgtPath  or die "No target path on the server specified";
+    defined $server   or die "getFiles: No FTP server specified";
+    defined $login    or die "getFiles: No FTP server login specified";
+    defined $password or die "getFiles: No FTP server password specified";
+    defined $srcPath  or die "getFiles: No source path on the agent's machine specified";
+    defined $tgtPath  or die "getFiles: No target path on the server specified";
 
     my $ftp = Net::FTP->new($server)
-        or die "Couldn't connect to $server: $@";
+        or die "getFiles: Couldn't connect to $server: $@";
     $ftp->login($login,$password)
-        or die "Can't login to FTP server: ", $ftp->message;
+        or die "getFiles: Can't login to FTP server: ", $ftp->message;
     $ftp->binary;
     
     if (not $ftp->cwd($tgtPath)) { # An unsatisfying way of testing if remote dir exists
-        $ftp->mkdir($tgtPath) or die "Couldn't mkdir target path '$tgtPath'";
+        $ftp->mkdir($tgtPath) or die "getFiles: Couldn't mkdir target path '$tgtPath'";
     }
     
     if (-d $srcPath) {
@@ -693,7 +697,7 @@ sub getFiles {
     elsif (-f $srcPath) {
         $srcPath =~ /.:*.*\/*(.+)/; my $name = $1;
         $ftp->put($srcPath, "$tgtPath/$name")
-            or die "FTP failed: ", $ftp->message;
+            or die "getFiles: FTP failed: ", $ftp->message;
         $resultText .= "Source file: $srcPath --> ".
                        "new target file: $tgtPath/$name\n";
     }
@@ -726,7 +730,7 @@ sub config {
         
         my $paramRef = $argshash->{parameters};
         if (defined $paramRef) {@parameters = @{$paramRef};}
-        else {die "No configuration parameters specified";}
+        else {die "config: No configuration parameters specified";}
         
         my $valRef   = $argshash->{values};
         if (defined $valRef) {@values = @{$valRef};}
@@ -748,7 +752,7 @@ sub config {
         # If any changes made, save the modified configuration
         if (scalar @parameters) {
             open CONFIG, ">".$main::configFile
-                or die "Unable to update configuration file";
+                or die "config: Unable to update configuration file";
             my $plainText = '';
             while ( ($parameter, $value) = each(%main::config) ) {
                 $plainText .= "$parameter = $value\n";
@@ -890,7 +894,7 @@ sub ftpPut {
     my ($ftp, $srcPath, $tgtPath, $resultText) = @_;
     
     if (not -e $tgtPath) {
-        mkdir($tgtPath) or die "Couldn't mkdir target path '$tgtPath'";
+        mkdir($tgtPath) or die "putFiles: Couldn't mkdir target path '$tgtPath'";
     }
 
     for (parse_dir($ftp->dir($srcPath))) {
@@ -905,7 +909,7 @@ sub ftpPut {
         }
         elsif ($type eq 'f') {
             $ftp->get("$srcPath/$name", "$tgtPath/$name")
-                or die "FTP transfer failed: ", $ftp->message;
+                or die "putFiles: FTP transfer failed: ", $ftp->message;
             $resultText .= "Source file: $srcPath/$name --> ".
                            "new target file: $tgtPath/$name\n";
         }
@@ -921,20 +925,20 @@ sub ftpPut {
 sub ftpGet {
     my ($ftp, $srcPath, $tgtPath, $resultText) = @_;
 
-    opendir(my $handle, $srcPath) or die "Can't opendir source path '$srcPath'";
+    opendir(my $handle, $srcPath) or die "getFiles: Can't opendir source path '$srcPath'";
     
     while ( defined (my $name = readdir($handle)) ) {
         next if $name =~ /^\.\.?$/;
         if (-d "$srcPath/$name") {
             $ftp->mkdir("$tgtPath/$name")
-                or die "FTP couldn't mkdir target path '$tgtPath/$name': ", $ftp->message;
+                or die "getFiles: FTP couldn't mkdir target path '$tgtPath/$name': ", $ftp->message;
             $resultText .= "Source directory: $srcPath/$name, ".
                            "new target directory: $tgtPath/$name\n";
             $resultText .= ftpGet($ftp, "$srcPath/$name", "$tgtPath/$name", $resultText);
         }
         elsif (-f "$srcPath/$name") {
             $ftp->put("$srcPath/$name", "$tgtPath/$name")
-                or die "FTP transfer failed: ", $ftp->message;
+                or die "getFiles: FTP transfer failed: ", $ftp->message;
             $resultText .= "Source file: $srcPath/$name --> ".
                            "new target file: $tgtPath/$name\n";
         }
