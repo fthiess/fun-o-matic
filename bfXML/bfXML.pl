@@ -3,17 +3,38 @@ use strict;
 
 use XML::Parser::PerlSAX;
 
-my @elementStack;
-my $inElement;
+# Variables to track parse state
+my @elementStack = ('TOPLEVEL');
 
-# initialize the parser
-#
-my $parser = XML::Parser::PerlSAX->new(Handler => bfHandler->new);
-my $file = shift @ARGV;
+my $currentTime;
+my $currentName;
+my $currentType;
+my $currentChars;
+my $currentEvent;
+
+my %settings;
+my %parameters;
+
+# Dispatch table for end of event
+my %dispatchEvent = (roundInit  => \&bfHandler::eventRoundInit,
+                     spawnEvent => \&bfHandler::eventSpawnEvent
+                    );
+
+# Initialize the parser
+my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
+
+my $logFile = shift @ARGV;
+my $baseTime = 0;  # In real life, set this from file name
 
 print "Beginning parse. . .\n";
-$parser->parse(Source => {SystemId => $file});
+$settings{baseTime} = $baseTime;
+$parser->parse(Source => {SystemId => $logFile});
 print "Parse complete!\n";
+
+print "Here's what we got:\n";
+foreach my $key (keys %settings) {
+    print $key, " = ", $settings{$key}, "\n";
+}
 
 exit;
 
@@ -37,21 +58,16 @@ sub new {
 sub start_element {
     my ($self, $properties) = @_;
     my $elName = $properties->{Name};
-    my %elAttr = $properties->{Attributes};
-    
-    print "     Attributes:\n";
-    foreach my $key (%elAttr) {
-                                 
-    
+    my $elAttr = $properties->{Attributes};
+
     push @elementStack, $elName;
-    $inElement = $elName;
-    
-    if    ($elName eq 'bf:log')     {startLog(%elAttr);}
-    elsif ($elName eq 'bf:round')   {startRound(%elAttr);}
-    elsif ($elName eq 'bf:server')  {startServer(%elAttr);}
-    elsif ($elName eq 'bf:setting') {startSetting(%elAttr);}
-    elsif ($elName eq 'bf:event')   {startEvent(%elAttr);}
-    elsif ($elName eq 'bf:param')   {startParam(%elAttr);}
+
+    if    ($elName eq 'bf:log')     {startLog($elAttr);}
+    elsif ($elName eq 'bf:round')   {startRound($elAttr);}
+    elsif ($elName eq 'bf:server')  {startServer($elAttr);}
+    elsif ($elName eq 'bf:setting') {startSetting($elAttr);}
+    elsif ($elName eq 'bf:event')   {startEvent($elAttr);}
+    elsif ($elName eq 'bf:param')   {startParam($elAttr);}
     #else                            {die "Unrecognized start tag: $elName";}
     
     return;
@@ -63,15 +79,20 @@ sub end_element {
     my ($self, $properties) = @_;
     my $elName = $properties->{Name};
     
-    #die "Ill-formated XML" if pop @elementStack;
+    die "XML Error: closing tag doesn't match opening tag" if $elName ne $elementStack[-1];
     
     if    ($elName eq 'bf:log')     {endLog();}
     elsif ($elName eq 'bf:round')   {endRound();}
-    elsif ($elName eq 'bf:server')  {endServer();}
+    #elsif ($elName eq 'bf:server')  {endServer();}  # We don't care about these
     elsif ($elName eq 'bf:setting') {endSetting();}
-    elsif ($elName eq 'bf:event')   {endEvent();}
     elsif ($elName eq 'bf:param')   {endParam();}
+    elsif ($elName eq 'bf:event') {
+        die "Unknown event type $currentEvent" if not defined $dispatchEvent{$currentEvent};
+        &{$dispatchEvent{$currentEvent}};
+    }
     #else                            {die "Unrecognized end tag: $elName";}
+    
+    pop @elementStack;
     
     return;
 }
@@ -80,17 +101,21 @@ sub end_element {
 # Handle a characters event
 sub characters {
     my ($self, $properties) = @_;
-    my $data = $properties->{Data};
+    $currentChars = $properties->{Data};
+    return;
 }
 
 #######################################################################
-# Subs to handle specific XML elements
-#######################################################################
+# Handlers for specific XML elements
 #######################################################################
 # Handle bf:log start tag
 sub startLog {
-    my ($self, %attributes) = @_;
-    print "Log tag, version is: ", $attributes{version}, "\n";
+    my $attributes = pop;
+
+    die "Invalid BF1942 XML log structure" if $elementStack[-2] ne "TOPLEVEL";
+    die "Improper BF1942 XML log format" if $attributes->{version} ne '1.1';
+    
+    return;
 }
 #######################################################################
 # Handle bf:log end tag
@@ -100,8 +125,9 @@ sub endLog {
 #######################################################################
 # Handle bf:round start tag
 sub startRound {
-    my ($self, %attributes) = @_;
-    print "Round tag, timestamp is: ", $attributes{timestamp}, "\n";
+    my $attributes = pop;
+    $settings{roundTime} = $attributes->{timestamp} + $baseTime;
+    return;
 }
 #######################################################################
 # Handle bf:round end tag
@@ -111,7 +137,7 @@ sub endRound {
 #######################################################################
 # Handle bf:server start tag
 sub startServer {
-    my ($self, %attributes) = @_;
+    my $attributes = pop;
     print "Server tag\n";
 }
 #######################################################################
@@ -122,34 +148,71 @@ sub endServer {
 #######################################################################
 # Handle bf:setting start tag
 sub startSetting {
-    my ($self, %attributes) = @_;
-    print "Setting tag, name: ", $attributes{name}, "\n";
+    my $attributes = pop;
+    $currentName = $attributes->{name};
+    return;
 }
 #######################################################################
 # Handle bf:setting end tag
 sub endSetting {
+    $settings{$currentName} = $currentChars;
+    return;
 }
 #######################################################################
 #######################################################################
 # Handle bf:event start tag
 sub startEvent {
-    my ($self, %attributes) = @_;
-    print "Event tag, name: ", $attributes{name}, "timestamp: ", $attributes{timestamp}, "\n";
+    my $attributes = pop;
+    undef %parameters;
+    $currentEvent = $attributes->{name};
+    $currentTime  = $attributes->{timestamp} + $baseTime;
+    return;
 }
 #######################################################################
 # Handle bf:event end tag
 sub endEvent {
+    
 }
 #######################################################################
 #######################################################################
 # Handle bf:param start tag
 sub startParam {
-    my ($self, %attributes) = @_;
-    print "Param tag, name: ", $attributes{name}, "\n";
+    my $attributes = pop;
+    $currentName = $attributes->{name};
+    $currentType = $attributes->{type};
+    return;
 }
 #######################################################################
 # Handle bf:param end tag
 sub endParam {
+    if ($currentType eq 'vec3') {
+        my ($x, $y, $z) = split /\//, $currentChars;
+        $parameters{$currentName.'_x'} = $x;
+        $parameters{$currentName.'_y'} = $y;
+        $parameters{$currentName.'_z'} = $z;
+    }
+    else {
+        $parameters{$currentName} = $currentChars;
+    }
+    return;
 }
 #######################################################################
+#######################################################################
+# Handlers for specific in-game events
+#######################################################################
+sub eventRoundInit {
+    $settings{initTime} = $currentTime;
+    foreach my $key (keys %parameters) {
+        $settings{$key} = $parameters{$key};
+    }
+    return;
+}
+#######################################################################
+sub eventSpawnEvent {
+    print "We have a spawn event with parameters:\n";
+    foreach my $key (keys %parameters) {
+        print "$key = ",$parameters{$key},"\n";
+    }
+    return;
+}
 #######################################################################
