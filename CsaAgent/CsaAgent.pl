@@ -42,8 +42,7 @@
 #     on an inner part of a nested structure.
 #   - After API is done, use it to test token cache
 # Long-Term Improvements:
-#   - Find a way to get the caller's IP and include it in the
-#     authentication hash, and to use it to implement an ACL
+#   - Use callers IP address to implement an ACL
 #   - Maybe add command name to authentication token to limit usefulness
 #     of man-in-the-middle attacks
 #   - Remote upgrade capability
@@ -290,7 +289,6 @@ sub volume {
 
     if (@_ > 1) {
         $newVolume = $envelope->method->{newVolume};
-        print "Received volume command with arg=$newVolume\n";
         }
 
     if (defined $newVolume) {
@@ -763,7 +761,7 @@ use Win32::API;
             defined $authToken and
             not defined $tokenCache{$authToken} and
             abs(time - $timeStamp) <= $main::authWindow) {
-                my $token = sha1_base64($password, $timeStamp, $main::ip)."=";
+                my $token = sha1_base64($password, $timeStamp, $main::ip, $main::peerAddr)."=";
                 if ($authToken eq $token) {
                     $tokenCache{$authToken} = $timeStamp;    # Cache token so it can't be used again
                     if (keys %tokenCache > $main::authGCLimit) {
@@ -776,7 +774,7 @@ use Win32::API;
         }
         
         CsaUtil::syslog(
-            "Authentication failure executing command $subname from $main::peerAddr",
+            "Authentication failure executing $subname command from $main::peerAddr",
             "alert");
         CsaUtil::alarm();
         die "Authentication failure";

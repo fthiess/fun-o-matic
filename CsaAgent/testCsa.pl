@@ -18,7 +18,9 @@ use Digest::SHA1 qw(sha1_base64);
 my $password = 'CHANGE_ME';  # Default authentication password
 my $csaPort  = 8013;                   # Default port csaAgent listens on
 
-my $targetIp = shift;     # This really must be an IP address, since it's used for authentication
+qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $myIP = $1;
+
+my $targetIP = shift;     # This really must be an IP address, since it's used for authentication
 my $command  = $ARGV[0];
 
 my $response;
@@ -26,7 +28,7 @@ my $response;
 
 my $soap = SOAP::Lite
     -> uri('http://cyberscapearena.com/CsaAgent')
-    -> proxy("http://$targetIp:$csaPort",
+    -> proxy("http://$targetIP:$csaPort",
              options => {compress_threshold => 5000}
              );
 
@@ -427,7 +429,7 @@ exit;
 sub authentication {
     return if $password eq "";
     my $timeStamp = time;
-    my $authToken = sha1_base64($password, $timeStamp, $targetIp).'=';
+    my $authToken = sha1_base64($password, $timeStamp, $targetIP, $myIP).'=';
     return SOAP::Header->name(timeStamp => $timeStamp),
            SOAP::Header->name(authToken => $authToken);
 }
