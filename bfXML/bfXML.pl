@@ -46,6 +46,7 @@
 # - What happens when zlib errors out? Any graceful way to catch it?
 # - Objectives and ObjectiveTKs are not tracked, nor are they stored in the
 #   database; should they be, to save work later when DICE implements them?
+# - More general system for handling radio message encodings
 
 # Long Term:
 # - Handicaping: make kills/deaths of better players worth more
@@ -63,6 +64,11 @@
 #   the original player left and a new one took his place.  Same with
 #   keyhashes--the player is assumed to be whoever is identified with
 #   the name they are using, regardless of what their keyhash is.
+# - Player skill is computed using a formula that can always be recomputed
+#   from the game data we save, so no reference ever needs to be made back
+#   to the original log files after they are parsed and stored.
+# - Precomputed overall stats are stored in the database for performance
+#   reasons, but they could in principle be found by lots of DB queries.
 
 #######################################################################
 #######################################################################
@@ -135,6 +141,9 @@ my %dispatchEvent = (roundInit        => \&bfHandler::eventRoundInit,
                      endRepair        => \&bfHandler::eventEndRepair,
                     );
 
+# Radio messages; BF1942 and BFV have completely different codings, but theoretically
+# mods can have their own encodings, too--so, we need a more general system than
+# what's used here.
 my %radioMsg1942 = ( 1 => 'Roger',
                      2 => 'Negative',
                      8 => 'Requesting transport',
@@ -302,6 +311,7 @@ my $sk      =    -0.2;  # Spawn kill points
 my $tk      =    -2.0;  # Team kill points
 my $fa      =     2.0;  # Flag attack points
 my $fc      =    10.0;  # Flag capture (CTF) points
+my $fd      =     1.0;  # Flag defense points (BFV)
 my $dc      =     0.2;  # Cost of each death, in points
 my $lb      =     1.1;  # Local bonus multiplier for players with key hashes in localKeys
 my $mf      =  1000.0;  # Generic multipler to make points have a nice value
@@ -625,7 +635,8 @@ sub endStats {
                        $sk * $players[$i]{sks}        +
                        $tk * $players[$i]{tks}        +
                        $fa * $players[$i]{flags}      +
-                       $fc * $players[$i]{CTF}        -
+                       $fc * $players[$i]{CTF}        +
+                       $fd * $players[$i]{defences}   -
                        $dc * $players[$i]{deaths})
                      * $mf / $alive;
             $skill *= $lb if defined $localPC and $skill > 0;
@@ -935,7 +946,7 @@ sub eventScoreEvent {
         }
     }
     elsif ($scoreType eq 'Defence') {
-        # "Defence" in BFV means a reverting a partially-captured flag back to your own side;
+        # "Defence" in BFV means making an enemy flag go neutral;
         # there is no "Defence" in BF1942
         $players[$playerUpid]{defences}++      if defined $playerUpid;
         $players[$playerUpid]{score} += 1      if defined $playerUpid;
@@ -943,12 +954,12 @@ sub eventScoreEvent {
     elsif ($scoreType eq 'Objective') {
         # Note: As of BF1942 1.6 / BFV 1.0 these are NOT logged, but we'll put it here, anyway
         $players[$playerUpid]{objectives}++    if defined $playerUpid;
-        # $players[$playerUpid]{score} += 2 if defined $playerUpid;  # Don't know how to score
+        $players[$playerUpid]{score} += 5      if defined $playerUpid;
     }
     elsif ($scoreType eq 'ObjectiveTK') {
         # Note: As of BF1942 1.6 / BFV 1.0 these are NOT logged, but we'll put it here, anyway
         $players[$playerUpid]{objectivetks}++  if defined $playerUpid;
-        # $players[$playerUpid]{score} += 2 if defined $playerUpid;  # Don't know how to score
+        # $players[$playerUpid]{score} -= 2 if defined $playerUpid;  # Don't know how to score
     }
     else {
         print "*** UNRECOGNIZED SCORE TYPE: $scoreType at Time $currentTime ***\n";
@@ -1238,7 +1249,8 @@ sub dbWrite {
                    $sk * $players[$i]{sks}        +
                    $tk * $players[$i]{tks}        +
                    $fa * $players[$i]{flags}      +
-                   $fc * $players[$i]{CTF}        -
+                   $fc * $players[$i]{CTF}        +
+                   $fd * $players[$i]{defenses}   -
                    $dc * $players[$i]{deaths})
                  * $mf / $alive;
         $skill *= $lb if defined $localPC and $skill > 0;
