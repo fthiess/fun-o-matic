@@ -92,73 +92,73 @@ sub catchAlrm
 $SIG{ALRM} = \&catchAlrm;
 
 
-###########################
-# construct and launch GUI
 
-$top = new MainWindow( -title => "Cyberscape Game Saver" );
+#######################################################################
+# Construct and launch GUI
+#######################################################################
+$top = new MainWindow(-title => 'Cyberscape Game Saver');
 
 my $image=$top->Photo(-data => recycle_gif(), -format => 'gif');
 $top->Icon(-image => $image);
 
-
-$loginFrame = $top->Frame;
+$loginFrame  = $top->Frame;
 $buttonFrame = $top->Frame;
 $statusFrame = $top->Frame;
-my $versionFrame = $top->Frame;
 
 
-
-$ulabel = $loginFrame->Label(-text => '   Username');
-$plabel = $loginFrame->Label(-text => 'Password');
-$user = $loginFrame->Entry(-width => 10);
-$password = $loginFrame->Entry(-width => 10, -show => '*');
-
-$ulabel->pack(-side => 'left');
-$plabel->pack(-side => 'right');
-$user->pack(-side => 'left');
-$password->pack(-side => 'right');
-
+$ulabel   = $loginFrame->Label(-text => 'Username')
+                       ->pack(-side => 'left', -pady => 10);
+$user     = $loginFrame->Entry(-width => 10)
+                       ->pack(-side => 'left');
+$plabel   = $loginFrame->Label(-text => 'Password')
+                       ->pack(-side => 'right');
+$password = $loginFrame->Entry(-width => 10,
+                               -show => '*')
+                       ->pack(-side => 'right');
 $loginFrame->pack;
 
 
-
-$checkInButton = $buttonFrame->Button(-text => 'CheckIn', -width => 82, 
-                           -command => sub { checkIn() } );
-my $checkInIcon = $checkInButton->Photo(-data => checkin_gif(), 
-                                        -format => 'gif');
+$checkInButton = $buttonFrame->Button(-text => 'CheckIn',
+                                      -width => 82,
+                                      -command => sub { checkIn() }
+                                      );
+my $checkInIcon = $checkInButton->Photo(-data => checkin_gif(), -format => 'gif');
 $checkInButton->configure(-image => $checkInIcon);
 
-$checkOutButton = $buttonFrame->Button(-text => 'CheckOut', -width => 82,
-                            -command => sub { checkOut() } );
-my $checkOutIcon = $checkOutButton->Photo(-data => checkout_gif(),
-                                          -format => 'gif');
+$checkOutButton = $buttonFrame->Button(-text => 'CheckOut',
+                                       -width => 82,
+                                       -command => sub { checkOut() }
+                                       );
+my $checkOutIcon = $checkOutButton->Photo(-data => checkout_gif(), -format => 'gif');
 $checkOutButton->configure(-image => $checkOutIcon);
 
-$exitButton = $buttonFrame->Button(-text => 'Exit', -width => 82,
-                        -command => sub { exit } );
+$exitButton = $buttonFrame->Button(-text => 'Exit',
+                                   -width => 82,
+                                   -command => sub { exit }
+                                   );
 my $exitIcon = $exitButton->Photo(-data => exit_gif(), -format => 'gif');
 $exitButton->configure(-image => $exitIcon);
 
-$checkOutButton->pack(-side => 'left',  -padx => 10, -pady => 10);
-$checkInButton->pack(-side => 'left',  -padx => 10, -pady => 10);
-$exitButton->pack(-side => 'right', -padx => 10, -pady => 10);
+$checkOutButton->pack(-side => 'left',  -padx => 10);
+$checkInButton ->pack(-side => 'left',  -padx => 10);
+$exitButton    ->pack(-side => 'left',  -padx => 10);
 
 $buttonFrame->pack;
 
 
 $status = $statusFrame->Scrolled('Text');
-
 $status->configure(-height      => 25,   
                    -background  => 'grey',
                    -foreground  => 'black',
                    -width       => 60,
                    -wrap        => 'word',
                    -scrollbars  => 'e',
-                   -font        => 'arial');
-
-
-$status->pack(-side => 'bottom', -padx => 10, -pady => 10);
-
+                   -font        => 'arial'
+                   );
+$status->pack(-side => 'top',
+              -padx => 10,
+              -pady => 10
+              );
 $statusFrame->pack;
 
 statusOut(<<END
@@ -181,9 +181,9 @@ cyberscapearena.com.  It's free!
 END
 );
 
-my $vlabel = $versionFrame->Label(-text => "Version")
-                          ->pack(-side => 'right', -anchor => 'e');
-$versionFrame->pack;
+
+$top->Label(-text => "CsaSave Version 0.2a1")
+    ->pack(-anchor => 'e');
 
 $user->focus();
 
@@ -192,8 +192,10 @@ MainLoop();
 
 
 
-############################################################################
-# fetch config hash of supported games and current file stats for this user
+#######################################################################
+# Subroutine to fetch config hash of supported games, along with
+# current file stats for this user
+#######################################################################
 sub getUserConfig {
     statusOut("Fetching game save states from server");
 
@@ -227,33 +229,33 @@ sub getUserConfig {
         $configHash = $soapResponse->method->{config};
 
         # for each supported game, insert client dir tree info in config hash  
-        foreach $game (sort keys %{$configHash->{"games"}}) {
+        foreach $game (sort keys %{$configHash->{'games'}}) {
             # localize any excluded targets already in the manifest
-            foreach my $target (sort keys %{$configHash->{"games"}->{$game}->{"manifest"}}) {
+            foreach my $target (sort keys %{$configHash->{'games'}->{$game}->{'manifest'}}) {
                 my $newTarget = $target;
                 $newTarget =~ s/PCUSER/$Win32User/g;
 
                 if ($newTarget ne $target) {
-                    $configHash->{"games"}->{$game}->
-                        {"manifest"}->{$newTarget} =
-                            $configHash->{"games"}->{$game}->
-                                {"manifest"}->{$target};
+                    $configHash->{'games'}->{$game}->
+                        {'manifest'}->{$newTarget} =
+                            $configHash->{'games'}->{$game}->
+                                {'manifest'}->{$target};
 
-                    delete $configHash->{"games"}->{$game}->
-                            {"manifest"}->{$target};
+                    delete $configHash->{'games'}->{$game}->
+                            {'manifest'}->{$target};
                 }
             }
 
             # generate client dir tree
-            foreach my $target (sort keys %{$configHash->{"games"}->{$game}->{"manifest"}}) {
+            foreach my $target (sort keys %{$configHash->{'games'}->{$game}->{'manifest'}}) {
                 # if it's a valid (non-blocked) target, add it to the dir tree
-                if ($configHash->{"games"}->{$game}->{"manifest"}->{$target}) {
+                if ($configHash->{'games'}->{$game}->{'manifest'}->{$target}) {
                     if (-d $target) {
-                        $configHash->{"games"}->{$game}->{"client dir tree"}->
+                        $configHash->{'games'}->{$game}->{'client dir tree'}->
                             {$target}->{'subdir'} = getTree($target);
                     }
                     elsif (-f $target) {
-                        $configHash->{"games"}->{$game}->{"client dir tree"}->
+                        $configHash->{'games'}->{$game}->{'client dir tree'}->
                         	{$target} = getTree($target);
                     }
                 }
@@ -264,8 +266,9 @@ sub getUserConfig {
 
 
 #######################################################################
-# for passed directory path, return multi-level hash for all files and
-# subdirs contained under that path
+# Subroutine takes a directory path and returns a multi-level hash of
+# all files and sub-directories under that path
+#######################################################################
 sub getTree
 {
     my $target = shift;
@@ -273,22 +276,22 @@ sub getTree
     my %dirHash;
 
     if (-d $target) {
-        opendir(DIRHANDLE, "$target");
+        opendir(DIRHANDLE, $target);
         foreach my $entity (readdir(DIRHANDLE)) {
-            next if ($entity eq "." || $entity eq "..");
+            next if ($entity eq '.' or $entity eq '..');
 
             # skip entities that are specifically designated invalid for xfer
-            next if (defined $configHash->{"games"}->{$game}->{"manifest"}->
+            next if (defined $configHash->{'games'}->{$game}->{'manifest'}->
                                 {"$target\\$entity"} &&
-                     $configHash->{"games"}->{$game}->{"manifest"}->
+                     $configHash->{'games'}->{$game}->{'manifest'}->
                             {"$target\\$entity"} == 0);
 
             my %statHash;
 
-            @statHash{("dev","ino","mode","nlink",
-                       "uid","gid","rdev","size",
-                       "atime","mtime","ctime",
-                       "blksize","blocks")} = (stat("$target\\$entity"));
+            @statHash{('dev','ino','mode','nlink',
+                       'uid','gid','rdev','size',
+                       'atime','mtime','ctime',
+                       'blksize','blocks')} = (stat("$target\\$entity"));
 
             $dirHash{"$target\\$entity"} = \%statHash;
 
@@ -300,17 +303,17 @@ sub getTree
     }
 
     # if we're doing a valid file, just store the stat for this file
-    elsif ((!defined $configHash->{"games"}->{$game}->
-                {"manifest"}->{"$target"} ||
-            $configHash->{"games"}->{$game}->{"manifest"}->{"$target"}) &&
+    elsif ((not defined $configHash->{'games'}->{$game}->
+                {'manifest'}->{$target} or
+            $configHash->{'games'}->{$game}->{'manifest'}->{$target}) and
            -f $target) {
 
         my %statHash;
 
-        @statHash{("dev","ino","mode","nlink",
-                   "uid","gid","rdev","size",
-                   "atime","mtime","ctime",
-                   "blksize","blocks")} = (stat($target));
+        @statHash{('dev','ino','mode','nlink',
+                   'uid','gid','rdev','size',
+                   'atime','mtime','ctime',
+                   'blksize','blocks')} = (stat($target));
 
         $dirHash{$target} = \%statHash;
     }
@@ -320,8 +323,9 @@ sub getTree
 
 
 #######################################################################
-# transfer all files that are newer on the client into the appropriate
-# location on the server
+# Subroutine to transfer all files that are newer on the CLIENT into
+# the appropriate location on the SERVER
+#######################################################################
 sub checkIn {
     # clear help message from status display
     clearStatus();
@@ -333,18 +337,19 @@ sub checkIn {
 
         # for each supported game, find files that are newer than server
         # version and check them in
-        foreach $game (sort keys %{$configHash->{"games"}}) {
-            traverseIn($configHash->{"games"}->{$game}->{"client dir tree"},
-                       $configHash->{"games"}->{$game}->{"server dir tree"});
+        foreach $game (sort keys %{$configHash->{'games'}}) {
+            traverseIn($configHash->{'games'}->{$game}->{'client dir tree'},
+                       $configHash->{'games'}->{$game}->{'server dir tree'});
         }
-        statusOut("***** Check In Complete *****");
+        statusOut('***** Check In Complete *****');
     }
 } 
 
 
 #######################################################################
-# transfer all files that are newer on the server into the appropriate
-# location on the client
+# Subroutine to transfer all files that are newer on the SERVER into
+# the appropriate location on the CLIENT
+#######################################################################
 sub checkOut {
     # clear help message from status display
     clearStatus();
@@ -356,19 +361,20 @@ sub checkOut {
 
         # for each supported game, find files that are newer on server
         # and check them out
-        foreach $game (sort keys %{$configHash->{"games"}}) {
-            traverseOut($configHash->{"games"}->
-                            {$game}->{"client dir tree"},
-                        $configHash->{"games"}->
-                            {$game}->{"server dir tree"});
+        foreach $game (sort keys %{$configHash->{'games'}}) {
+            traverseOut($configHash->{'games'}->
+                            {$game}->{'client dir tree'},
+                        $configHash->{'games'}->
+                            {$game}->{'server dir tree'});
         }
-        statusOut("***** Check Out Complete *****");
+        statusOut('***** Check Out Complete *****');
     }
 } 
 
 
-########################################################
-# compare username and MD5 hash of password to DB entry
+#######################################################################
+# Subroutine to compare username and MD5 hash of password to DB entry
+#######################################################################
 sub authenticateUser {
     # disable buttons
     $checkInButton->configure(-state => 'disabled');
@@ -404,9 +410,11 @@ sub authenticateUser {
     # compare against MD5 hash of user-supplied password
     my $userHash = md5_hex($csaPass);
 
-    if (defined $passHash && defined $userHash && $passHash eq $userHash) {
-        statusOut("User authentication successful");
-        return 1;
+    if (defined $passHash and
+        defined $userHash and
+        $passHash eq $userHash) {
+            statusOut('User authentication successful');
+            return 1;
     }
     else {
         statusOut("User Authentication failed!");
@@ -423,12 +431,15 @@ sub authenticateUser {
 }
 
 
-################################################################
-# traverse client config hash, checking in files that are newer
+
+#######################################################################
+# Subroutine to traverse CLIENT config hash, checking IN files that
+# are newer
+#######################################################################
 sub traverseIn {
     my ($clientDirHash, $serverDirHash) = @_;
 
-    $serverDirHash = {} if $serverDirHash eq "";
+    $serverDirHash = {} if $serverDirHash eq '';
 
     foreach my $entity (sort keys %$clientDirHash) {
         my $clientEntity = $entity;
@@ -436,38 +447,40 @@ sub traverseIn {
 
         # if a file exists on the client but not on the server, 
         # or the local version is newer, check it in
-        if (!exists $clientDirHash->{$clientEntity}->{"subdir"} &&
-            (!exists $serverDirHash->{$serverEntity} || 
-             $clientDirHash->{$clientEntity}->{"mtime"} > 
-               $serverDirHash->{$serverEntity}->{"mtime"}))
+        if (not exists $clientDirHash->{$clientEntity}->{'subdir'} and
+            (not exists $serverDirHash->{$serverEntity} or 
+             $clientDirHash->{$clientEntity}->{'mtime'} > 
+               $serverDirHash->{$serverEntity}->{'mtime'}))
         {
              putFile($clientEntity, $serverEntity);   
         }
 
         # if we have a directory, recursively traverse it
-        elsif (exists $clientDirHash->{$clientEntity}->{"subdir"}) {
-            if (!exists $serverDirHash->{$serverEntity}) {
-                mkdirOnServer("$serverEntity");
+        elsif (exists $clientDirHash->{$clientEntity}->{'subdir'}) {
+            if (not exists $serverDirHash->{$serverEntity}) {
+                mkdirOnServer($serverEntity);
 
                 # add a dir hash stub so we don't get undef on further
                 # recursive traversal
-                $serverDirHash->{$serverEntity}->{"subdir"} = {};
+                $serverDirHash->{$serverEntity}->{'subdir'} = {};
             }
             
-            traverseIn ($clientDirHash->{$clientEntity}->{"subdir"},
-                        $serverDirHash->{$serverEntity}->{"subdir"});
+            traverseIn ($clientDirHash->{$clientEntity}->{'subdir'},
+                        $serverDirHash->{$serverEntity}->{'subdir'});
         }
     }
 }
 
 
 
-################################################################
-# traverse server config hash, checking out files that are newer
+#######################################################################
+# Subroutine to traverse SERVER config hash, checking OUT files that
+# are newer
+#######################################################################
 sub traverseOut {
     my ($clientDirHash, $serverDirHash) = @_;
 
-    $serverDirHash = {} if $serverDirHash eq "";
+    $serverDirHash = {} if $serverDirHash eq '';
 
     foreach my $entity (sort keys %$serverDirHash) {
         my $clientEntity = mapServerToClient($entity);
@@ -475,50 +488,52 @@ sub traverseOut {
 
         # skip forbidden entities (items in manifest with zero value)
         next if (exists $configHash->{"games"}->{$game}->{'manifest'}->
-                            {"$clientEntity"} &&
-                      ! $configHash->{"games"}->{$game}->{'manifest'}->
-                            {"$clientEntity"});
+                            {$clientEntity} and
+                      not $configHash->{"games"}->{$game}->{'manifest'}->
+                            {$clientEntity});
 
         # if a file exists on the server but not on the client, 
         # or the server version is newer, check it out
-        if (!exists $serverDirHash->{$serverEntity}->{"subdir"} &&
-            (!exists $clientDirHash->{$clientEntity} || 
-             $serverDirHash->{$serverEntity}->{"mtime"} > 
-               $clientDirHash->{$clientEntity}->{"mtime"}))
+        if (not exists $serverDirHash->{$serverEntity}->{"subdir"} and
+            (not exists $clientDirHash->{$clientEntity} or 
+             $serverDirHash->{$serverEntity}->{'mtime'} > 
+               $clientDirHash->{$clientEntity}->{'mtime'}))
         {
             getFile($serverEntity, $clientEntity);   
 
             # set current access and modification times to match server
-            utime ($serverDirHash->{$serverEntity}->{"atime"},
-                   $serverDirHash->{$serverEntity}->{"mtime"},
+            utime ($serverDirHash->{$serverEntity}->{'atime'},
+                   $serverDirHash->{$serverEntity}->{'mtime'},
                    $clientEntity);
         }
 
         # we have a directory, recursively traverse it
-        elsif (exists $serverDirHash->{$serverEntity}->{"subdir"}) {
-            if (!exists $clientDirHash->{$clientEntity}) {
-                if (! -d $clientEntity && !mkdirOnClient("$clientEntity")) {
+        elsif (exists $serverDirHash->{$serverEntity}->{'subdir'}) {
+            if (not exists $clientDirHash->{$clientEntity}) {
+                if (not -d $clientEntity and not mkdirOnClient($clientEntity)) {
                     return;
                 }
 
                 # add a dir hash stub so we don't get undef on further
                 # recursive traversal
-                $clientDirHash->{$clientEntity}->{"subdir"} = {};
+                $clientDirHash->{$clientEntity}->{'subdir'} = {};
             }
 
-            traverseOut ($clientDirHash->{$clientEntity}->{"subdir"},
-                         $serverDirHash->{$serverEntity}->{"subdir"});
+            traverseOut ($clientDirHash->{$clientEntity}->{'subdir'},
+                         $serverDirHash->{$serverEntity}->{'subdir'});
         }
     }
 }
 
 
-######################################################################
-# translate client path for this user and game to generic server path
+#######################################################################
+# Subroutine to translate CLIENT path for this user and game to
+# generic SERVER path
+#######################################################################
 sub mapClientToServer {
     my ($newTarget) = @_;
 
-    my $serverRoot = $configHash->{"server root"};
+    my $serverRoot = $configHash->{'server root'};
 
     $newTarget =~ s/C:/$serverRoot\/$csaUser\/$game/;
     $newTarget =~ s/\\/\//g;
@@ -528,12 +543,14 @@ sub mapClientToServer {
 }
 
 
-##############################################################
-# translate server path for this user and game to client path
+#######################################################################
+# Subroutine to translate SERVER path for this user and game to
+# CLIENT path
+#######################################################################
 sub mapServerToClient {
     my ($newTarget) = @_;
 
-    my $serverRoot = $configHash->{"server root"};
+    my $serverRoot = $configHash->{'server root'};
 
     $newTarget =~ s/$serverRoot\/$csaUser\/$game/C:/;
     $newTarget =~ s/\//\\/g;
@@ -542,8 +559,10 @@ sub mapServerToClient {
     return $newTarget;
 }
 
-###########################################
-# Get a file from the server to the client
+
+#######################################################################
+# Subroutine to FTP a file from the server to the client
+#######################################################################
 sub getFile {
     my ($serverFile, $clientFile) = @_;
 
@@ -557,15 +576,17 @@ sub getFile {
          "Get file from $serverFile to $clientFile");
 
         # get file
-        if (!$FTP->Get($serverFile, $clientFile, 0)) {
+        if (not $FTP->Get($serverFile, $clientFile, 0)) {
             statusOut("Failed to fetch $serverFile");
         }
 
     }
 }
 
-###########################################
-# Put a file from the client to the server
+
+#######################################################################
+# Subroutine to FTP a file from the client to the server
+#######################################################################
 sub putFile {
     my ($clientFile, $serverFile) = @_;
 
@@ -575,19 +596,19 @@ sub putFile {
     mkdirOnServer($serverDir);
 
     if (openFTP()) {
-        statusOut(
-         "Put file from $clientFile to $serverFile");
+        statusOut("Put file from $clientFile to $serverFile");
 
         # put file
-        if (!$FTP->Put($clientFile, $serverFile)) {
+        if (not $FTP->Put($clientFile, $serverFile)) {
             statusOut("Failed to put $clientFile");
         }
     }
 }
 
 
-#############################
-# create a new dir on client
+#######################################################################
+# Subroutine to create a new dir on client
+#######################################################################
 sub mkdirOnClient {
     my $clientDir = shift;
 
@@ -621,8 +642,11 @@ sub mkdirOnClient {
     return 1;
 }
 
-############################################################
-# create a new dir on server, building all required parents
+
+#######################################################################
+# Subroutine to create a new directory on server, building all
+# required parents
+#######################################################################
 sub mkdirOnServer
 {
     my $serverDir = shift;
@@ -663,31 +687,36 @@ sub mkdirOnServer
 }
 
 
-###############################################
-# add line(s) to the end of the status display
+#######################################################################
+# Subroutine to add lines to the end of the GUI status display
+#######################################################################
 sub statusOut {
     $status->insert("end", join('\n', @_)."\n\n");
     $status->yviewMoveto(1);
     $top->update();
 }
 
-#####################################
-# clear all text from status display
+
+#######################################################################
+# Subroutine to clear all text from GUI status display
+#######################################################################
 sub clearStatus {
     $status->delete('1.0', 'end');
 }
 
 
-########################################################
-# try to open an FTP connection if it doesn't yet exist
+
+#######################################################################
+# Subroutine to open an FTP connection if it doesn't yet exist
+#######################################################################
 sub openFTP {
-    if (!defined $FTP) {
+    if (not defined $FTP) {
         $INET = new Win32::Internet();
         my $result = $INET->FTP($FTP,
                                 $ftpServer,
                                 $ftpUser,
                                 $ftpPass);
-        if (!defined $result) {
+        if (not defined $result) {
             statusOut("Unable to connect to the Cyberscape FTP server");
             return 0;
         }
@@ -703,8 +732,12 @@ sub openFTP {
 
 
 
-################################################################
+#######################################################################
 # Embedded graphics data generated using bintoscalar.pl utility
+# button images generated at 
+#  http://www.coolarchive.com/buttons.cfm?parameter=show&style=24
+# (Resize to 60%, 19pt font)
+#######################################################################
 
 sub recycle_gif {
     my $binary_data = <<EOD;
@@ -720,11 +753,6 @@ EOD
 } # END recycle_gif...
 
 
-
-##################################################################
-# button images generated at 
-#  http://www.coolarchive.com/buttons.cfm?parameter=show&style=24
-# Resize to 60%, 19pt font
 sub checkin_gif {
     my $binary_data = <<EOD;
 R0lGODlhUgAVANUAAG5pcNjU2pqa6VNTaMbG79ra90xMVhQUFb29xlNVicvM+AAIvQAHrQAFVBAY
@@ -743,8 +771,6 @@ f6G+/fv42e/ez7+////7cYBAA/UB+F8GCCao4IINNOjggxBGKOGEFDbAAQBBAAA7
 EOD
     return($binary_data);
 } # END checkin_gif...
-
-
 
 
 sub checkout_gif {
@@ -768,8 +794,6 @@ EOD
 } # END checkout_gif...
 
 
-
-
 sub exit_gif {
     my $binary_data = <<EOD;
 R0lGODlhUgAVANUAAOmanfjLze/Gx4lTVr0ADq0ADb0QHa0TIM41Qs5DT/7w8bkAE6gAEpUAEIUA
@@ -788,5 +812,4 @@ MCFFEAA7
 EOD
     return($binary_data);
 } # END exit_gif...
-
 
