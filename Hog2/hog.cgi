@@ -9,11 +9,7 @@
 # Note: Because this program uses threading, it's unlikely to work correctly on Windows
 
 # Development Notes:
-# - Add non-Csa functions: ping, wakeup, mode setting
-# - Add new non-Csa functions: identify
-# - Convert styling to full CSS
-# - Consider keeping a local cache of status so that icons change
-#   immediately rather than waiting for next ShowGames scan
+# - Add (non-Csa) mode setting function
 # - Convert 'idle' responses to days-hours-min-sec
 # - Vertically align process names in grid when a station has more than one running
 # - Periodically (at ShowGames scan rate) refresh the display
@@ -26,24 +22,24 @@
 #   command to avoid inadvertantly sending commands to unintended PCs;
 #   maybe just a confirmation dialog box if more than one PC checked?
 # - Play a sound upon command completion?
-# - Test for thread completion after starting each thread, so that we see when
-#   some stations complete before all threads have even been fired up?
 # - Programmatically generate JavaScript initialization from Perl data structures
-# - Create blinking icons; modify code to use appropriate blinking icon, not always same one
+# - Modify code to use appropriate blinking icon, not always same one
 # - Is there an easy, simple, and consistent way to integrate the sound playlist into the
 #   user interface, so available sounds show up as a pull-down menu for arg1?
-# - Is there an iconic way to display station volume levels and to allow volume to
-#   be changed in a GUI way?
+# - Make status grid lines lighter
+# - Try to make everything work with Mozilla, IE, and Opera (currently have a problem
+#   with font sizes and text box background colors)
 
 # New CsaAgent Features / Improvements
 # - Consider adding a "killByName" feature to CsaAgent to kill processes by
 #   name or regex
-# - Consider adding a "report" feature to CsaAgent that returns processes,
+# - Consider adding a "poll" method to CsaAgent that returns processes,
 #   volume level, idle time, boot time, CD present, blockInput status, etc.
-#   "report" would be used by ShowGames2 scans, instead of "ps"
+#   "poll" would be used by ShowGames2 scans, instead of "ps"
 # - Make msgBox pop to front of all windows
 # - Screen capture
 # - Add processor and/or bandwidth utilization to some CsaMethod's returned data
+# - Figure out why CsaAgent.pm doesn't get correct local IP on Louie
 
 # Features for Hog3:
 # - Integration with Librarian and Customer Database
@@ -52,8 +48,11 @@
 # - More flexibility on placing icons on status grid--not just a
 #   rigid table layout; also, ability to use a custom background, such
 #   as a floorplan.
-# - Consider links to Linux utilities & log files: ability to display
-#   web addresses loaded (via Squid), bandwidth used (via router), etc.
+# - Keep a local cache of station status so that icons change
+#   immediately rather than waiting for next ShowGames scan
+# - Convert styling to full CSS
+# - Use an iconic way to display station volume levels and to allow volume to
+#   be changed in a GUI way?
 
 
 use strict;
@@ -228,6 +227,36 @@ my @stationIP = (
     '67.154.136.227',
 );
 
+# MAC addresses of each station, needed by "wakeUp" command
+my %macAddress = (
+    '',                     # No station 0
+    '00:20:ED:71:15:E7',
+    '00:20:ED:67:3F:CC',
+    '00:20:ED:71:21:57',
+    '00:20:ED:6F:55:FF',
+    '00:20:ED:75:DA:55',
+    '00:20:ED:71:21:56',
+    '00:20:ED:71:15:E5',
+    '00:20:ED:77:0A:33',
+    '00:20:ED:72:64:85',
+    '00:20:ED:6F:CF:A9',
+    '00:20:ED:77:0A:48',
+    '00:20:ED:6F:6A:21',
+    '00:20:ED:77:05:E3',
+    '00:20:ED:71:15:F2',
+    '00:20:ED:71:21:55',
+    '00:20:ED:6F:CF:A8',
+    '00:20:ED:71:21:5C',
+    '00:04:5A:8D:05:8F',
+    '00:20:ED:75:DA:4B',
+    '00:20:ED:71:21:5E',
+    '00:20:ED:75:DA:45',
+    '00:20:ED:6A:1A:DA',
+    '00:20:ED:77:0A:2B',
+    '00:20:ED:6F:56:01',
+    '00:20:ED:71:21:4D',
+    '00:20:ED:71:15:E6',
+    '00:20:ED:71:15:E8');
 
 my (@items, $signature, $station, $state, $name, $icon);
 my (@stationIcon, @stationProc);
@@ -305,6 +334,9 @@ cmdDesc[16]="Report mounted disk drives"
 cmdDesc[17]="Transfer files to PC"
 cmdDesc[18]="Transfer files from PC"
 cmdDesc[19]="Show/change CsaAgent configuration"
+cmdDesc[20]="Have PC say its station name"
+cmdDesc[21]="Turn PC power on"
+cmdDesc[22]="Ping stations"
 
 var arg1Desc=new Array()
 arg1Desc[0]=""
@@ -327,6 +359,9 @@ arg1Desc[16]=""
 arg1Desc[17]="Source path on server"
 arg1Desc[18]="Source path on PC"
 arg1Desc[19]="[Parameter name]"
+arg1Desc[20]=""
+arg1Desc[21]=""
+arg1Desc[22]=""
 
 var arg2Desc=new Array()
 arg2Desc[0]=""
@@ -349,6 +384,9 @@ arg2Desc[16]=""
 arg2Desc[17]="Target path on PC"
 arg2Desc[18]="Target path on server"
 arg2Desc[19]="[Parameter value]"
+arg2Desc[20]=""
+arg2Desc[21]=""
+arg2Desc[22]=""
 
 var arg3Desc=new Array()
 arg3Desc[0]=""
@@ -371,6 +409,9 @@ arg3Desc[16]=""
 arg3Desc[17]=""
 arg3Desc[18]=""
 arg3Desc[19]=""
+arg3Desc[20]=""
+arg3Desc[21]=""
+arg3Desc[22]=""
 
 
 function updateHelp(which) {
@@ -425,7 +466,7 @@ print td( {width=>'200'},
           popup_menu({name=>'command', onChange=>'updateHelp(document.cmdEntry.command)',
 	        values=>[qw(version authCheck ps kill idle volume play say beep
 			    msgBox cmd launch shutdown reboot blockInput unBlockInput
-			    drives putFiles getFiles config)]}) );
+			    drives putFiles getFiles config identify wakeUp ping)]}) );
 print td( textfield('arg1') ), td( textfield('arg2') ), td( textfield('arg3') ), "\n";
 print end_Tr;
 
@@ -507,12 +548,13 @@ if (param()) {
         $stn =~ s/,$//;
         my $pcName = sprintf("Cyber-%02d", $stn);
         push @hogThreads,
-                [$pcName,                                                              # English station name
-                  $stn,                                                                # Station number
-                  threads->new(\&execMethod, $stn, $command, $arg1, $arg2, $arg3),     # Thread object
-                  0];                                                                  # Thread finished flag
-        switchIcon($stn, "icon0.gif");
-        threadCheck();
+                [$pcName,                                           # English station name
+                  $stn,                                             # Station number
+                  threads->new(\&execMethod, $stn, $pcName,
+                               $command, $arg1, $arg2, $arg3),      # Thread object
+                  0];                                               # Thread finished flag
+        SwitchIcon($stn, "icon0.gif");
+        ThreadCheck();
         print ".";
     }
     print br, "All threads now running", br;
@@ -520,7 +562,7 @@ if (param()) {
     # Wait until all threads have finished executing
     print "Waiting for all threads to finish";
     
-    while ( not threadCheck() ) {
+    while ( not ThreadCheck() ) {
 	print ".";
         sleep 1;
     }
@@ -543,7 +585,7 @@ exit;
 # Subroutine to execute a method on a specific PC
 #######################################################################
 sub execMethod {
-        my ($stn, $command, $arg1, $arg2, $arg3) = @_;
+        my ($stn, $pcName, $command, $arg1, $arg2, $arg3) = @_;
         my $output;
         
         my $csa = CsaAgent->new($stationIP[$stn], $csaPort, $csaPassword);
@@ -562,7 +604,7 @@ sub execMethod {
                       "      authWindow = " . $result[2] . br .
                       "   CsaAgent's IP = " . $result[3] . br .
                       "         Peer IP = " . $result[4] . br .
-                      end_pre . "\n";
+                      end_pre;
         }
         
         elsif ($command eq 'ps') {
@@ -589,17 +631,17 @@ sub execMethod {
         
         elsif ($command eq 'kill') {
             my ($success, $answer) = $csa->kill( [$arg1, $arg2, $arg3] );
-            $output = "kill: Success=$success, Response to kill: $answer" . br . "\n";
+            $output = "kill: Success=$success, Response to kill: $answer";
         }
         
         elsif ($command eq 'idle') {
             my ($success, $idleTime, $sinceStart) = $csa->idle;
-            $output = "idle: Success=$success, idleTime=$idleTime, sinceStart=$sinceStart" . br . "\n";
+            $output = "idle: Success=$success, idleTime=$idleTime, sinceStart=$sinceStart";
         }
         
         elsif ($command eq 'volume') {
             my ($success, $left, $right) = $csa->volume($arg1);
-            $output = "volume: Success=$success, Reply=$left/$right" . br . "\n";
+            $output = "volume: Success=$success, Reply=$left/$right";
         }
         
         elsif ($command eq 'play') {
@@ -612,55 +654,55 @@ sub execMethod {
                 $output .= end_pre;
             }
             else {
-                $output = "play failed: $answer" . br . "\n";
+                $output = "play failed: $answer";
             }
         }
         
         elsif ($command eq 'say') {
             my ($success, $answer) = $csa->say($arg1);
-            $output = "say: Success=$success, Response to say: $answer" . br . "\n";
+            $output = "say: Success=$success, Response to say: $answer";
         }
         
         elsif ($command eq 'beep') {
             my ($success, $answer) = $csa->beep($arg1, $arg2);
-            $output = "beep: Success=$success, Response to beep: $answer" . br . "\n";
+            $output = "beep: Success=$success, Response to beep: $answer";
         }
         
         elsif ($command eq 'msgBox') {
             my ($success, $answer) = $csa->msgBox($arg1, $arg2, $arg3);
-            $output = "msgBox: Success=$success, result=$answer" . br . "\n";
+            $output = "msgBox: Success=$success, result=$answer";
         }
         
         elsif ($command eq 'cmd') {
             my ($success, $answer) = $csa->cmd($arg1, $arg2);
-            $output = "cmd: Success=$success, Response to cmd:" . br . "\n";
+            $output = "cmd: Success=$success, Response to cmd:";
             $output .= pre( escapeHTML($answer) );
         }
         
         
         elsif ($command eq 'launch') {
             my ($success, $answer) = $csa->launch($arg1, $arg2, $arg3);
-            $output = "launch: Success=$success, Response to launch: $answer" . br . "\n";
+            $output = "launch: Success=$success, Response to launch: $answer";
         }
         
         elsif ($command eq 'shutdown') {
             my ($success, $answer) = $csa->shutdown;
-            $output = "shutdown: Success=$success, Response to shutdown: $answer" . br . "\n";
+            $output = "shutdown: Success=$success, Response to shutdown: $answer";
         }
         
         elsif ($command eq 'reboot') {
             my ($success, $answer) = $csa->reboot;
-            $output = "reboot: Success=$success, Response to reboot: $answer" . br . "\n";
+            $output = "reboot: Success=$success, Response to reboot: $answer";
         }
         
         elsif ($command eq 'blockInput') {
             my $success = $csa->blockInput;
-            $output = "blockInput: Success=$success" . br . "\n";
+            $output = "blockInput: Success=$success";
         }
         
         elsif ($command eq 'unBlockInput') {
             my $success = $csa->unBlockInput;
-            $output = "unBlockInput: Success=$success" . br . "\n";
+            $output = "unBlockInput: Success=$success";
         }
         
         elsif ($command eq 'drives') {
@@ -683,13 +725,13 @@ sub execMethod {
         
         elsif ($command eq 'putFiles') {
             my ($success, $answer) = $csa->putFiles($arg1, $arg2);
-            $output = "putFiles: Success=$success, Response=" . br . "\n";
+            $output = "putFiles: Success=$success, Response=";
             $output .= pre( escapeHTML($answer) );
         }
         
         elsif ($command eq 'getFiles') {
             my ($success, $answer) = $csa->getFiles($arg1, $arg2);
-            $output = "getFiles: Success=$success, Response=" . br . "\n";
+            $output = "getFiles: Success=$success, Response=";
             $output .= pre( escapeHTML($answer) );
         }
         
@@ -703,15 +745,28 @@ sub execMethod {
                 $output .= end_pre;
             }
             else {
-                $output = "Config command failed: $paramRef" . br . "\n";
+                $output = "Config command failed: $paramRef";
             }
+        }
+        
+        elsif ($command eq 'identify') {
+            my $success = $csa->say($pcName);
+            $output = "Success=$success";
+        }
+        
+        elsif ($command eq 'wakeUp') {
+            $output = WakeUp( $macAddress[$stn] );
+        }
+        
+        elsif ($command eq 'ping') {
+            $output = pre( system( 'ping -c 5 ' . $stationIP[$stn] ) );
         }
 
 	else {
-	    $output = "Command not recognized or not implemented by Hog" . br . "\n";
+	    $output = "Command not recognized or not implemented by Hog";
 	}
 
-        $output .= hr;
+        $output .= br . hr . "\n";
 
 	return $output;
 }
@@ -720,7 +775,7 @@ sub execMethod {
 # Subroutine to run a JavaScript command to replace a PC icon
 # in the status grid; call with PC station number and new icon
 #######################################################################
-sub switchIcon {
+sub SwitchIcon {
     my ($station, $newIcon) = @_;
     
     print "<script type=\"text/javascript\"><!-- Begin\n";
@@ -736,7 +791,7 @@ sub switchIcon {
 # in status grid back to their normal icons as threads complete.
 # Returns true if all threads are done.
 #######################################################################
-sub threadCheck {
+sub ThreadCheck {
     our @hogThreads;
     my $allFinished = 1;
 
@@ -745,11 +800,44 @@ sub threadCheck {
             $allFinished = 0;
         }
         else {
-            next if ${$thrRef}[3] == 1;
+            next if ${$thrRef}[3];    # Skip this thread if already shown as finished
             ${$thrRef}[3] = 1;
-            switchIcon( ${$thrRef}[1], $stationIcon[ ${$thrRef}[1] ] );
+            SwitchIcon( ${$thrRef}[1], $stationIcon[ ${$thrRef}[1] ] );
         }
     }
     
     return $allFinished;
+}
+
+
+#######################################################################
+# Subroutine to send a "magic packet" to a specified MAC address which
+# will activate that PC's Wake On LAN function and power it up.  Only
+# argument is the MAC address of the PC to be woken up.
+#######################################################################
+sub WakeUp {
+    my $macAddress = shift;
+    my ($raddr, $them, $proto);
+    my $ipAddress = '255.255.255.255';
+    my $port = getservbyname('discard', 'udp');
+    my $packet;
+
+    foreach (split /:/, $macAddress) {
+        $packet .= chr(hex($_));
+    }
+    $packet = chr(0xFF) x 6 . $packet x 16;
+
+    # Alocate socket and send packet
+    $raddr = gethostbyname($ipAddress);
+    $them  = pack_sockaddr_in($port, $raddr);
+    $proto = getprotobyname('udp');
+
+    socket(S, AF_INET, SOCK_DGRAM, $proto) or die "socket : $!";
+    setsockopt(S, SOL_SOCKET, SO_BROADCAST, 1) or die "setsockopt: $!";
+
+    send(S, $packet, 0, $them) or die "send : $!";
+    
+    close S;
+    
+    return "Sent magic packet to $ipAddress:$port with $macAddress" . br . "\n";
 }
