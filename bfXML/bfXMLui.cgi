@@ -102,8 +102,7 @@ sub playerList {
     my $sth1;
     $sth1 = $dbh->prepare("SELECT playerID, name, clanID, lastSeen, score,
                                 hk, bk, sk, tk, deaths, fc, fd, ctf,
-                                aliveTeam1, aliveTeam2, skill, rounds,
-                                SQL_CALC_FOUND_ROWS
+                                aliveTeam1, aliveTeam2, skill, rounds
                             FROM
                                 players
                             ORDER BY
@@ -138,7 +137,12 @@ sub playerList {
 
     PrintHeading('playerList', \@columns, $sortBy, $sortDir);
     
+    # This is a kludge; it would be much better to use the SQL_CALC_FOUND_ROWS
+    # option added in MySQL 4.0, but that version isn't widely used yet.
+    my $rowsFetched = 0;
+    
     while ($sth1->fetch) {
+        $rowsFetched++;
         print "<tr onMouseOver=\"this.style.backgroundColor=\'#eeeeee\';\" onMouseOut=\"this.style.backgroundColor=\'\';\">";
         print td( a({href=>"$myURL?show=playerHistory&player=$ppid"}, $name) );
         printf "<td align=\"right\">%5.2f</td>", $skill;
@@ -161,7 +165,9 @@ sub playerList {
         my $newStart = $startAt > $maxRows ? $startAt - $maxRows : 0;
         print a({href=>$fullURL.$newStart}, 'Previous Page'), br, "\n";
     }
-    print a({href=>$fullURL.($startAt+$maxRows)}, 'Next Page'), br, "\n";
+    if ($rowsFetched = $maxRows) {
+        print a({href=>$fullURL.($startAt+$maxRows)}, 'Next Page'), br, "\n";
+    }
     
     return;
 }
@@ -198,6 +204,9 @@ sub playerHistory {
     my $sortDir = param('sortDir');
     $sortDir = 'desc' unless $sortDir eq 'asc';
 
+    my $startAt = param('startAt');
+    $startAt = 0 if not defined $startAt;
+    
     my $sth1;
     $sth1 = $dbh->prepare("SELECT
                                 results.roundID, results.aliasID,
@@ -213,7 +222,10 @@ sub playerHistory {
                               AND
                                 results.roundID  = rounds.roundID
                             ORDER BY
-                                $sqlSortBy $sortDir");
+                                $sqlSortBy $sortDir
+                            LIMIT
+                                $startAt, ".($startAt+$maxRows)
+                         );
     my ($roundID, $aliasID, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $station);
     my ($logBaseTime, $roundStartTime, $roundEndTime, $engine, $mod, $map, $gameMode);
     
@@ -246,7 +258,11 @@ sub playerHistory {
 
     PrintHeading("playerHistory&player=$ppid", \@columns, $sortBy, $sortDir);
     
+    my $rowsFetched = 0;
+    
     while ($sth1->fetch) {
+        $rowsFetched++;
+        
         my $color = $neutralColor;
         if (($alive1)/($alive1+$alive2) < 0.4) {
             $color = $team2Color;
