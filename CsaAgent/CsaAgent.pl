@@ -1,18 +1,25 @@
 #!/usr/local/ActivePerl-5.8/bin/perl -w
 # $Header$
 
-# This is the code for the full CsaAgent, implemented as a stand-alone
-# daemon for testing purposes.
-# FJT 11 Jan 2004, based on earlier HTTP-based csaClient by GJB
+# CsaAgent: Remote system management agent, part of the Cyberscape
+# Game Center Management System.  Allows remote monitoring and control
+# of certain aspects of a personal computer.
+# Copyright (c) 2003-2004 by Cyberscape Enterprises, Inc.
+#
+# This is copyrighted commercial software that may only be used in accordance with
+# a valid license agreement.  Unauthorized use or redistribution is prohibited.
+
+# Written by Greg Bloom (original HTTP-based version) and Forrest Thiessen
+# (SOAP-based version with expanded capabilities)
 
 # Features added since final HTTP-based version (called csaClient):
 #   - Changed interface from HTTP to SOAP
-#   - Persistent (and encrypted) agent configuration
+#   - Persistent, changable, and encrypted, agent configuration
 #   - Cryptographic authentication of commands
-#   - Security warnings optionally logged to a remote syslog server
+#   - Security warnings logged to a remote syslog server
 #   - New functions: idle, beep, drives, getFiles, blockInput, msgBox
 #   - Fixed volume function so that it works correctly
-#   - Added compression on large responses
+#   - Added compression on large agent responses
 #   - More error checking, so that failures will be both graceful and reported
 
 # General principles:  (1) All arguments to functions must be named; since
@@ -49,12 +56,14 @@
 #   - Remote upgrade capability
 #   - Test interoperability with PHP, Python, Java, and .NET
 #   - Create WSDL description
-#   - Find a way to keep CsaAgent locked in memory to make it
-#     more responsive
+#   - Find a way to make CsaAgent more responsive during game play
 #   - We ping the default syslog server to see if it exists, but
 #     Net::Ping apparently only works if running as a Windows admin
-#   - Currently, a command window flashes open and closed when csaAgent
+#   - Currently, a command window flashes open and closed when CsaAgent
 #     is executing a command; can it be hidden or done away with?
+#   - Make it so uninstall doesn't require a separate call to CsaAgent
+#     to unblock it
+#   - Consider changing getFile and putFile to use scp/sftp instead of ftp
 
 use strict;
 
@@ -62,7 +71,7 @@ our $VERSION = '2.0a1';
 
 
 #######################################################################
-# Package containing the "plumbing" needed to implement a Windows service
+# This package contains the "plumbing" needed to implement a Windows service
 #######################################################################
 
 package PerlSvc;
@@ -78,34 +87,40 @@ sub Startup {
 
 sub Interactive {
     main::Init();
-    do { main::doCSA(); } while ( PerlSvc::Sleep(5) );
+    print "CsaAgent daemon now running at ", $main::daemon->url, "\n\n";
+    
+    do { main::doCSA() } while ( PerlSvc::Sleep(5) );
 }
 
 sub Install {
-    $Config{ServiceName} = 'CSA Agent';
+    $Config{ServiceName} = 'CsaAgent';
     $Config{DisplayName} = "CSA Agent $VERSION";
     $Config{Interactive} = 'TRUE';
-    #$Config{StartType} = 'auto';
     $Config{Description} =
         'Provides remote management capabilities as part of Cyberscape Game '.
         'Center Management System';
+    
+    print "CsaAgent is copyrighted commercial software that may only be used\n";
+    print "in accordance with a valid license agreement.  Unauthorized use or\n";
+    print "redistribution is prohibited.    www.cyberscapearena.com\n\n";
 }
 
 sub Remove {
-    $Config{ServiceName} = 'CSA Agent';
+    $Config{ServiceName} = 'CsaAgent';
 }
 
 sub Help {
-    print <<END;
-\nThis service provide remote management capabilities as part of the Cyberscape
-Game Center Management System.
-\n
-END
+    print "This service provides remote management capabilities as part of the\n";
+    print "Cyberscape Game Center Management System.  This is copyrighted\n";
+    print "commercial software that may only be used in accordance with a valid\n";
+    print "license agreement.  Unauthorized use or redistribution is prohibited.\n";
+    print "                    www.cyberscapearena.com\n\n";
 }
 
 
 ######################################################################
-#
+# The "main" package contains subs to initialize the agent, as well
+# as the agent's event handler
 #######################################################################
 
 package main;
@@ -122,7 +137,7 @@ use Socket;                        # Has some functions needed to decode address
 
 
 sub Init {
-    $main::configFile  = "$Bin/csaAgent.cfg";   # Name of config file used by CSA
+    $main::configFile  = "$Bin/CsaAgent.cfg";   # Name of config file used by CSA
     $main::configKey   = 'my key';              # Encryption key used on the config file
     $main::authWindow  =  20;                   # Authentication time window, seconds
     $main::authGCLimit =  50;                   # Max size of auth token cache before we garbage collect
@@ -130,10 +145,10 @@ sub Init {
     qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::myIP = $1;
     
     
-    # Set up csaAgent's default configuration
+    # Set up CsaAgent's default configuration
     my %defaultConfig =
         (authPassword => 'CHANGE_ME', # Default authentication password
-         listenPort   => 8013,                  # Default port csaAgent will listen on for commands
+         listenPort   => 8013,                  # Default port CsaAgent will listen on for commands
         );
     
     # Read the config file, if there is one; if there isn't set up
@@ -183,15 +198,13 @@ sub Init {
     }
     
     
-    # Create a SOAP daemon; in the actual application, we'll set
-    # up as a Windows service, instead
+    # Create a SOAP daemon
     
     $main::daemon = SOAP::Transport::HTTP::Daemon
       -> new(LocalPort => $main::config{listenPort})
-      -> dispatch_to('CsaAgent')
+      -> dispatch_to('CsaMethods')
       -> options( {compress_threshold => 5000} );
-    
-    #print "csaAgent daemon now running at ", $main::daemon->url, "\n\n";
+
 }
 
 sub doCSA {
@@ -214,13 +227,10 @@ sub doCSA {
 
 
 #######################################################################
-#######################################################################
+# This package contains all the SOAP RPC functions that CsaAgent implements
 #######################################################################
 
-# Package that contains all the SOAP RPC functions that
-# the CsaAgent implements
-
-package CsaAgent;
+package CsaMethods;
 
 use base qw(SOAP::Server::Parameters);
 
@@ -776,8 +786,12 @@ sub config {
     return SOAP::Data -> name(parameters => \@parameters),
            SOAP::Data -> name(values     => \@values);
 }
+
+
 #######################################################################
-#######################################################################
+# This package contains private utility functions used by CsaAgent; they
+# have to be in a separate package so that they aren't exposed as
+# externally callable methods
 #######################################################################
 
 # Private Utility functions used by CsaAgent
@@ -833,7 +847,7 @@ use Win32::API;
         }
         
         CsaUtil::syslog(
-            "Authentication failure executing $subname command from $main::peerAddr",
+            "Authentication failure executing '$subname' command from $main::peerAddr",
             "alert");
         CsaUtil::alarm();
         die "Authentication failure";
@@ -845,7 +859,7 @@ use Win32::API;
 # Utility subroutine to send a message to syslog, if a syslog server
 # has been configured
 {
-    my $syslogObj;
+    my $syslogObj;   # So syslogObj will be persistent between calls
     
     sub syslog {
         return if not defined $main::config{syslog};
@@ -867,7 +881,8 @@ use Win32::API;
 
 #######################################################################
 # Utility subroutine to play an "alarm" sound on the PC built-in
-# speaker
+# speaker (we use the PC speaker so that the alarm will sound even if
+# regular audio speakers are turned down or turned off).
 sub alarm {
     Win32::API->Import('kernel32', 'LONG Beep (LONG frequency, LONG duration)')
         or return 0;
