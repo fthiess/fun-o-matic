@@ -363,11 +363,58 @@ sub idle {
 
 }
 
+#######################################################################
+sub blockInput {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+  
+    my $response = $soapObj->blockInput( Utilities::authentication($self),
+                                         SOAP::Data->type('int')->name(action => 1) );
 
-# blockInput
-# msgBox
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+}
+
+#######################################################################
+sub unBlockInput {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+  
+    my $response = $soapObj->blockInput( Utilities::authentication($self),
+                                         SOAP::Data->type('int')->name(action => 0) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+}
+
+#######################################################################
+sub msgBox {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->beep( Utilities::authentication($self),
+                                   SOAP::Data->type('string')->name(message => $_[0]),
+                                   SOAP::Data->type('int')   ->name(flags   => $_[1]),
+                                   SOAP::Data->type('string')->name(title   => $_[2]));
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{result}) : 1;
+
+}
+
+
 # getFiles
 # putFiles
+# config
 # ping
 # wake
 
