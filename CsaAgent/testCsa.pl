@@ -75,7 +75,7 @@ elsif ($command eq 'volume') {
     my $newVol = $ARGV[1];
     
     $response = $soap->volume(SOAP::Data->type('int')->name('newVolume' => $newVol));
-    
+
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
     }
