@@ -798,14 +798,17 @@ sub eventSetTeam {
     $humansOnTeam[$newTeam]++;
     $humansOnTeam[ 3 - $newTeam ]--;
 
+    $chatLog .= printTime($currentTime);
+    $chatLog .= $players[$upid]{name} . " changed to Team $newTeam\n";
+
     return;
 }
 #######################################################################
 sub eventChangePlayerName {
     my $upid = $pid2upid{ $parameters{player_id} };
-    printTime($currentTime);
-    print "Player ", $players[$upid]{name}," changed name to ",
-        $parameters{name}, "\n";
+    $chatLog .= printTime($currentTime);
+    $chatLog .= $players[$upid]{name} . " changed name to " .
+        $parameters{name} . "\n";
     $players[$upid]{name} = $parameters{name};
     return;
 }
@@ -824,9 +827,6 @@ sub eventDestroyPlayer {
 }
 #######################################################################
 sub eventDisconnectPlayer {
-    my $pid = $parameters{player_id};
-    my $upid = $pid2upid{$pid};
-    return;
 }
 #######################################################################
 sub eventBeginMedPack {
