@@ -10,7 +10,7 @@
 
 # Development Notes:
 # - Add non-Csa functions: ping, wakeup, mode setting
-# - Add variable descriptive text over argument boxes ("magic menu")
+# - Add new non-Csa functions: identify
 # - Convert styling to full CSS
 # - Consider keeping a local cache of status so that icons change
 #   immediately rather than waiting for next ShowGames scan
@@ -277,13 +277,13 @@ cmdDesc[9]="Display message box"
 cmdDesc[10]="Run an NT command"
 cmdDesc[11]="Launch an application"
 cmdDesc[12]="Shutdown PC"
-cmdDesc[14]="Reboot PC"
-cmdDesc[15]="Lock keyboard and mouse"
-cmdDesc[16]="Unlock keyboard & mouse"
-cmdDesc[17]="Report mounted disk drives"
-cmdDesc[18]="Transfer files to PC"
-cmdDesc[19]="Transfer files from PC"
-cmdDesc[20]="Show/change CsaAgent configuration"
+cmdDesc[13]="Reboot PC"
+cmdDesc[14]="Lock keyboard and mouse"
+cmdDesc[15]="Unlock keyboard & mouse"
+cmdDesc[16]="Report mounted disk drives"
+cmdDesc[17]="Transfer files to PC"
+cmdDesc[18]="Transfer files from PC"
+cmdDesc[19]="Show/change CsaAgent configuration"
 
 var arg1Desc=new Array()
 arg1Desc[0]=""
@@ -299,13 +299,13 @@ arg1Desc[9]="Message"
 arg1Desc[10]="Command"
 arg1Desc[11]="Application path"
 arg1Desc[12]=""
+arg1Desc[13]=""
 arg1Desc[14]=""
 arg1Desc[15]=""
 arg1Desc[16]=""
-arg1Desc[17]=""
-arg1Desc[18]="Source path on server"
-arg1Desc[19]="Source path on PC"
-arg1Desc[20]="[Parameter name]"
+arg1Desc[17]="Source path on server"
+arg1Desc[18]="Source path on PC"
+arg1Desc[19]="[Parameter name]"
 
 var arg2Desc=new Array()
 arg2Desc[0]=""
@@ -313,21 +313,21 @@ arg2Desc[1]=""
 arg2Desc[2]=""
 arg2Desc[3]="[Process ID]"
 arg2Desc[4]=""
-arg2Desc[5]="[New volume level]"
-arg2Desc[6]="[Sound file]"
+arg2Desc[5]=""
+arg2Desc[6]=""
 arg2Desc[7]="Message to speak"
 arg2Desc[8]="Beep frequency"
 arg2Desc[9]="Flags"
 arg2Desc[10]="[Directory to run in]"
 arg2Desc[11]="[Arguments]"
 arg2Desc[12]=""
+arg2Desc[13]=""
 arg2Desc[14]=""
 arg2Desc[15]=""
 arg2Desc[16]=""
-arg2Desc[17]=""
-arg2Desc[18]="Target path on PC"
-arg2Desc[19]="Target path on server"
-arg2Desc[20]="[Parameter value]"
+arg2Desc[17]="Target path on PC"
+arg2Desc[18]="Target path on server"
+arg2Desc[19]="[Parameter value]"
 
 var arg3Desc=new Array()
 arg3Desc[0]=""
@@ -343,13 +343,13 @@ arg3Desc[9]="Window title"
 arg3Desc[10]=""
 arg3Desc[11]="[Directory to run in]"
 arg3Desc[12]=""
+arg3Desc[13]=""
 arg3Desc[14]=""
 arg3Desc[15]=""
 arg3Desc[16]=""
 arg3Desc[17]=""
 arg3Desc[18]=""
 arg3Desc[19]=""
-arg3Desc[20]=""
 
 
 function updateHelp(which){
@@ -379,19 +379,25 @@ END
 
 print h1("Hand o' God II"), start_form({name=>'cmdEntry'});
 
+print start_table;
 
-
-print popup_menu({name=>'command', onChange=>'updateHelp(document.cmdEntry.command)',
+print start_Tr;
+print td( {width=>'200'},
+          popup_menu({name=>'command', onChange=>'updateHelp(document.cmdEntry.command)',
 	        values=>[qw(version authCheck ps kill idle volume play say beep
 			    msgBox cmd launch shutdown reboot blockInput unBlockInput
-			    drives putFiles getFiles config)]}), '  ',
-			    textfield('arg1'), '  ', textfield('arg2'), '  ', textfield('arg3'), br, "\n";
+			    drives putFiles getFiles config)]}) );
+print td( textfield('arg1') ), td( textfield('arg2') ), td( textfield('arg3') ), "\n";
+print end_Tr;
 
-# Need to put this in a table with the entry fields so that they align
-print span({id=>'cmdHelp',  align=>'left', style=>'font:italic 10px Arial'}, ''),
-      span({id=>'arg1Help', align=>'left', style=>'font:italic 10px Arial'}, ''),
-      span({id=>'arg2Help', align=>'left', style=>'font:italic 10px Arial'}, ''),
-      span({id=>'arg3Help', align=>'left', style=>'font:italic 10px Arial'}, ''), "\n";
+print start_Tr;
+print td( span({id=>'cmdHelp',  align=>'left', style=>'font:italic 10px Arial'}, '') ),
+      td( span({id=>'arg1Help', align=>'left', style=>'font:italic 10px Arial'}, '') ),
+      td( span({id=>'arg2Help', align=>'left', style=>'font:italic 10px Arial'}, '') ),
+      td( span({id=>'arg3Help', align=>'left', style=>'font:italic 10px Arial'}, '') ), "\n";
+print end_Tr;
+
+print end_table;
 
 print p,
       submit(name=>'Execute'), " ",
