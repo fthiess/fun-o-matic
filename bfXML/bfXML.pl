@@ -188,7 +188,7 @@ my $lb      =     1.1;  # Local bonus multiplier for players with key hashes in 
 my $mf      =  1000.0;  # Generic multipler to make points have a nice value
 
 # Database parameters
-my $dbServer = 'huey.cyberscapearena.net';
+my $dbServer = 'louie.cyberscapearena.net';
 my $db       = 'bfXML';
 my $dbUser   = 'bfXML';
 my $dbPass   = 'CHANGE_ME';
@@ -206,8 +206,9 @@ if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\.(.+)$/ ) {
     print "Logfile stamped as:\n";
     print "  Server on port $1\n";
     print "  Log started $3/$4/$2 $5:$6\n\n";
+    my $startTime = timelocal(0, $6, $5, $4, $3-1, $2-1900);
 }
-my $startTime = timelocal(0, $6, $5, $4, $3-1, $2-1900);
+
 my $baseTime = 0;  # In real life, set this from time encoded in file name
 $settings{baseTime} = $baseTime;
 
@@ -543,6 +544,10 @@ sub endStats {
     # can suffice to clear out the stats for the previous round;
     # if that's not always true, code can be put here to force
     # the stats to be cleared.
+
+    print "\n\nNow updating database. . .\n";
+    dbWrite();
+    print "\nDatabase update complete\n\n";
 
 }
 #######################################################################
@@ -900,7 +905,7 @@ sub printTime {
 #######################################################################
 # Utility to dump round data to the database
 sub dbWrite {
-    my ($query, $sth);
+    my ($query, $sth1, $sth2, $ppid);
     my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass);
     
     #my $query = qq{};
@@ -911,21 +916,48 @@ sub dbWrite {
     #}
     
     # Don't save anything if there were no human players in the game
+    return if @players == 0;
     
     # Look up players in the current game in the "players" table to discover
     # their permanent player ID (ppid) numbers.  If a player doesn't have one,
     # assign them one.
-    $query = 
+    $sth1 = $dbh->prepare('SELECT playerID FROM players WHERE name = ?');
+    $sth2 = $dbh->prepare('INSERT INTO players (name) VALUES (?)');
+    
+    for (my $i=0; $i<@players; $i++) {
+        my $alive = $players[$i]{aliveTime};
+        next if $alive < $minTime;
+        $sth1->bind_param(1, $players[$i]{name});
+        my $temp = $sth1->execute;
+        if ($temp == 1) {
+            $sth1->bind_col(1, \$ppid);
+            $sth1->fetch;
+            $players[$i]{ppid} = $ppid;
+            print "Found Player ", $players[$i]{name}, " in database, ppid=$ppid\n";
+        }
+        else {
+            $sth2->bind_param(1, $players[$i]{name});
+            $sth2->execute;
+            $sth1->bind_param(1, $players[$i]{name});
+            $sth1->execute;
+            $sth1->bind_col(1, \$ppid);
+            $sth1->fetch;
+            $players[$i]{ppid} = $ppid;
+            print "Inserted Player ", $players[$i]{name}, " into database, ppid=$ppid\n";
+        }
+    }
+    $sth1->finish;  $sth2->finish;
     
     # Create a new entry in the "rounds" table for this round, then copy
     # all the relevent settings and results into it.
+    
+    $sth1 = $dbh->prepare('INSERT INTO rounds VALUES (?)');
     
     
     # Copy all the player stats from the round into the "stats" table
     
     
     # Copy all the relevent kill data into the "kills" table
-    
     
     $dbh->disconnect;
 }
