@@ -1,4 +1,6 @@
+#!/usr/bin/perl -w
 #!/usr/local/ActivePerl-5.8/bin/perl -w
+
 
 #######################################################################
 # CGI User interface for bfXML
@@ -108,7 +110,7 @@ sub playerList {
                             ORDER BY
                                 $sqlSortBy $sortDir
                             LIMIT
-                                $startAt, $maxRows"
+                                $startAt, ".$maxRows
                          );
     my ($ppid, $name, $clanID, $lastSeen, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $rounds);
     
@@ -132,7 +134,7 @@ sub playerList {
     $sth1->bind_col(16, \$skill);
     $sth1->bind_col(17, \$rounds);
     
-    
+print "$startAt to ".($startAt+$maxRows), "\n", br;    
     print h1('Players in Cyberscape DC/BFV Database');
 
     PrintHeading('playerList', \@columns, $sortBy, $sortDir);
@@ -213,7 +215,7 @@ sub playerHistory {
                             ORDER BY
                                 $sqlSortBy $sortDir
                             LIMIT
-                                $startAt, $maxRows"
+                                $startAt, ".($startAt+$maxRows)
                          );
     my ($roundID, $aliasID, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $station);
     my ($logBaseTime, $roundStartTime, $roundEndTime, $engine, $mod, $map, $gameMode);
@@ -365,10 +367,7 @@ sub roundInfo {
                                 results.roundID = $roundID  AND
                                 players.playerID = results.playerID
                             ORDER BY
-                                $sqlSortBy $sortDir
-                            LIMIT
-                                $startAt, $maxRows"
-                         );
+                                $sqlSortBy $sortDir");
     my ($playerID, $name, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $station);
     my $kd;
     
@@ -425,8 +424,8 @@ sub roundInfo {
                     rows=>20, cols=>80, 'readonly'});
     
     print hr, h1('Kill Map:');
-    #KillMap($roundID);
-    #print img{src=>$resultFile};
+    KillMap($roundID);
+    print img{src=>$resultFile};
     
     print hr, h1('More cool stuff will go here later (like a cross-kill grid and range chart)');
     return;
@@ -531,7 +530,7 @@ sub KillMap {
                            FROM rounds
                            WHERE roundID = $roundID");
     $sth1->execute;
-    
+
     my $mapName = $sth1->fetchrow_array;
     $sth1->finish;
     
