@@ -18,12 +18,11 @@
 #     the development one?  Missing dependencies?  There are probably
 #     more "use" statements in the code now than are really needed, so
 #     clean up after finding .exe problem
-#   - Is there anything that can be done to fix Win32::Sound::Volume?
-#   - Drives doesn't return volume names on Cyber-00, but does on P4L
+#   - Implement getFiles (see notes under that sub)
 #   - Drives returns empty strings for null serial numbers; should
 #     return empty integers
-#   - Implement getFiles (see notes under that sub)
 #   - Test shutdown
+#   - Is there anything that can be done to fix Win32::Sound::Volume?
 #   - Add TLS (or other) authentication
 #   - Function "play" looks in a hard-coded directory; could it look
 #     in a subdirectory of the directory containing the running
@@ -36,7 +35,7 @@ use SOAP::Transport::HTTP;
 
 our $VERSION = '2.0a1';
 
-$ENV{HTTP_proxy} = "http://localhost:5049/";  # SOAPscope proxy
+#$ENV{HTTP_proxy} = "http://localhost:5049/";  # SOAPscope proxy
 
 
 # Create a SOAP daemon; in the actual application, we'll set
@@ -345,11 +344,11 @@ sub putFiles {
     defined $srcPath  || die "No source path on the server specified";
     defined $tgtPath  || die "No target path on the agent's machine specified";
 
-    my  $ftp = Net::FTP->new("$server");
+    my $ftp = Net::FTP->new("$server");
     $ftp->login("$login","$password");
     $ftp->binary;
     my $content = Utilities::ftpFetch($ftp, $srcPath, $tgtPath, "");
-    $ftp->quit();
+    $ftp->quit;
 
     return SOAP::Data -> name('resultText' => $content);
 }
@@ -405,24 +404,24 @@ use Net::FTP;
 # Utility subroutine to recursively fetch source to
 # target using ftp session
 sub ftpFetch {
-     my ($ftp, $srcPath, $tgtPath, $content) = @_;
+    my ($ftp, $srcPath, $tgtPath, $content) = @_;
 
-     for (parse_dir($ftp->dir($srcPath))) {
-          my ($name, $type, $size, $mtime, $mode) = @$_;
+    for (parse_dir($ftp->dir($srcPath))) {
+        my ($name, $type, $size, $mtime, $mode) = @$_;
 
-          if ($type eq 'd') {
-               mkdir ("$tgtPath/$name");
-               $content .= "source dir: $srcPath/$name ".
-                           "new target dir: $tgtPath/$name\n";
-               $content = ftpFetch($ftp, "$srcPath/$name",
-                                   "$tgtPath/$name", $content);
-          }
-          elsif ($type eq 'f') {
-               $content .= "Source file: $srcPath/$name --> ".
-                           "New target file: $tgtPath/$name\n";
-               $ftp->get("$srcPath/$name", "$tgtPath/$name");
-          }
-     }
+        if ($type eq 'd') {
+            mkdir ("$tgtPath/$name");
+            $content .= "source dir: $srcPath/$name ".
+                        "new target dir: $tgtPath/$name\n";
+            $content = ftpFetch($ftp, "$srcPath/$name",
+                                "$tgtPath/$name", $content);
+        }
+        elsif ($type eq 'f') {
+            $content .= "Source file: $srcPath/$name --> ".
+                        "New target file: $tgtPath/$name\n";
+            $ftp->get("$srcPath/$name", "$tgtPath/$name");
+        }
+    }
 
     return $content;
 }
