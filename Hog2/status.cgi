@@ -160,12 +160,12 @@ print header,
 # Create graph showing customers versus time
 qx{/usr/bin/rrdtool graph customers.png \\
     --imgformat=PNG \\
-    --start=-86400 \\
+    --start=-43200 \\
     --title="Active Game Stations" \\
     --rigid \\
     --base=1000 \\
-    --height=120 \\
-    --width=500 \\
+    --height=90 \\
+    --width=350 \\
     --upper-limit=40 \\
     --lower-limit=0 \\
     --vertical-label="Stations" \\
@@ -177,12 +177,12 @@ qx{/usr/bin/rrdtool graph customers.png \\
 # Create graph showing router traffic versus time
 qx{/usr/bin/rrdtool graph traffic.png \\
     --imgformat=PNG \\
-    --start=-86400 \\
+    --start=-43200 \\
     --title="Router Traffic" \\
     --rigid \\
     --base=1000 \\
-    --height=120 \\
-    --width=500 \\
+    --height=90 \\
+    --width=350 \\
     --alt-autoscale-max \\
     --lower-limit=0 \\
     --vertical-label="bits per second" \\
@@ -200,24 +200,17 @@ qx{/usr/bin/rrdtool graph traffic.png \\
     GPRINT:cdefe:MAX:"Maximum\\:%8.2lf %s"
 };
 
-#print <<END;
-#<p><b><font size="5">Cyberscape Arena Status Display</font></b></p>
-#<p><span style="position: absolute; left: 11; top: 77">
-#<img border="0" src="customers.png" width="352" height="240"></span><span style="position: absolute; left: 373; top: 8"><img border="0" src="file:///C:/Documents%20and%20Settings/Forrest/Desktop/people.png" width="391" height="153"></span></p>
-#<p><span style="position: absolute; left: 373; top: 166">
-#<img border="0" src="traffic.png" width="391" height="153"></span></p>
-#END
 print <<END;
 <table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse" bordercolor="#111111" width="100%" id="AutoNumber1">
   <tr>
     <td width="50%">
-    <img border="0" src="customers.png" width="591" height="192"></td>
+    <img border="0" src="customers.png" width="441" height="162"></td>
     <td width="50%" rowspan="2">
     <img border="0" src="/webcam/video.jpg" width="352" height="240"></td>
   </tr>
   <tr>
     <td width="50%">
-    <img border="0" src="traffic.png" width="591" height="205"></td>
+    <img border="0" src="traffic.png" width="441" height="162"></td>
   </tr>
 </table>
 END
