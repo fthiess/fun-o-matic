@@ -10,21 +10,33 @@
 # - Add non-Csa functions: ping, wakeup, mode setting
 # - Add variable descriptive text over argument boxes ("magic menu")
 # - Convert styling to full CSS
-# - Consider adding a "killByName" feature to CsaAgent
 # - Consider keeping a local cache of status so that icons change
 #   immediately rather than waiting for next ShowGames scan
 # - Make command execution multi-threaded
 # - Convert 'idle' responses to days-hours-min-sec
 # - Vertically align process names in grid when a station has more than one running
-# - Maybe need some kind of "working" indicator?
 # - Periodically (at ShowGames scan rate) refresh the display
+# - Display time since last ShowGames scan
 # - Add a refresh button
+# - Display RTT for authCheck, subtract it from deltaTime
+# - Make grid icons flash when a command is in progress (esp multithreaded)
+# - Make grid icons do something visual if PC is "in use" but has idle time
+#   over a certain threshold
+
+# CsaAgent Features
+# - Consider adding a "killByName" feature to CsaAgent
+# - Consider adding a "report" feature to CsaAgent that returns processes,
+#   volume level, idle time, boot time, CD present, blockInput status, etc.
+#   "report" would be used by ShowGames2 scans, instead of "ps"
+# - Make msgBox pop to front of all windows
+
 
 use strict;
 
 use CGI qw( :standard *table *Tr *pre );
 use CGI::Carp qw( fatalsToBrowser );
 use FindBin qw( $Bin );
+use Time::HiRes qw( time );
 use lib qw(.);                 # Must have a copy of CsaAgent.pm in the same directory for now
 use CsaAgent;
 
