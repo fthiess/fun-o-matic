@@ -10,7 +10,7 @@
 #   - Persistent (and encrypted) configuration
 #   - Authentication of commands
 #   - Security warnings optionally logged to a remote syslog server
-#   - New functions: idle, beep, drives, getFiles
+#   - New functions: idle, beep, drives, getFiles, blockInput, msgBox
 #   - Fixed volume function so that it works correctly
 #   - Added compression on large data returns
 #   - Error checking, so that failures will be both graceful and reported
@@ -33,16 +33,16 @@
 #     more "use" statements in the code now than are really needed, so
 #     clean up after finding .exe problem
 #   - Test everything again, with vigor!  Also check for memory leaks
-#   - Implement idle function
 #   - Write API module that can be used by anyone without needing
 #     to know anything about SOAP
 #   - Is there a way to get the name of the caller of a sub?
 #   - See if authenticate method of bypassing null parameter problem will
 #     work for other subs
-#   - For shutdown, setting the action argument to 0 or 1 seems crude
+#   - For shutdown and blockInput, setting the action argument
+#     to 0 or 1 seems crude
 #   - Do things break if ALL parameters are deleted from config?
 #   - Test token cache
-#   - Experiement with whether we really need all the "use"s
+#   - Experiment with whether we really need all the "use"s
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -156,6 +156,7 @@ use File::Listing;                       # putFiles
 use FindBin qw($Bin);                    # config, play
 use MIME::Base64;                        # config
 use Net::FTP;                            # putFiles, getFiles
+use Win32;                               # idle
 use Win32::OLE;                          # say
 use Win32::Process;                      # launch
 use Win32::Process::Info;                # ps
@@ -228,11 +229,29 @@ sub kill {
 #######################################################################
 
 #######################################################################
-# idle: returns time since last user input event
+# idle: returns time since last user input event (keyboard or mouse)
+#       and time since system started, both in seconds.
 sub idle {
     CsaUtil::authenticate('idle', pop);
     
-    die "idle not yet implemented";
+    Win32::API::Struct->typedef('LASTINPUTINFO', qw(
+                                UINT cbSize;
+                                DWORD dwTime;
+                            ));
+
+    Win32::API->Import('user32', 'BOOL GetLastInputInfo (LASTINPUTINFO plii)')
+        or die "Failed to import GetLastInputInfo";
+    
+    my $sinceStart = Win32::GetTickCount;
+    
+    my $inputInfo = Win32::API::Struct->new('LASTINPUTINFO');
+    $inputInfo->{cbSize} = $inputInfo->sizeof;
+    
+    GetLastInputInfo($inputInfo);
+    my $idleTime = ($sinceStart - $inputInfo->{dwTime})/1000;
+    
+    return SOAP::Data -> type('float') -> name(idleTime   => $idleTime),
+	   SOAP::Data -> type('int')   -> name(sinceStart => int($sinceStart/1000));
 }
 #######################################################################
 
@@ -359,6 +378,27 @@ sub beep {
 #######################################################################
 
 #######################################################################
+# msgBox: Display a standard Windows message box and return the user's
+#         input to the caller.  See Win32::MsgBox docs for coding
+#         of flags and result.
+sub msgBox {
+    my $envelope = pop;
+    CsaUtil::authenticate('msgBox', $envelope);
+    
+    (@_ > 1) or die "No message specified";
+    my ($message, $flags, $title) =
+	@{$envelope->method}{qw(message flags title)};
+    defined $message or die "No message specified";
+    $flags = 0     if not defined $flags;
+    $title = "CSA" if not defined $title;
+
+    my $result = Win32::MsgBox($message, $flags, $title);
+    
+    return SOAP::Data -> type('int') -> name(result => $result);
+}
+#######################################################################
+
+#######################################################################
 # cmd: Execute a command and return the results.
 sub cmd {
     my ($command, $directory);
@@ -438,6 +478,26 @@ sub shutdown {
 				  $action) or
           die "Shutdown failed: $^E";
 
+    return;
+}
+#######################################################################
+
+#######################################################################
+# blockInput: Blocks input (action=1) from both mouse and keyboard,
+#             or unblocks it (action=0)
+sub blockInput {
+    my $envelope = pop;
+    CsaUtil::authenticate('blockInput', $envelope);
+    
+    (@_ > 1) or die "No action specified";   
+    my $action = $envelope->method->{action};
+    defined $action or die "No action specified";
+    
+    Win32::API->Import("user32", 'BOOL BlockInput(BOOL fBlockIt)' )
+        or die "Failed to import BlockInput";
+
+    BlockInput($action);
+    
     return;
 }
 #######################################################################

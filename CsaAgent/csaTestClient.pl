@@ -130,7 +130,7 @@ elsif ($command eq 'version') {
         print "$command failed: ", $response->faultstring, "\n";
     }
     else {
-        print "Response: ", @{$response->method}{csaVersion}, "\n";
+        print "Response: ", $response->method->{csaVersion}, "\n";
     }
     
     print "*** Test of $command finished\n";
@@ -354,6 +354,62 @@ elsif ($command eq 'beep') {
     
     print "*** Test of $command finished\n";
 }
+
+# Test idle function
+elsif ($command eq 'idle') {
+    print "*** Starting test of $command\n";
+
+    $response = $soap->idle(&authentication);
+
+    if ($response->fault) {
+        print "$command failed: ", $response->faultstring, "\n";
+    }
+    else {
+        print "Seconds since last input event: ", $response->method->{idleTime}, "\n";
+        print "Seconds since system start: ", $response->method->{sinceStart}, "\n";
+    }
+    
+    print "*** Test of $command finished\n";
+}
+
+# Test blockInput function
+elsif ($command eq 'blockInput') {
+    print "*** Starting test of $command\n";
+
+    $response = $soap->blockInput(
+                    &authentication,
+                    SOAP::Data->type('int')->name(action  => 1));
+
+    print "Input successfully blocked, now sleeping for 10 seconds. . .\n";
+    sleep 10;
+    $response = $soap->blockInput(
+            &authentication,
+            SOAP::Data->type('int')->name(action  => 0));
+    
+    print "Input now restored (whew!)\n";
+
+    print "*** Test of $command finished\n";
+}
+
+# Test msgBox function
+elsif ($command eq 'msgBox') {
+    print "*** Starting test of $command\n";
+
+    $response = $soap->msgBox(
+            &authentication,
+            SOAP::Data->type('string')->name(message  => $ARGV[1]),
+            SOAP::Data->type('int')->name(flags  => $ARGV[2]),
+            SOAP::Data->type('int')->name(title  => $ARGV[3]));
+    
+    if ($response->fault) {
+        print "$command failed: ", $response->faultstring, "\n";
+    }
+    
+    print "Returned result is: ", $response->method->{result}, "\n";
+    
+    print "*** Test of $command finished\n";
+}
+
 
 # No more tests
 
