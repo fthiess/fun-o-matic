@@ -20,14 +20,24 @@ print "version2: Success=$success, Reply=$answer\n";
 #($success, $answer) = $obj->volume;
 #print "volume: Success=$success, Reply=", $answer->{left}, "/", $answer->{right}, "\n";
 
-($success, $answer) = $obj->authCheck;
-print "authCheck: Success=", $success,
+($success, $answer) = $obj->authCheck1;
+print "authCheck1: Success=", $success,
       ", epochTime=",  $answer->{epochTime},
       ", deltaTime=",  $answer->{deltaTime},
       ", authWindow=", $answer->{authWindow},
       ", agentIP=",    $answer->{agentIP},
       ", peerIP=",     $answer->{peerIP},
       "\n";
+
+my ($s, $epochTime, $deltaTime, $authWindow, $agentIP, $peerIP) = $obj->authCheck2;
+print "authCheck2: Success=", $s,
+      ", epochTime=",  $epochTime,
+      ", deltaTime=",  $deltaTime,
+      ", authWindow=", $authWindow,
+      ", agentIP=",    $agentIP,
+      ", peerIP=",     $peerIP,
+      "\n";
+
 
 ($success, $answer) = $obj->play('');
 if ($success) {
@@ -123,7 +133,7 @@ sub volume {
 }
 
 #######################################################################
-sub authCheck {
+sub authCheck1 {
     my $self = shift;
 
     my $soapObj = $self->{soapObj};
@@ -134,6 +144,21 @@ sub authCheck {
         return wantarray ? (0, $response->faultstring) : 0;
         }
     return wantarray ? (1, $response->method) : 1;
+
+}
+
+sub authCheck2 {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->authCheck( Utilities::authentication($self) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, @{$response->method}
+                                {qw(epochTime deltaTime authWindow agentIP peerIP)}) : 1;
 
 }
 
