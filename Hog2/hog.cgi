@@ -319,25 +319,19 @@ function UpdateHelp(which) {
     document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex];
     document.getElementById('arg1Help').innerHTML=arg1Desc[which.selectedIndex];
     if (arg1Desc[which.selectedIndex] == "")
-        { document.cmdEntry.arg1.disabled = true;
-          document.cmdEntry.arg1.style.background = 'grey'; }
+        { document.cmdEntry.arg1.disabled = true; }
     else
-        { document.cmdEntry.arg1.disabled = false;
-          document.cmdEntry.arg1.style.background = 'white'; }
+        { document.cmdEntry.arg1.disabled = false; }
     document.getElementById('arg2Help').innerHTML=arg2Desc[which.selectedIndex];
     if (arg2Desc[which.selectedIndex] == "")
-        { document.cmdEntry.arg2.disabled = true;
-          document.cmdEntry.arg2.style.background = 'grey'; }
+        { document.cmdEntry.arg2.disabled = true; }
     else
-        { document.cmdEntry.arg2.disabled = false;
-          document.cmdEntry.arg2.style.background = 'white'; } 
+        { document.cmdEntry.arg2.disabled = false; } 
     document.getElementById('arg3Help').innerHTML=arg3Desc[which.selectedIndex];
     if (arg3Desc[which.selectedIndex] == "")
-        { document.cmdEntry.arg3.disabled = true;
-          document.cmdEntry.arg3.style.background = 'grey'; }
+        { document.cmdEntry.arg3.disabled = true; }
     else
-        { document.cmdEntry.arg3.disabled = false;
-          document.cmdEntry.arg3.style.background = 'white'; }
+        { document.cmdEntry.arg3.disabled = false; }
 }
 
 function CheckAll(field) {
@@ -397,19 +391,21 @@ print start_form({name=>'cmdEntry'});
 
 print start_table;
 
-print start_Tr;
-print td( {width=>'200'},
-          popup_menu({name=>'command', onChange=>'UpdateHelp(document.cmdEntry.command)',
-                      values=>\@cmdList}) );
-print td( textfield('arg1') ), td( textfield('arg2') ), td( textfield('arg3') ), "\n";
-print end_Tr;
+print Tr(
+        td( {width=>'200'},
+             popup_menu({name=>'command', onChange=>'UpdateHelp(document.cmdEntry.command)',
+                         values=>\@cmdList}) ),
+        td( {class=>'argEntry'}, textfield('arg1') ),
+        td( {class=>'argEntry'}, textfield('arg2') ),
+        td( {class=>'argEntry'}, textfield('arg3') )
+        ), "\n";
 
-print start_Tr({class=>'helpText'});
-print td( span({id=>'cmdHelp'}, '') ),
-      td( span({id=>'arg1Help'}, '') ),
-      td( span({id=>'arg2Help'}, '') ),
-      td( span({id=>'arg3Help'}, '') ), "\n";
-print end_Tr;
+print Tr({class=>'helpText'},
+         td( span({id=>'cmdHelp' }, '') ),
+         td( span({id=>'arg1Help'}, '') ),
+         td( span({id=>'arg2Help'}, '') ),
+         td( span({id=>'arg3Help'}, '') )
+        ), "\n";
 
 print end_table;
 
