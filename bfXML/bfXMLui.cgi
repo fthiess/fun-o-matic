@@ -23,6 +23,8 @@ my $resultFile = 'killMap.png';  # File kill maps will be saved into
 my $team1Color   = '#ffeeee';
 my $team2Color   = '#eeeeff';
 my $neutralColor = '#eeeeee';
+
+my $maxRows = 10;     # Maximum number of rows of data to display on a page
 #######################################################################
 
 
@@ -34,7 +36,7 @@ my $myURL = url;
 my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass, {RaiseError => 1});
 
 print header, start_html('bfXML Game Statistics');
-print h5('NOTICE: This is pre-alpha software; it is still missing planned features');
+print h5('NOTICE: This version is incomplete; it is for testing only!');
 
 my $show = param('show');
 if (not defined $show or $show eq 'playerList') {
@@ -73,6 +75,9 @@ sub playerList {
     my $sortDir = param('sortDir');
     $sortDir = 'DESC' if not defined $sortDir;
     
+    my $row = param('row');
+    $row = 1 if not defined $row;
+    
     my $sth1;
     $sth1 = $dbh->prepare("SELECT playerID, name, clanID, lastSeen, score, hk, bk, sk, tk,
                                 deaths, fc, fd, ctf, aliveTeam1, aliveTeam2,
@@ -101,7 +106,7 @@ sub playerList {
     $sth1->bind_col(16, \$skill);
     $sth1->bind_col(17, \$rounds);
     
-    print h1('Players in Cyberscape Desert Combat / Battlefield: Vietnam Database');
+    print h1('Players in Cyberscape DC/BFV Database');
        
     my @headers = ([17, 'name',       'Player'],
                    [ 5, 'skill',      'Skill'],
@@ -120,26 +125,7 @@ sub playerList {
                    [11, 'lastSeen',   'Last Seen'],
                   );
 
-    print '<font face ="sans-serif" size="1">';
-    print start_table({border=>1, cellpadding=>0, style=>'border-collapse: collapse',
-                       bordercolor=>'#111111', width=>'100%'});
-    print start_Tr;
-    foreach my $headRef (@headers) {
-        my $sortLink = "$myURL?show=playerList&sortBy=".$headRef->[1];
-        my $colHead = $headRef->[2];
-        if ($sortBy eq $headRef->[1]) {
-            if ($sortDir eq 'ASC') {
-                $colHead  .= $sortAsc;
-            }
-            else {
-                $colHead  .= $sortDes;
-                $sortLink .= '&sortDir=ASC';
-            }
-        }
-        print td({width=>$headRef->[0].'%', align=>'center'},
-                 a({href=>$sortLink}, $colHead));
-    }
-    print end_Tr;
+    PrintHeading('playerList', \@headers, $sortBy, $sortDir);
     
     while ($sth1->fetch) {
         print "<tr onMouseOver=\"this.style.backgroundColor=\'#eeeeee\';\" onMouseOut=\"this.style.backgroundColor=\'\';\">";
@@ -233,7 +219,25 @@ sub playerHistory {
         </font>
       </tr>
 HEADER
-
+    my @headers = ([14, '',           'Date'],
+                   [10, 'mod',        'Mod'],
+                   [10, 'map',        'Map'],
+                   [ 8, 'gameMode',   'Mode'],
+                   [ 6, '',           'Length'],
+                   [ 5, 'skill',      'Skill'],
+                   [ 4, 'score',      'Score'],
+                   [ 4, 'hk',         'HK'],
+                   [ 4, 'bk',         'BK'],
+                   [ 4, 'sk',         'SK'],
+                   [ 4, 'tk',         'TK'],
+                   [ 4, 'deaths',     'Deaths'],
+                   [ 4, 'fc',         'FC'],
+                   [ 4, 'fd',         'FD'],
+                   [ 4, 'ctf',        'CTF'],
+                   [ 5, 'aliveTeam1', 'Alive 1'],
+                   [ 5, 'aliveTeam2', 'Alive 2'],
+                  );
+        
     while ($sth1->fetch) {
         my $color = $neutralColor;
         if (($alive1)/($alive1+$alive2) < 0.4) {
@@ -408,7 +412,7 @@ HEADER
     
     print hr, h1('Kill Map:');
     print;
-    killMap($roundID);
+    KillMap($roundID);
     print img{src=>$resultFile};
     
     print hr, h1('More cool stuff will go here later (like a cross-kill grid and range chart)');
@@ -427,9 +431,44 @@ sub Hms {
 }
 
 #######################################################################
+# Subroutine to display table column headings, including sort links
+#######################################################################
+sub PrintHeading {
+    my $command = shift;  # Name of "show" command being executed
+    my $ref     = shift;
+    my @headers = @$ref;  # Array of (width, DB field, displayed heading) tuples for headings
+    my $sortBy  = shift;  # Name of DB field being sorted by in present view
+    my $sortDir = shift;  # Whether current view's sort is ASCending or DESCending
+    
+    print '<font face ="sans-serif" size="1">';
+    print start_table({border=>1, cellpadding=>0, style=>'border-collapse: collapse',
+                       bordercolor=>'#111111', width=>'100%'}), "\n";
+    print start_Tr;
+    foreach my $headRef (@headers) {
+        my $sortLink = "$myURL?show=$command&sortBy=".$headRef->[1];
+        my $colHead = $headRef->[2];
+        if ($sortBy eq $headRef->[1]) {
+            if ($sortDir eq 'ASC') {
+                $colHead  .= $sortAsc;
+                # We don't need to specify sortDir in link, since DESC is deafault
+            }
+            else {
+                $colHead  .= $sortDes;
+                $sortLink .= '&sortDir=ASC';
+            }
+        }
+        print td({width=>$headRef->[0].'%', align=>'center'},
+                 a({href=>$sortLink}, $colHead)), "\n";
+    }
+    print end_Tr;
+    
+    return;
+}
+
+#######################################################################
 # Subroutine to plot a kill map
 #######################################################################
-sub killMap { 
+sub KillMap { 
     my ($vx, $vy, $vz);
     my $victimColor;
     my ($px, $pz);
