@@ -315,7 +315,7 @@ arg2Desc[3]="[Process ID]"
 arg2Desc[4]=""
 arg2Desc[5]=""
 arg2Desc[6]=""
-arg2Desc[7]="Message to speak"
+arg2Desc[7]=""
 arg2Desc[8]="Beep frequency"
 arg2Desc[9]="Flags"
 arg2Desc[10]="[Directory to run in]"
@@ -353,10 +353,28 @@ arg3Desc[19]=""
 
 
 function updateHelp(which){
-document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex]
-document.getElementById('arg1Help').innerHTML=arg1Desc[which.selectedIndex]
-document.getElementById('arg2Help').innerHTML=arg2Desc[which.selectedIndex]
-document.getElementById('arg3Help').innerHTML=arg3Desc[which.selectedIndex]
+document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex];
+document.getElementById('arg1Help').innerHTML=arg1Desc[which.selectedIndex];
+if (arg1Desc[which.selectedIndex] == "")
+    { document.cmdEntry.arg1.disabled = true;
+      document.cmdEntry.arg1.style.background = 'grey'; }
+else
+    { document.cmdEntry.arg1.disabled = false;
+      document.cmdEntry.arg1.style.background = 'white'; }
+document.getElementById('arg2Help').innerHTML=arg2Desc[which.selectedIndex];
+if (arg2Desc[which.selectedIndex] == "")
+    { document.cmdEntry.arg2.disabled = true;
+      document.cmdEntry.arg2.style.background = 'grey'; }
+else
+    { document.cmdEntry.arg2.disabled = false;
+      document.cmdEntry.arg2.style.background = 'white'; } 
+document.getElementById('arg3Help').innerHTML=arg3Desc[which.selectedIndex];
+if (arg3Desc[which.selectedIndex] == "")
+    { document.cmdEntry.arg3.disabled = true;
+      document.cmdEntry.arg3.style.background = 'grey'; }
+else
+    { document.cmdEntry.arg3.disabled = false;
+      document.cmdEntry.arg3.style.background = 'white'; }
 }
 
 function checkAll(field) {
