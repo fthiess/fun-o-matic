@@ -342,9 +342,7 @@ sub volume {
         $newVolume = $envelope->method->{newVolume};
         }
 
-    if (defined $newVolume) {
-        $newVolume =   0 if $newVolume <   0;
-        $newVolume = 255 if $newVolume > 255;
+    if (defined $newVolume and $newVolume >= 0 and $newVolume <= 255) {
 
         $newVolume <<= 8;
         my $leftRightVol = ($newVolume << 16) | $newVolume;
