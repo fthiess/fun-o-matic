@@ -711,7 +711,7 @@ sub SetMode {
     my $pcMode = new Config::Properties();
     
     open MODES, "< $showGamesDir/$modeFile"
-        or die "unable to open mode file $showGamesDir/$modeFile for writing";
+        or die "unable to open mode file $showGamesDir/$modeFile for reading";
     $pcMode->load(*MODES);
     close MODES;
     
