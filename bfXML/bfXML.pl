@@ -45,10 +45,11 @@ my (@players, %pid2upid);
 my %bots;
 my @botsOnTeam   = (0,0,0);
 my @humansOnTeam = (0,0,0);
+my %spawnTime;
 
 my %vehicles;
 
-my $safeTime = 5;  # Kills count as SKs if victim spawned within this many seconds
+my $safeTime = 10;  # Kills count as SKs if victim spawned within this many seconds
 
 # Dispatch table for end of event tag
 my %dispatchEvent = (roundInit        => \&bfHandler::eventRoundInit,
@@ -121,12 +122,39 @@ my %radioMessage = ( 1 => 'Roger',
                     51 => 'UNKNOWN RADIO MESSAGE #51',
                    );
 
+my %localKeyss = ('410c65c10cf6e2f9b3e9b2f4a94a7f66' =>  1,
+                  '5796a18a84e13db813ec1ad24fefa877' =>  2,
+                  'd09fcbe060c322f0b26cda91dd710504' =>  3,
+                  '368203249f8e72be7e6828acc160c378' =>  4,
+                  '3e361e3d9e014dfe3917f32f68289e53' =>  5,
+                  'a4ade8a0dca5cec31dace4ba3f7f0ec6' =>  6,
+                  '159b227fecbf510a3ebb0fc878e15fc1' =>  7,
+                  '463775dc334cfa60b5ed7c4fe33554c1' =>  8,
+                  'f510586247c31eb9054f4222107ba1e2' =>  9,
+                  '8378a75600cffe01139587a6c420f74a' => 10,
+                  'b32164f4d74bde557e9bdf11f377a236' => 11,
+                  '12f3c0449358c3a90007cd65ddcbf776' => 12,
+                  '6e31c18ead5c22b722848a139100bfae' => 13,
+                  '1dc21f13bb2f2c9798a4899adfa3f13c' => 14,
+                  '3f735b5c359b4f7d71e0c68cf3301732' => 15,
+                  'd0e304166327f9d078a93cf853291a3d' => 16,
+                  '7277b86b31ccd3afcefed6810785eef0' => 17,
+                  '1fca7e58ceb24f40dfd5a43dca70b31c' => 18,
+                  'd0f154569ecf413aa24862f36ee299dc' => 19,
+                  '419f92960eb769a81f8da379357b1bed' => 20,
+                  '15fef5e5729c8cd73befa71b206c29b2' => 21,
+                  '2aeed2b9eed3dbc12332f809d06c4f19' => 22,
+                  '5295a62465926ea43c5a6d0b71127abc' => 23,
+                  '528a97e0461ead0be3540386941056c9' => 24,
+                  'e8f2de82ad0e230fe3d2db53ceb36c76' => 25,
+                  '10e6e4e3ae01fcd2436e8f9853b74b39' => 26,
+                  '20e8a3bd4c22576657e94d878d9c1e7d' => 27,
+                  );
 
 # Initialize the parser
 my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
 
 my $logFile = shift @ARGV;
-my $baseTime = 0;  # In real life, set this from file name
 
 die "Log file can't be read: $logFile" if not -r $logFile;
 if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\..+/ ) {
@@ -134,6 +162,8 @@ if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\..+/ ) {
     print "  Server on port $1\n";
     print "  Log started $3/$4/$2 $5:$6\n\n";
 }
+my $baseTime = 0;  # In real life, set this from time encoded in file name
+
 
 print "Beginning parse. . .\n";
 $settings{baseTime} = $baseTime;
@@ -355,6 +385,15 @@ sub endParam {
 sub startStats {
     my $attributes = pop;
     $settings{roundEndTime} = $attributes->{timestamp} + $baseTime;
+    
+    # Clean up aliveTime for anyone still alive at end of round
+    for my $player (keys %pid2upid) {
+        if ($spawnTime{$player}) {
+            $players[ $pid2upid{$player} ]{aliveTime} +=
+                $currentTime - $spawnTime{$player};
+        }
+    }
+    
     return;
 }
 #######################################################################
@@ -441,7 +480,6 @@ sub eventCreatePlayer {
                         flags      => 0,  # Flags captured
                         CTF        => 0,  # CTF flags captured
                         points     => 0,  # Skill points earned
-                        lastSpawn  => 0,  # Time of most recent spawn (0 if none)
                         aliveTime  => 0,  # Time played in game
                         };
         $pid2upid{$newPlayerID} = @players - 1;
@@ -459,8 +497,6 @@ sub eventCreatePlayer {
 # keyHash received matches a previously seen player, and, if so,
 # it should change @players and %pid2upid to reflect that fact.
 sub eventPlayerKeyHash {
-    die "playerKeyHash out of sequence with createPlayer"
-        if $parameters{player_id} != $newPlayerID;
 
     my $player = $parameters{player_id};
     my $upid = $pid2upid{$player};
@@ -472,10 +508,11 @@ sub eventPlayerKeyHash {
 #######################################################################
 sub eventSpawnEvent {
     my $player = $parameters{player_id};
+    $spawnTime{$player} = $currentTime;
+    
     if ($player < 150) {  # Human player
         my $upid = $pid2upid{$player};
         $players[$upid]{team} = $parameters{team};
-        $players[$upid]{lastSpawn} = $currentTime;
     }
     else {  # Robot player
         if (not defined $bots{$player}) {
@@ -487,9 +524,10 @@ sub eventSpawnEvent {
 }
 #######################################################################
 sub eventReSpawnEvent {
+    my $player = $parameters{player_id};
+    $spawnTime{$player} = $currentTime;
     printTime($currentTime);
-    print "<<Respawn event>> Bot ", $parameters{player_id},
-        " Time $currentTime\n";
+    print "<<Respawn event>> Bot $player, Time=$currentTime\n";
 }
 #######################################################################
 sub eventPickupKit {
@@ -507,51 +545,53 @@ sub eventDestroyVehicle {
 }
 #######################################################################
 sub eventScoreEvent {
-    my $player = $pid2upid{ $parameters{player_id} };
-    my $victim = $pid2upid{ $parameters{victim_id} };
-    my $scoreType = $parameters{score_type};
+    my $player     = $parameters{player_id};
+    my $playerUpid = $pid2upid{$player};
+    my $victim     = $parameters{victim_id};
+    my $victimUpid = $pid2upid{$victim};
+    my $scoreType  = $parameters{score_type};
     
     if ($scoreType eq 'Kill') {
-        $players[$player]{kills}++      if defined $player;
-        $players[$player]{humanKills}++ if (defined $player) and (defined $victim);
-        $players[$player]{score}++      if defined $player;
-        $players[$victim]{deaths}++     if defined $victim;
-        if (defined $player) {
-            if ($currentTime - $players[$victim]{lastSpawn} < $safeTime) {
-                $players[$player]{sks}++;
+        $players[$playerUpid]{kills}++      if defined $playerUpid;
+        $players[$playerUpid]{humanKills}++ if (defined $playerUpid) and (defined $victimUpid);
+        $players[$playerUpid]{score}++      if defined $playerUpid;
+        $players[$victimUpid]{deaths}++     if defined $victimUpid;
+        if (defined $playerUpid) {
+            if ($currentTime - $spawnTime{$victim} < $safeTime) {
+                $players[$playerUpid]{sks}++;
             }
         }
     }
     elsif ($scoreType eq 'TK') {
-        $players[$player]{tks}++      if defined $player;
-        $players[$player]{score} -= 2 if defined $player;
+        $players[$playerUpid]{tks}++      if defined $playerUpid;
+        $players[$playerUpid]{score} -= 2 if defined $playerUpid;
     }
     elsif ($scoreType eq 'DeathNoMsg') {
-        if (defined $player) {
+        if (defined $playerUpid) {
             #die "DeathNoMsg with no prior spawn at $currentTime"
-            #    if $players[$player]{lastspawn} == 0;
-            $players[$player]{aliveTime} +=
-                $currentTime - $players[$player]{lastSpawn};
-            $players[$player]{lastSpawn} = 0;
+            #    if $players[$playerUpid]{lastspawn} == 0;
+            $players[$playerUpid]{aliveTime} +=
+                $currentTime - $spawnTime{$player};
         }
+        $spawnTime{$player} = 0;
     }
     elsif ($scoreType eq 'Death') {
-        if (defined $player) {
-            $players[$player]{deaths}++;
+        if (defined $playerUpid) {
+            $players[$playerUpid]{deaths}++;
             #die "Death with no prior spawn at $currentTime"
-            #    if not $players[$player]{lastspawn};
-            $players[$player]{aliveTime} +=
-                $currentTime - $players[$player]{lastSpawn};
-            $players[$player]{lastSpawn} = 0;
+            #    if not $spawnTime{$player};
+            $players[$playerUpid]{aliveTime} +=
+                $currentTime - $spawnTime{$player};
         }
+        $spawnTime{$player} = 0;
     }
     elsif ($scoreType eq 'Attack') {
-        $players[$player]{flags}++    if defined $player;
-        $players[$player]{score} += 2 if defined $player;
+        $players[$playerUpid]{flags}++    if defined $playerUpid;
+        $players[$playerUpid]{score} += 2 if defined $playerUpid;
     }
     elsif ($scoreType eq 'FlagCapture') {
-        $players[$player]{CTF}++       if defined $player;
-        $players[$player]{score} += 10 if defined $player;
+        $players[$playerUpid]{CTF}++       if defined $playerUpid;
+        $players[$playerUpid]{score} += 10 if defined $playerUpid;
     }
     else {
         print "*** UNRECOGNIZED SCORE TYPE: $scoreType ***\n";
