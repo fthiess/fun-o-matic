@@ -123,7 +123,7 @@ $main::daemon = SOAP::Transport::HTTP::Daemon
   -> dispatch_to('CsaAgent')
   -> options({compress_threshold => 5000});
 
-print "csaTestServer daemon now running.\n";
+print "csaTestServer daemon now running at ", $main::daemon->url, "\n\n";
 
 $main::daemon->handle;
 
