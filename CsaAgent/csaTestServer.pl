@@ -20,10 +20,10 @@
 # SOAP message is irrelevent.  (2) Any values returned by functions will
 # similarly be named.  (3) If an argument is optional, it may be
 # present in calling SOAP message, missing completely, or present but
-# with a null value.  If a function is unable to perform as expected,
-# it will return a SOAP fault with a descriptive error message.  (4) Any
+# with a null value.  (4) If a function is unable to perform as expected,
+# it will return a SOAP fault with a descriptive error message.  (5) Any
 # extra arguments, beyond those required by a function, will be ignored.
-# (5) All function calls are authenticated by validating a token carried
+# (6) All function calls are authenticated by validating a token carried
 # in the SOAP envelope header; the token can only be created by someone
 # who knows the internal authentication password.
 
@@ -83,6 +83,7 @@ qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::ip = $1;
 # Read the config file, if there is one; if there isn't set up
 # default configuration
 my ($rawText, $configText);
+my $useDefaults = 1;
 
 if (-e $main::configFile) {
     if (open CONFIG, $main::configFile) {
@@ -101,6 +102,7 @@ if (-e $main::configFile) {
                 my ($param, $value) = split(/\s*=\s*/, $_, 2);
                 $main::config{$param} = $value;
             }
+            $useDefaults = 0;
         }
         else {
             CsaUtil::syslog("Config file contents are invalid", 'warning');
@@ -113,12 +115,13 @@ if (-e $main::configFile) {
         CsaUtil::alarm();
     }
 }
-else {
-    # If there's no config file, use defaults
+
+# If there's no config file, or if we can't read it, use defaults
+if ($useDefaults) {
     %main::config = %defaultConfig;
     
     # Create a default syslog server if one named "syslog" responds to pings
-    my $p = Net::Ping->new('udp');  # We use UDP in case we don't have Admin priviledges
+    my $p = Net::Ping->new('icmp');  # Danger: ICMP won't work if not running as Admin
     $main::config{Syslog} = 'syslog' if $p->ping('syslog');
     $p->close();
 }
@@ -205,22 +208,19 @@ sub ps {
 # kill: Send kill signal to all processes in the "pidList" array
 #       argument.
 sub kill {
-    my $success = 1;
+    my $failed = 0;
     my @pidList;
     
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
     
-    (@_ > 1) or die "No message specified"; 
+    (@_ > 1) or die "No processes specified to kill"; 
     my $pidListRef = $envelope->method->{pidList};
     if (defined $pidListRef) {@pidList = @{$pidListRef};}
     else {die "No processes specified to kill";}
-    
-    foreach my $proc (@pidList) {
-        kill(9, $proc) or ($success = 0);
-    }
 
-    $success or die "Some specified processes could not be killed";
+    die "Some specified processes could not be killed"
+        if kill(9, @pidList) < @pidList;
     return;
 }
 #######################################################################
@@ -716,6 +716,95 @@ use Net::Syslog;
 use Win32::API;
 
 #######################################################################
+# Utility subroutine to validate the caller's authentication token.
+# If the token is invalid, an alarm will be sounded and, if configured,
+# a message will be sent to syslog.  All token data will be extracted
+# from the header of the SOAP message CsaAgent is responding to.
+# Authenticate's only argument is the SOAP envelope of the command to
+# be authenticated.  Note that if the AuthPassword config parameter
+# has been deleted, then authentication will be disabled
+{
+    my %tokenCache;
+    
+    sub authenticate {
+        my ($envelope) = shift;
+        
+        my ($pack, $file, $line, $subname, $hasargs, $wantarray,
+            $evaltext, $is_require) = caller(1);
+        $subname =~ s/.*:://;
+
+        my $password = $main::config{AuthPassword};
+
+        my $headerHash = $envelope->header;
+        my $timeStamp = $headerHash->{timeStamp};
+        my $authToken = $headerHash->{authToken};
+    
+        return if not defined $password;       # Authentication disabled
+    
+        if (defined $timeStamp and
+            defined $authToken and
+            not defined $tokenCache{$authToken} and
+            abs(time - $timeStamp) <= $main::authWindow) {
+                my $token = sha1_base64($password, $timeStamp, $main::ip)."=";
+                if ($authToken eq $token) {
+                    $tokenCache{$authToken} = $timeStamp;    # Cache token so it can't be used again
+                    if (keys %tokenCache > $main::authGCLimit) {
+                        while ( my ($at, $tm) = each(%tokenCache) ) {   # Garbage collection
+                            delete $tokenCache{$at} if abs ($tm - time) > $main::authWindow;
+                        }
+                    }
+                    return;  # Token has properly authenticated
+                }
+        }
+        
+        CsaUtil::syslog("Authentication failure executing command $subname", "alert");
+        CsaUtil::alarm();
+        die "Authentication failure";
+    }
+}
+#######################################################################
+
+#######################################################################
+# Utility subroutine to send a message to syslog, if a syslog server
+# has been configured
+{
+    my $syslogObj;
+    
+    sub syslog {
+        return if not defined $main::config{Syslog};
+        
+        my ($message, $priority) = @_;
+        
+        if (not defined $syslogObj) {
+            $syslogObj = new Net::Syslog(SyslogHost => $main::config{Syslog},
+                                         Name       => "CsaAgent",
+                                         Facility   => 'authpriv',
+                                         Priority   => 'info');
+        }
+    
+        $syslogObj->send($message, Priority => $priority);
+        return;
+    }
+}
+#######################################################################
+
+#######################################################################
+# Utility subroutine to play an "alarm" sound on the PC built-in
+# speaker
+sub alarm {
+    Win32::API->Import('kernel32', 'LONG Beep (LONG frequency, LONG duration)')
+        or return 0;
+        
+    Beep(2000, 1000);
+    Beep(1500,  500);
+    Beep(2000, 1000);
+    Beep(1500,  500);
+    
+    return;
+}
+#######################################################################
+
+#######################################################################
 # Utility subroutine to recursively receive remote source into local
 # target using an established ftp session
 sub ftpPut {
@@ -775,92 +864,5 @@ sub ftpGet {
     closedir($handle);
     
     return $resultText;
-}
-#######################################################################
-
-#######################################################################
-# Utility subroutine to play an "alarm" sound on the PC built-in
-# speaker
-sub alarm {
-    Win32::API->Import('kernel32', 'LONG Beep (LONG frequency, LONG duration)')
-        or return 0;
-    Beep(2000, 1000);
-    Beep(1500,  500);
-    Beep(2000, 1000);
-    Beep(1500,  500);
-    return;
-}
-#######################################################################
-
-#######################################################################
-# Utility subroutine to validate the caller's authentication token.
-# If the token is invalid, an alarm will be sounded and, if configured,
-# a message will be sent to syslog.  All token data will be extracted
-# from the header of the SOAP message CsaAgent is responding to.
-# Authenticate's only argument is the SOAP envelope of the command to
-# be authenticated.  Note that if the AuthPassword config parameter
-# has been deleted, then authentication will be disabled
-{
-    my %tokenCache;
-    
-    sub authenticate {
-        my ($envelope) = @_;
-        
-        my ($pack, $file, $line, $subname, $hasargs, $wantarray,
-            $evaltext, $is_require) = caller(1);
-        $subname =~ s/CsaAgent:://;
-        
-        my $password = $main::config{AuthPassword};
-
-        my $headerHash = $envelope->header;
-        my $timeStamp = $headerHash->{timeStamp};
-        my $authToken = $headerHash->{authToken};
-    
-        return if not defined $password;       # Authentication disabled
-    
-        if (defined $timeStamp and
-            defined $authToken and
-            not defined $tokenCache{$authToken} and
-            abs(time - $timeStamp) <= $main::authWindow) {
-                my $token = sha1_base64($password, $timeStamp, $main::ip)."=";
-                if ($authToken eq $token) {
-                    $tokenCache{$authToken} = $timeStamp;    # Cache token so it can't be used again
-                    if (keys %tokenCache > $main::authGCLimit) {
-                        while ( my ($at, $tm) = each(%tokenCache) ) {   # Garbage collection
-                            delete $tokenCache{$at} if abs ($tm - time) > $main::authWindow;
-                        }
-                    }
-                    return;  # Token has properly authenticated
-                }
-        }
-        
-        CsaUtil::syslog("Authentication failure executing command $subname", "alert");
-        CsaUtil::alarm();
-        die "Authentication failure";
-    }
-}
-#######################################################################
-
-#######################################################################
-# Utility subroutine to send a message to syslog, if a syslog server
-# has been configured
-{
-    my $syslogObj;
-    
-    sub syslog {
-        return if not defined $main::config{Syslog};
-        
-        my ($message, $priority) = @_;
-        
-        if (not defined $syslogObj) {
-            $syslogObj = new Net::Syslog(SyslogHost => $main::config{Syslog},
-                                         Name       => "CsaAgent",
-                                         Facility   => 'authpriv',
-                                         Priority   => 'info');
-        }
-    
-        $syslogObj->send($message, Priority => $priority);
-        return;
-    }
 }
 #######################################################################
