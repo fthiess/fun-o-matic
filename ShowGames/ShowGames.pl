@@ -113,6 +113,7 @@ my %defaultProcesses =
     'c:\windows\system32\wisptis.exe' => 1,
     'c:\program files\steam\lsclient.exe' => 1,
     'c:\program files\microsoft games\rise of nations\rise.exe' => 1,
+    'c:\windows\system32\alg.exe' => 1,
     'c:\windows\system32\dwwin.exe' => 1,        # Do we really want to hide this one?
 );
 
