@@ -61,6 +61,7 @@ use CGI qw( :standard *table *Tr *pre );
 use CGI::Carp qw( fatalsToBrowser );
 use FindBin qw( $Bin );
 use Time::HiRes qw( time );
+use Socket;
 use threads;
 use Thread::Running;
 use lib qw(.);          # Must have a copy of CsaAgent.pm in the same directory for now
