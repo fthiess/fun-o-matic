@@ -43,6 +43,15 @@
 # ***** END LICENSE BLOCK *****
 
 
+# Development Notes:
+# - Displayed round start time seems to be off by an hour from what
+#   parser says it should be
+# - Firefox doesn't reload the kill map, probably thinking it hasn't
+#   changed; is there a way to force it to reload it?
+
+# Future:
+# - Rotating 3D kill map; maybe use Flash?
+
 use strict;
 
 use CGI qw/:standard *table *Tr/;
@@ -75,7 +84,10 @@ my $myURL = url;
 
 my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass, {RaiseError => 1});
 
-print header, start_html('bfXML Game Statistics');
+print header,
+      start_html({title=>'bfXML Game Statistics',
+                  style=>'bfXML.css'});
+
 print h5('NOTICE: This version is incomplete; it is for testing only!');
 
 my $show = param('show');
@@ -379,7 +391,7 @@ sub roundInfo {
     print "Map: $map", br;
     print "Game Mode: $gameMode", br;
     my ($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $isdst) = localtime( $logBaseTime + $roundStartTime );
-    my $date = sprintf "%4d-%02d-%02d %02d:%02d", $year+1900, $mon, $mday, $hour, $min;
+    my $date = sprintf "%4d-%02d-%02d %02d:%02d", $year+1900, $mon+1, $mday, $hour, $min;
     print "Round Start Time: $date", br;
     print "Round Duration: ", Hms($roundEndTime - $roundStartTime), br;
     print "Time Limit: $timeLimit", br;
@@ -465,7 +477,8 @@ sub roundInfo {
     KillMap($roundID);
     print img{src=>$resultFile};
     
-    print hr, h1('More cool stuff will go here later (like a cross-kill grid and range chart)');
+    print hr, h1('More cool stuff will go here later (like a cross-kill\n'.
+                 'grid, favorite weapons, and range chart, etc.)');
     return;
 }
 
