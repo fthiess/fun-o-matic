@@ -153,7 +153,7 @@ print header,
       start_div({align=>'center'}),
       img({src=>"$rsrcDir/title.png",
            alt=>"Hand o' God"}),
-      p;
+      "\n";
 
 #######################################################################
 # JavaScript code used by Hog
@@ -261,11 +261,10 @@ print Tr({class=>'helpText'},
 
 print end_table;
 
-print p,
-      submit({name=>'Execute', value=>'Execute', onClick=>'return SafetyCheck()'}), " ",
+print submit({name=>'Execute', value=>'Execute', onClick=>'return SafetyCheck()'}), " ",
       submit({name=>'Refresh', value=>'Refresh'}), " ",
       button({name=>'Check All', onClick=>'CheckAll(document.cmdEntry.actOn)'}), " ",
-      button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'}), br, br, "\n";
+      button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'}), br, "\n";
 
 print i($statusTime), "\n";
 
