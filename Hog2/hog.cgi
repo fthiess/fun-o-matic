@@ -21,6 +21,7 @@
 #   with font sizes and text box background colors)
 # - Need icons for machines in "inactive" and "no data" status
 # - Get rid of "Working. . ." when execution finishes, before displaying results
+# - Add logging: record commands issued, stations, time, and user IP address
 
 # New CsaAgent Features / Improvements
 # - Consider adding a "killByName" feature to CsaAgent to kill processes by
@@ -53,6 +54,7 @@ use strict;
 
 use CGI qw( :standard *table *Tr *pre );
 use CGI::Carp qw( fatalsToBrowser );
+use Config::Properties;
 use FindBin qw( $Bin );
 use Time::Format;
 use Time::HiRes qw( gettimeofday tv_interval );
@@ -78,8 +80,9 @@ my $configFile = "$Bin/hog2.conf";   # Configuration file to be used by Hog2
 #    die "couldn't run config file $configFile"        unless $result;
 #}
 
-# The file where ShowGames saves PC status for the current scan cycle
-my $showGamesFile = '/var/www/html/ShowGames/usage.csv';
+my $showGamesDir  = '/var/www/html/ShowGames';   # Directory where ShowGames lives
+my $showGamesFile = 'usage.csv';                 # ShowGames current station status file
+my $modeFile      = 'StationAvailability.conf';  # ShowGames station mode file
 
 # CsaAgent parameters
 my $csaPort = 8013;
@@ -258,10 +261,14 @@ my @hogCmds = (
     ['identify',     "Have PC say its station name", "", "", ""],
     ['wakeUp',       "Turn PC power on", "", "", ""],
     ['ping',         "Ping stations", "", "", ""],
+    ['setAvail',     "Set stations to 'available' mode", "", "", ""],
+    ['setMtc',       "Set stations to 'maintenance' mode", "", "", ""],
+    ['setNoChg',     "Set stations to 'no charge' mode", "", "", ""],
               );
  
 
 my (@sgItems, $signature, $station, $state, $name, $icon, $totalStartTime);
+my $statusTime;
 my (@stationIcon, @stationProc);
 
 #######################################################################
@@ -274,10 +281,15 @@ for (my $i=1; $i<=@stationInfo; $i++) {
     $stationProc[$i] = '';
 }
 
-open USAGE, $showGamesFile or die "Can't open station status file $showGamesFile";
+open USAGE, "$showGamesDir/$showGamesFile"
+    or die "Can't open station status file $showGamesDir/$showGamesFile";
 
 while (<USAGE>) {
     chomp; @sgItems = split /, /;
+    
+    if (not $statusTime) {
+        $statusTime = "Status as of $sgItems[2]-$sgItems[3]-$sgItems[0]  $sgItems[4]:$sgItems[5]";
+    }
     
     $signature = $sgItems[7];
     $signature =~ tr/A-Z/a-z/;   # Convert process path (not a "signature" yet) to lower case
@@ -414,8 +426,9 @@ print end_table;
 print p,
       submit(name=>'Execute'), " ",
       button({name=>'Check All', onClick=>'CheckAll(document.cmdEntry.actOn)'}), " ",
-      button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'});
+      button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'}), br, "\n";
 
+print i($statusTime, br), "\n";
 
 #######################################################################
 # Now print the game station grid
@@ -704,6 +717,45 @@ sub execMethod {
         elsif ($command eq 'ping') {
             $output = pre( `ping -c 3 $stationInfo[$stn][1]` );
         }
+
+        elsif ($command eq 'setAvail' or
+               $command eq 'setMtc'   or
+               $command eq 'setNoChg'     ) {
+            
+            my $newMode;
+            
+            if ($command eq 'setMtc') {
+                $newMode = 'Maintenance';
+            }
+            elsif ($command eq 'setNoChg') {
+                $newMode = 'No Charge';
+            }
+            else {
+                $newMode = 'Available';
+            }
+            # Can we do read/write in one step with a rewind?
+            open PROPS, "< $showGamesDir/$modeFile"
+                or die "unable to open mode file $showGamesDir/$modeFile";
+
+            my $pcMode = new Config::Properties();
+            $pcMode->load(*PROPS);   # Why the typeglob?
+
+            close(PROPS);
+            
+            open PROPS, "> $showGamesDir/$modeFile"
+                or die "unable to open mode file $showGamesDir/$modeFile for writing";
+
+            $pcMode->setProperty($pcName, $newMode);  # is config case sensitive?
+            $pcMode->format( '%s = %s' );
+            $pcMode->store(*PROPS, 
+                              "Station availability as set ".
+                              "by HOG to ".
+                              "'Available', 'No Charge' or 'Maintenance'");
+            close(PROPS);
+    
+            $output = "$pcName now set to $newMode";
+        }
+
 
 	else {
 	    $output = "Command not recognized or not implemented by Hog";
