@@ -87,7 +87,7 @@ unless (my $result = do $configFile) {
 
 
 #######################################################################
-# Initialize data structures used internally
+# Variables used internally
 #######################################################################
 my (@sgItems, $signature, $station, $state, $name, $icon);
 my $statusTime;
@@ -241,8 +241,9 @@ for (my $row=0; $row < scalar @grid; $row++) {
     print end_Tr, "\n";
 }
 
-print end_table, end_form, end_div;
+print end_table;
 
+print "$statusTime\n";
 
 print end_html;
 exit;
