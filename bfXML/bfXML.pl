@@ -134,16 +134,17 @@ $parser->parse(Source => {SystemId => $logFile});
 print "\nParse complete!\n\n";
 
 print "PLAYERS WE SAW IN GAME:\n\n";
-print "                           Sc Kil Dth TKs Flg\n";
+print "                           Sc Kil Dth TKs Flg CTF\n";
 for (my $i=0; $i<@players; $i++) {
 
-    printf "%25s %3d %3d %3d %3d %3d\n",
+    printf "%23s %3d %3d %3d %3d %3d %3d\n",
         $players[$i]{name},
         $players[$i]{score},
         $players[$i]{kills},
         $players[$i]{deaths},
         $players[$i]{tks},
-        $players[$i]{flags};
+        $players[$i]{flags},
+        $players[$i]{CTF};
 }
 
 print "\n\nVEHICLES WE SAW DESTROYED IN GAME:\n";
@@ -354,6 +355,7 @@ sub eventCreatePlayer {
                         deaths   => 0,
                         tks      => 0,  # Team kills
                         flags    => 0,  # Flags captured
+                        CTF      => 0,  # CTF flags captured
                         points   => 0,  # Skill points earned
                         liveTime => 0,  # Time played in game
                         };
@@ -422,6 +424,13 @@ sub eventScoreEvent {
     my $player = $pid2upid{ $parameters{player_id} };
     my $victim = $pid2upid{ $parameters{victim_id} };
     my $scoreType = $parameters{score_type};
+
+    if (defined $player  or defined $victim) {
+        printTime($currentTime);
+        print "SCORE EVENT: $scoreType, Player=",
+            $parameters{player_id}, ", Victim=",
+            $parameters{victim_id}, "\n";
+    }
     
     if ($scoreType eq 'Kill') {
         $players[$player]{kills}++  if defined $player;
@@ -429,7 +438,7 @@ sub eventScoreEvent {
         $players[$victim]{deaths}++ if defined $victim;
     }
     elsif ($scoreType eq 'TK') {
-        $players[$player]{kills}++    if defined $player;
+        #$players[$player]{kills}++    if defined $player;
         $players[$player]{tks}++      if defined $player;
         $players[$player]{score} -= 2 if defined $player;
         $players[$victim]{deaths}++   if defined $victim;
@@ -437,16 +446,20 @@ sub eventScoreEvent {
     elsif ($scoreType eq 'DeathNoMsg') {
     }
     elsif ($scoreType eq 'Death') {
-        $players[$player]{deaths}++ if defined $victim;
+        $players[$player]{deaths}++ if defined $player;
     }
     elsif ($scoreType eq 'Attack') {
         $players[$player]{flags}++    if defined $player;
         $players[$player]{score} += 2 if defined $player;
     }
+    elsif ($scoreType eq 'FlagCapture') {
+        $players[$player]{CTF}++       if defined $player;
+        $players[$player]{score} += 10 if defined $player;
+    }
     else {
         print "UNRECOGNIZED SCORE TYPE: $scoreType\n";
     }
-    
+
     return;
 }
 #######################################################################
