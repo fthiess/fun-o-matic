@@ -436,9 +436,9 @@ print end_table;
 print p,
       submit(name=>'Execute'), " ",
       button({name=>'Check All', onClick=>'CheckAll(document.cmdEntry.actOn)'}), " ",
-      button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'}), br, "\n";
+      button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'}), br, br, "\n";
 
-print i($statusTime, br), "\n";
+print i($statusTime), "\n";
 
 #######################################################################
 # Now print the game station grid
@@ -746,9 +746,9 @@ sub execMethod {
 
         my $pcMode = new Config::Properties();
         
-        open MODES, "> $showGamesDir/$modeFile"
+        open MODES, "< $showGamesDir/$modeFile"
             or die "unable to open mode file $showGamesDir/$modeFile for writing";
-        $pcMode->load(*PROPS);
+        $pcMode->load(*MODES);
         close MODES;
         
         open MODES, "> $showGamesDir/$modeFile"
