@@ -65,7 +65,7 @@
 
 use strict;
 
-our $VERSION = '2.0.0';
+our $VERSION = '2.0.1';
 
 
 #######################################################################
@@ -132,7 +132,8 @@ use Digest::SHA1 qw(sha1_base64);  # For config file integrity check
 use FindBin qw($Bin);              # To locate the directory CsaAgent lives in
 use MIME::Base64;                  # For config file integrity check
 use Net::Ping;                     # To determine if a default syslog server exists
-use Socket;                        # Has some functions needed to decode address of incoming SOAP commands
+use Sys::Hostname;                 # To determine hostname
+use Socket;                        # Has some functions needed to decode IP addresses
 
 
 sub Init {
@@ -144,12 +145,12 @@ sub Init {
     # This code will generally be running as services are starting up during
     # the computer's boot process, but networking starts up late in the boot;
     # the following code tries to set the local IP address, and keeps trying
-    # until networking is started
+    # until networking is started and the IP address can be determined.
     do {
-        qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;
-        $main::myIP = $1;
-        PerlSvc::Sleep(10) if $main::myIP eq '0.0.0.0';
-    } until $main::myIP ne '0.0.0.0';
+        $main::myHostName = hostname();
+        $main::myIP = inet_ntoa( (gethostbyname($main::myHostName))[4] );
+        PerlSvc::Sleep(30) if $main::myIP eq '127.0.0.1';
+    } until $main::myIP ne '127.0.0.1';
     
     # Set up CsaAgent's default configuration
     my %defaultConfig =
