@@ -108,7 +108,8 @@ my %defaultProcesses =
     'c:\cygwin\usr\sbin\inetd.exe' => 1,
     'c:\cygwin\bin\cygrunsrv.exe' => 1,
     'c:\cygwin\usr\sbin\sshd.exe' => 1, 
-    'C:\WINDOWS\System32\ATICAV~1.SCR' => 1,
+    'c:\windows\system32\aticav~1.scr' => 1,
+    'c:\program files\java\j2re1.4.2_04\bin\jusched.exe' => 1,
 );
 
 # read current station availability status
