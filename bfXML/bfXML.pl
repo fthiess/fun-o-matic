@@ -3,7 +3,21 @@
 # Program to parse BF1942 XML log file; only works with BF1942 v1.6
 # FJT, February 2004
 
+# There are three parts to this program:
+# Part 1: The main program, which just sets up some global data structures
+#         and calls XML::Parser.
+# Part 2: Handlers for SAX events. These are called by XML::Parser::PerlSAX.
+# Part 3: Handlers for in-game events.  These events are all different
+#         variations of bf:event that are caught in Part 2, and are all
+#         called by the end_element handler in Part 2 when a bf:event
+#         tag is closed.
 
+
+#######################################################################
+#######################################################################
+# PART 1: Main Program
+#######################################################################
+#######################################################################
 use strict;
 
 use XML::Parser::PerlSAX;
@@ -139,6 +153,8 @@ for my $key (keys %vehicles) {
 exit;
 
 #######################################################################
+#######################################################################
+# PART 2: Handlers for SAX Events
 #######################################################################
 #######################################################################
 
@@ -298,8 +314,8 @@ sub endParam {
 }
 #######################################################################
 #######################################################################
+# PART 3: Handlers for In-Game Events
 #######################################################################
-# Handlers for in-game events
 #######################################################################
 sub eventRoundInit {
     $settings{initTime} = $currentTime;
