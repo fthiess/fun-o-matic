@@ -37,7 +37,7 @@ my @userTime = @$timeRef;
 my @memory   = @$memRef;
 my @path     = @$pathRef;
 
-print "Running Processes:\n",
+print "Running Processes returned by ps:\n",
     "PID   Name                   User Mode Time  Memory   Path to Executable\n";
 my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
 foreach my $index (@indexSortedByPid) {
@@ -50,15 +50,47 @@ foreach my $index (@indexSortedByPid) {
 }
 
 #######################################################################
-#($success, $answer) = $obj->kill(212, 664);
-#print "kill: Success=$success, Response to kill: $answer\n";
+@result = $obj->reportAll;
+$success = shift @result;
+
+@procId        = @{$result[0]};   # Process IDs for each process
+@name          = @{$result[1]};   # Names of each process
+@userTime      = @{$result[2]};   # User time spent by each process
+@memory        = @{$result[3]};   # Current memory usage of each process (bytes)
+@path          = @{$result[4]};   # Process path names for each process
+
+my $left       = $result[5];      # Left audio channel volume
+my $right      = $result[6];      # Right audio channel volume
+
+my $idleTime   = $result[7];      # Seconds since last user input
+my $sinceStart = $result[8];      # Seconds since last machine boot
+
+print "Running Processes returned by reportAll:\n",
+    "PID   Name                   User Mode Time  Memory   Path to Executable\n";
+@indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
+foreach my $index (@indexSortedByPid) {
+    printf "%4d  %-20s   %11.6f    %6dK   %s\n",
+        $procId[$index],
+        $name[$index],
+        $userTime[$index],
+        int($memory[$index]/1024),
+        $path[$index];
+}
+
+print "Volume levels returned by reportAll: $left/$right\n";
+
+print "idleTime=$idleTime, sinceStart=$sinceStart\n";
 
 #######################################################################
-($success, my $idleTime, my $sinceStart) = $obj->idle;
+#($success, $answer) = $obj->killPID(212, 664);
+#print "killPID: Success=$success, Response to kill: $answer\n";
+
+#######################################################################
+($success, $idleTime, $sinceStart) = $obj->idle;
 print "idle: Success=$success, idleTime=$idleTime, sinceStart=$sinceStart\n";
 
 #######################################################################
-($success, my $left, my $right) = $obj->volume;
+($success, $left, $right) = $obj->volume;
 print "volume: Success=$success, Reply=$left/$right\n";
 
 #######################################################################
@@ -78,7 +110,7 @@ else {
 print "say: Success=$success, Response to say: $answer\n";
 
 #######################################################################
-($success, $answer) = $obj->beep(2000, 1000);
+($success, $answer) = $obj->beep(2000, 1000, 3);
 print "beep: Success=$success, Response to beep: $answer\n";
 
 #######################################################################

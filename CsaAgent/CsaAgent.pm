@@ -117,13 +117,54 @@ sub ps {
 }
 
 #######################################################################
-sub kill {
+sub reportAll {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->reportAll( Utilities::authentication($self) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    my $arghash = $response->method;
+    return wantarray ? (1, $arghash->{procId},
+                           $arghash->{name},
+                           $arghash->{userTime},
+                           $arghash->{memory},
+                           $arghash->{path},
+                           
+                           $arghash->{left},
+                           $arghash->{right},
+                           
+                           $arghash->{idleTime},
+                           $arghash->{sinceStart},
+                           ) : 1;
+}
+
+#######################################################################
+sub killPID {
     my $self = shift;
 
     my $soapObj = $self->{soapObj};
 
     my $response = $soapObj->kill( Utilities::authentication($self),
                                    SOAP::Data->name(pidList => \@_) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, '') : 1;
+}
+
+#######################################################################
+sub killName {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->kill( Utilities::authentication($self),
+                                   SOAP::Data->type('string')->name(procName => $_[0]) );
 
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;
@@ -158,9 +199,7 @@ sub volume {
         return wantarray ? (0, $response->faultstring) : 0;
         }
     return wantarray ? (1, $response->method->{left}, $response->method->{right}) : 1;
-
 }
-
 
 #######################################################################
 sub play {

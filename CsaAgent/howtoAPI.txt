@@ -94,13 +94,47 @@ on the remote machine.
     }
 
 -----------------------------------------------------------------------
-KILL:
+REPORTALL:
+
+Returns a the same data returned by the "ps", "volume", and "idle" methods,
+all combined together.  This method is intended to support applications that
+need to do regular polling of remote machine status.
+
+    my @result = $csa->reportAll;
+    $success = shift @result;
+    
+    my @procId     = @{$result[0]};   # Process IDs for each process
+    my @name       = @{$result[1]};   # Names of each process
+    my @userTime   = @{$result[2]};   # User time spent by each process
+    my @memory     = @{$result[3]};   # Current memory usage of each process (bytes)
+    my @path       = @{$result[4]};   # Process path names for each process
+    
+    my $left       = $result[5];      # Left audio channel volume
+    my $right      = $result[6];      # Right audio channel volume
+    
+    my $idleTime   = $result[7];      # Seconds since last user input
+    my $sinceStart = $result[8];      # Seconds since last machine boot
+
+-----------------------------------------------------------------------
+KILLPID:
 
 Kills processes running on the remote machine, specified by a list of process IDs.
 Note that the method will return a failure if even one of the processes listed
-can't be killed.
+can't be signaled.  Note that success or failure is determined by whether the
+signals could be sent, not whether the processes are actually killed or not.
 
-    $success = $csa->kill(212, 664, 1137);
+    $success = $csa->killPID(212, 664, 1137);
+
+-----------------------------------------------------------------------
+KILLNAME:
+
+Kills processes running on the remote machine whose names match the parameter
+the method is called with.  Note that the method will return a failure if even
+one of the matching processes can't be signaled.  Note that success or failure
+is determined by whether the signals could be sent, not whether the processes
+are actually killed or not.
+
+    $success = $csa->killName('BF 1942.exe');
 
 -----------------------------------------------------------------------
 IDLE:

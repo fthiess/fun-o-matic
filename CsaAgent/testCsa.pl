@@ -66,16 +66,55 @@ if ($command eq 'ps') {
     print "*** Test of $command finished\n";
 }
 
+# Test reportAll function
+elsif ($command eq 'reportAll') {
+    print "*** Starting test of $command\n";
+    
+    $response = $soap->ps(&authentication);
+    
+    if ($response->fault) {
+        print "$command failed: ", $response->faultstring, "\n";
+    }
 
-# Test kill function
+    my $arghash = $response->method;
+    my @procId     = @{$arghash->{procId}};
+    my @name       = @{$arghash->{name}};
+    my @path       = @{$arghash->{path}};
+    my @userTime   = @{$arghash->{userTime}};
+    my @memory     = @{$arghash->{memory}};
+    my $left       = $arghash->{left};
+    my $right      = $arghash->{right};
+    my $idleTime   = $arghash->{idleTime};
+    my $sinceStart = $arghash->{sinceStart};
 
-elsif ($command eq 'kill') {
+
+    print "Running Processes:\n",
+        "PID   Name                   User Mode Time  Memory   Path to Executable\n";
+    my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
+    foreach my $index (@indexSortedByPid) {
+        printf "%4d  %-20s   %11.6f    %6dK   %s\n",
+            $procId[$index],
+            $name[$index],
+            $userTime[$index],
+            int($memory[$index]/1024),
+            $path[$index];
+    }
+    
+    print "Volume levels = $left/$right\n";
+    print "Idle Time = $idleTime seconds, Time since last boot = $sinceStart seconds\n";
+    
+    print "*** Test of $command finished\n";
+}
+
+# Test killPID function
+
+elsif ($command eq 'killPID') {
     print "*** Starting test of $command\n";
     
     shift;
     my @pidList = @ARGV;
     
-    $response = $soap->kill(&authentication, SOAP::Data->name(pidList => \@pidList));
+    $response = $soap->killPID(&authentication, SOAP::Data->name(pidList => \@pidList));
     
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
@@ -84,6 +123,20 @@ elsif ($command eq 'kill') {
     print "*** Test of $command finished\n";
 }
 
+# Test killPID function
+
+elsif ($command eq 'killName') {
+    print "*** Starting test of $command\n";
+    
+    $response = $soap->killName(&authentication,
+                                SOAP::Data->name(procName => $ARGV[1]));
+    
+    if ($response->fault) {
+        print "$command failed: ", $response->faultstring, "\n";
+    }
+    
+    print "*** Test of $command finished\n";
+}
 
 # Test volume function
 
@@ -380,7 +433,8 @@ elsif ($command eq 'beep') {
     $response = $soap->beep(
                     &authentication,
                     SOAP::Data->type('int')->name(frequency => $ARGV[1]),
-                    SOAP::Data->type('int')->name(duration  => $ARGV[2]));
+                    SOAP::Data->type('int')->name(duration  => $ARGV[2]),
+                    SOAP::Data->type('int')->name(repeat    => $ARGV[3]));
     
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";

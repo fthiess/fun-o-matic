@@ -13,15 +13,17 @@
 # Forrest Thiessen (SOAP-based version with expanded capabilities)
 
 # In progress for version 2.1:
-# - Beep repetition
-# - Out of range volume level checks
-# - killName
-# - Add a "reportAll" method to CsaAgent that returns processes,
-#   volume level, idle time, boot time, CD present, blockInput status, etc.
 # - See if authenticate method of bypassing null parameter problem will
 #   work for other subs
 # - drives command shows some serial numbers as negative; maybe it
 #   should be displayed as an unsigned integer instead of signed?
+# - Try compiling with smaller set of includes to reduce memory footprint
+
+# Test List:
+# - Beep repetition
+# - killName
+# - volume level out of range
+# - reportAll
 
 
 use strict;
@@ -209,12 +211,12 @@ use FindBin qw( $Bin );                  # config, play
 use MIME::Base64;                        # config
 use Net::FTP;                            # putFiles, getFiles
 use Time::HiRes qw( time usleep );       # authCheck, beep
-use Win32;                               # idle, msgBox
+use Win32;                               # idle, msgBox, reportAll
 use Win32::OLE;                          # say
 use Win32::Process;                      # launch
-use Win32::Process::Info;                # ps
+use Win32::Process::Info;                # ps, reportAll, killName
 use Win32::Sound;                        # play
-use Win32::API;                          # volume, idle, beep
+use Win32::API;                          # volume, idle, beep, reportAll
 use Win32API::File 0.08 qw( :ALL );      # drives
 use Win32API::Registry 0.21 qw( :ALL );  # shutdown
 
@@ -277,27 +279,34 @@ sub ps {
 
     return SOAP::Data -> name(procId   => \@procId),
            SOAP::Data -> name(name     => \@name),
-	   SOAP::Data -> name(path     => \@path),
            SOAP::Data -> name(userTime => \@userTime),
-           SOAP::Data -> name(memory   => \@memory);
+           SOAP::Data -> name(memory   => \@memory),
+           SOAP::Data -> name(path     => \@path);
 }
 #######################################################################
 
 #######################################################################
-# reportAll: Returns lots of information about what's going on on the
+# reportAll: Returns lots of information about what's going on in the
 #            PC running CsaAgent.  This is intended primarily for use
 #            by a management program that periodically polls all
-#            CsaAgents.
-#   - processes
-#   - volume level
-#   - idle time
-#   - boot time
-#   - blockInput status
+#            CsaAgents.  The data returned by this method is a
+#            a combination of what you would get from the ps, volume,
+#            and idle methods.
 sub reportAll {
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
 
-    return;
+    # To do our dirty work we're going to hijack the ps, volume and idle
+    # methods; for the sake of efficiency, we turn off authentication
+    # while we're doing so, then set it back the way it was when we're done.
+    my $password = $main::config{authPassword};
+    delete $main::config{authPassword};
+    
+    my $result = ps(0), volume(0), idle(0);
+
+    $main::config{authPassword} = $password if defined $password;
+
+    return $result;
 }
 #######################################################################
 
@@ -316,29 +325,38 @@ sub killPID {
     if (defined $pidListRef) {@pidList = @{$pidListRef};}
     else {die "No processes specified to kill";}
 
-    die "kill: Some specified processes could not be killed"
+    die "kill: Some specified processes could not be signaled"
         if kill(9, @pidList) < @pidList;
     return;
 }
 #######################################################################
 
 #######################################################################
-# killName: Send kill signal to all processes whose names are given
-#           in the "procNames" array argument.
+# killName: Send kill signal to all processes whose names are the same
+#           as one specified in an argument (on XP multiple processes
+#           can have the same name).
 sub killName {
-    my $failed = 0;
-    my @pidList;
     
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
     
     (@_ > 1) or die "kill: No processes specified to kill"; 
-    my $pidListRef = $envelope->method->{pidList};
-    if (defined $pidListRef) {@pidList = @{$pidListRef};}
-    else {die "No processes specified to kill";}
+    my $procName = $envelope->method->{procName};
+    die "No processes specified to kill" if not defined $procName;
 
-    die "kill: Some specified processes could not be killed"
-        if kill(9, @pidList) < @pidList;
+    my $pi = Win32::Process::Info->new();
+    my @info = $pi->GetProcInfo();
+    
+    my $failed = 0;
+    foreach my $proc (@info) {
+        if (defined $proc->{ExecutablePath}) {
+            if ($proc->{Name} eq $procName) {
+                $failed = 1 if not kill(9, $proc->{Handle});
+            }
+        }
+    }
+
+    die "kill: Some specified processes could not be signaled" if $failed;
     return;
 }
 #######################################################################
@@ -488,7 +506,7 @@ sub beep {
     
     for (my $i=0; $i<$repeat; $i++) {
         Beep($frequency, $duration);
-        usleep 500000;
+        usleep 500000;       # 0.5 second quiet interval between repetitions
     }
     
     return;
@@ -863,19 +881,18 @@ use Win32::API;
     my %tokenCache;
     
     sub authenticate {
+        my $password = $main::config{authPassword};
+        return if not defined $password;       # Authentication disabled if no password set
+        
         my ($envelope) = shift;
 
         my ($pack, $file, $line, $method, $hasargs, $wantarray,
             $evaltext, $is_require) = caller(1);
         $method =~ s/.*:://;      # Name of method asking for authentication
 
-        my $password = $main::config{authPassword};
-
         my $headerHash = $envelope->header;
         my $timeStamp = $headerHash->{timeStamp};
         my $authToken = $headerHash->{authToken};
-    
-        return if not defined $password;       # Authentication disabled if no password set
 
         if (defined $timeStamp and
             defined $authToken and

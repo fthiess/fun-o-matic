@@ -21,15 +21,8 @@
 #   - Why does volume command sometimes affect Counter-Strike, and sometimes not?
 #   - Need a command-line tool for sending messages to CsaAgent; something
 #     suitable for including in croned shell scripts (for example: to make
-#     a script that will automatically shut everything down at closing time)
-#   - Consider adding a "killByName" feature to CsaAgent to kill processes by
-#     name or regex
-#   - Add a "poll" method to CsaAgent that returns processes,
-#     volume level, idle time, boot time, CD present, blockInput status, etc.
-#     "poll" would be used by ShowGames2 scans, instead of "ps"
-
-
-# Development Notes:
+#     a script that will automatically shut everything down at closing time).
+#     This tool can completely replace apiTest.pl and testCsa.pl.
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
 #     as integer items; a structure with both int and untyped items
@@ -144,6 +137,8 @@ CsaAgent Change Log:
    rather than just setting volume to 0 or 255 (to be more resilient
    in the face of a Hog user inadvertently leaving an argument
    in place from a previous command).
+ - Made authentication subroutine bypass all processing (instead of
+   most processing) if authentication is disabled.
 
 
 2.0.2 (18 May 2004):
