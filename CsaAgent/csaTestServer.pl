@@ -6,24 +6,24 @@
 # FJT 11 Jan 2004, based on earlier HTTP-based csaClient by GJB
 
 # Features added since last HTTP-based version:
-#   - Changed interface from HTTP to SOAP
+#   - Changed interface from WWW to SOAP
 #   - Persistent (and encrypted) configuration
 #   - Authentication of commands
-#   - Security warnings optionally logged to syslog
+#   - Security warnings optionally logged to a remote syslog server
 #   - New functions: idle, beep, drives, getFiles
 #   - Fixed volume function so that it works correctly
-#   - Added compression for large data returns
+#   - Added compression on large data returns
 #   - Error checking, so that failures will be both graceful and reported
 
-# General principles:  All arguments to functions must be named; since
+# General principles:  (1) All arguments to functions must be named; since
 # they are interpreted based on their names, their order in the invoking
-# SOAP message is irrelevent.  Any values returned by functions will
-# similarly be named.  If an argument is optional, it may be
+# SOAP message is irrelevent.  (2) Any values returned by functions will
+# similarly be named.  (3) If an argument is optional, it may be
 # present in calling SOAP message, missing completely, or present but
 # with a null value.  If a function is unable to perform as expected,
-# it will return a SOAP fault with a descriptive error message.  Any
+# it will return a SOAP fault with a descriptive error message.  (4) Any
 # extra arguments, beyond those required by a function, will be ignored.
-# All function calls are authenticated by validating a token carried
+# (5) All function calls are authenticated by validating a token carried
 # in the SOAP envelope header; the token can only be created by someone
 # who knows the internal authentication password.
 
@@ -33,20 +33,18 @@
 #     more "use" statements in the code now than are really needed, so
 #     clean up after finding .exe problem
 #   - Test everything again, with vigor!
-#   - Add authentication based on secret password, SHA-1 hashes,
-#     with failures optionally sent to syslog.
 #   - Implement idle function
 #   - Write API module that can be used by anyone without needing
 #     to know anything about SOAP
 #   - Check memory usage; monitor during testing to check for
 #     memory leaks
-#   - Maintain a cache of auth tokens so they can't be reused
 #   - Is there a way to get the name of the caller of a sub?
 #   - Be consistent about whether we need '', "", or nothing on hash refs
 #   - See if authenticate method of bypassing null parameter problem will
 #     work for other subs
 #   - For shutdown, setting the action argument to 0 or 1 seems crude
 #   - Do things break if ALL parameters are deleted from config?
+#   - Test token cache
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -78,12 +76,13 @@ use Net::Ping;
 #use Win32::Service;
 
 our $VERSION = '2.0a1';
-$main::configFile = $Bin."/csa.cfg";  # Name of config file used by CSA
-$main::configKey = "my key";          # Encryption key used on the config file
-$main::authWindow = 10;               # Authentication time window, seconds
+$main::configFile  = $Bin."/csa.cfg";  # Name of config file used by CSA
+$main::configKey   = "my key";         # Encryption key used on the config file
+$main::authWindow  =  10;              # Authentication time window, seconds
+$main::authGCLimit = 100;              # Max size of token cache before we garbage collect
 %main::config =
     ('AuthPassword' => 'CHANGE_ME'   # Authentication password
-     );
+    );
 
 qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::ip = $1;
 
@@ -741,26 +740,39 @@ sub alarm {
 # Arguments: name of command being executed and SOAP envelope.
 # Note that if the AuthPassword config parameter has been deleted,
 # then authentication will be disabled
-sub authenticate {
-    my ($cmd, $envelope) = @_;
-    my $password = $main::config{'AuthPassword'};
+{
+    my %tokenCache;
     
-    my $headerHash = $envelope->header;
-    my $timeStamp = $headerHash->{'timeStamp'};
-    my $authToken = $headerHash->{'authToken'};
-
-    return if not defined $password;       # Authentication disabled
-
-    if (defined $timeStamp and
-        defined $authToken and
-        abs(time - $timeStamp) <= $main::authWindow) {
-            my $token = sha1_base64($password, $timeStamp, $main::ip)."=";
-            return if $authToken eq $token;
+    sub authenticate {
+        my ($cmd, $envelope) = @_;
+        my $password = $main::config{'AuthPassword'};
+        
+        my $headerHash = $envelope->header;
+        my $timeStamp = $headerHash->{'timeStamp'};
+        my $authToken = $headerHash->{'authToken'};
+    
+        return if not defined $password;       # Authentication disabled
+    
+        if (defined $timeStamp and
+            defined $authToken and
+            not defined $tokenCache{$authToken} and
+            abs(time - $timeStamp) <= $main::authWindow) {
+                my $token = sha1_base64($password, $timeStamp, $main::ip)."=";
+                if ($authToken eq $token) {
+                    $tokenCache{$authToken} = $timeStamp;    # Cache token so it can't be used again
+                    if (keys %tokenCache > $main::authGCLimit) {
+                        while ( my ($at, $tm) = each(%tokenCache) ) {   # Garbage collection
+                            delete $tokenCache{$at} if abs ($tm - time) > $main::authWindow;
+                        }
+                    }
+                    return;  # Token has authenticated as good
+                }
+        }
+        
+        CsaUtil::syslog("Authentication failure executing command $cmd", "alert");
+        CsaUtil::alarm();
+        die "Authentication failure";
     }
-    
-    CsaUtil::syslog("Authentication failure executing command $cmd", "alert");
-    CsaUtil::alarm();
-    die "Authentication failure";
 }
 #######################################################################
 
@@ -769,6 +781,7 @@ sub authenticate {
 # has been configured
 {
     my $syslogObj;
+    
     sub syslog {
         return if not defined $main::config{"Syslog"};
         
