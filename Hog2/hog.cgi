@@ -421,10 +421,9 @@ if (param()) {
 	print h1("Result from " . ${$thrRef}[0]);
 	print ${$thrRef}[1]->join;
     }
-
-    print end_html;
 }
 
+print end_html;
 exit;
 
 #######################################################################
