@@ -11,27 +11,6 @@
 # who knows the agent's internal authentication password.
 
 
-# Immediate To-Do:
-#   - Check for memory leaks
-#   - See if authenticate method of bypassing null parameter problem will
-#     work for other subs
-#   - drives command shows some serial numbers as negative; maybe it
-#     should be displayed as an unsigned integer instead of signed?
-#   - Figure out why CsaAgent.pm doesn't get correct local IP on Louie
-#   - Why does volume command sometimes affect Counter-Strike, and sometimes not?
-#   - Need a command-line tool for sending messages to CsaAgent; something
-#     suitable for including in croned shell scripts (for example: to make
-#     a script that will automatically shut everything down at closing time).
-#     This tool can completely replace apiTest.pl and testCsa.pl.
-#   - Drives returns empty untyped items for null serial numbers; is
-#     that what we really want?  Regular serial numbers are returned
-#     as integer items; a structure with both int and untyped items
-#     looks odd, and may have interoperability problems.  However,
-#     SOAP::Lite doesn't seem to be able to do the coercion we want
-#     on an inner part of a nested structure.
-
-
-
 ----------------------------------------------------------------
 Command to access Windows NTP client: w32tm
 
@@ -71,3 +50,5 @@ Other things we want to know how to do:
 - How to launch a program from a link
 - Get DeepFreeze CLI working
 - How to see what programs are on the "recent" list
+- How to force items in Start Menu to be sorted
+

@@ -48,7 +48,7 @@
 # In progress for version 2.1:
 # - See if authenticate method of bypassing null parameter problem will
 #   work for other subs
-# - drives command shows some serial numbers as negative; maybe it
+# - BUG: drives command shows some serial numbers as negative; maybe it
 #   should be displayed as an unsigned integer instead of signed?
 # - Make putFiles/getFiles overwrite directories/files during transfers
 #   (right now they require that target directories don't exist)
@@ -56,8 +56,23 @@
 #   Hog reports they are done.  Maybe have csaAgent send some kind of
 #   heartbeat signal?  Something that could be used to display a progress
 #   indicator?
-# - BUG: Can't delete dcpp
-
+# - BUG: Can't delete dcpp/dc++
+# - BUG: When doing getFiles on a long name with spaces, file is copied
+#   to server with a single-character filename--that letter being the last
+#   character of the full real name of the file.
+# - Check for memory leaks
+# - Figure out why CsaAgent.pm doesn't get correct local IP on Louie
+# - Why does volume command sometimes affect Counter-Strike, and sometimes not?
+# - Need a command-line tool for sending messages to CsaAgent; something
+#   suitable for including in croned shell scripts (for example: to make
+#   a script that will automatically shut everything down at closing time).
+#   This tool can completely replace apiTest.pl and testCsa.pl.
+# - Drives returns empty untyped items for null serial numbers; is
+#   that what we really want?  Regular serial numbers are returned
+#   as integer items; a structure with both int and untyped items
+#   looks odd, and may have interoperability problems.  However,
+#   SOAP::Lite doesn't seem to be able to do the coercion we want
+#   on an inner part of a nested structure.
 
 use strict;
 
