@@ -25,8 +25,7 @@
 # - Check out what units are for range calculation; do they vary
 #   depending on map scale?
 # - Clan ranking
-# - Don't log rounds with no human players
-# - Check for "sick" logs for crashed games by size
+
 
 #######################################################################
 #######################################################################
@@ -905,7 +904,8 @@ sub printTime {
 #######################################################################
 # Utility to dump round data to the database
 sub dbWrite {
-    my ($query, $sth1, $sth2, $ppid);
+    my ($query, $sth0, $sth1, $sth2, $sth3, $ppid);
+    my $points;
     
     #my $query = qq{};
     #my $sth = $dbh->prepare($query);
@@ -920,15 +920,81 @@ sub dbWrite {
     my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass);
     
     
-    # Look up players in the current game in the "players" table to discover
-    # their permanent player ID (ppid) numbers.  If a player doesn't have one,
-    # assign them one.
+    # Create a new entry in the "rounds" table for this round, then copy
+    # all the relevent settings and results into it.
+    
+    $sth0 = $dbh->prepare('INSERT INTO rounds
+                                (logStart, roundDuration, serverName, mod, map,
+                                 gameMode, timeLimit, scoreLimit, spawnTime, spawnDelay, gameStartDelay,
+                                 soldierFF, vehicleFF, ticketRatio, alliedTR, coopSkill, coopCPU,
+                                 tagDistance, tagDistanceScope, kickBack, kickBackSplash,
+                                 soldierFFonSplash, vehicleFFonSplash, finalTicketsTeam1, finalTicketsTeam2,
+                                 winningTeam, victoryType, roundInitTime, roundEndTime)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                                    ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     $sth1 = $dbh->prepare('SELECT playerID FROM players WHERE name = ?');
     $sth2 = $dbh->prepare('INSERT INTO players (name) VALUES (?)');
+    $sth3 = $dbh->prepare('INSERT INTO stats
+                                (gameID, playerID, keyHash,
+                                 score, hk, bk, sk, tk, deaths, fc, ctf,
+                                 alive, skill, station)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    
+    
+    $sth0->bind_param( 1, $settings{logStartTime}, SQL_FLOAT);
+    $sth0->bind_param( 2, $settings{roundEndTime} - $settings{roundInitTime}, SQL_FLOAT);
+    $sth0->bind_param( 3, $settings{'server name'}, SQL_VARCHAR);
+    $sth0->bind_param( 4, $settings{modid}, SQL_VARCHAR);
+    $sth0->bind_param( 5, $settings{map}, SQL_VARCHAR);
+    $sth0->bind_param( 6, $settings{'game mode'}, SQL_VARCHAR);
+    $sth0->bind_param( 7, $settings{gametime}, SQL_INTEGER);
+    $sth0->bind_param( 8, $settings{scorelimit}, SQL_INTEGER);
+    $sth0->bind_param( 9, $settings{spawntime}, SQL_INTEGER);
+    $sth0->bind_param(10, $settings{spawndelay}, SQL_INTEGER);
+    $sth0->bind_param(11, $settings{gamestartdelay}, SQL_INTEGER);
+    $sth0->bind_param(12, $settings{soldierff}, SQL_INTEGER);
+    $sth0->bind_param(13, $settings{vehicleff}, SQL_INTEGER);
+    $sth0->bind_param(14, $settings{ticketratio}, SQL_INTEGER);
+    $sth0->bind_param(15, $settings{alliedtr}, SQL_INTEGER);
+    $sth0->bind_param(16, $settings{coopskill}, SQL_INTEGER);
+    $sth0->bind_param(17, $settings{coopcpu}, SQL_INTEGER);
+    $sth0->bind_param(18, $settings{tagdistance}, SQL_INTEGER);
+    $sth0->bind_param(19, $settings{tagdistancescope}, SQL_INTEGER);
+    $sth0->bind_param(20, $settings{kickback}, SQL_INTEGER);
+    $sth0->bind_param(21, $settings{kickbacksplash}, SQL_INTEGER);
+    $sth0->bind_param(22, $settings{soldierffonsplash}, SQL_INTEGER);
+    $sth0->bind_param(23, $settings{vehicleffonsplash}, SQL_INTEGER);
+    $sth0->bind_param(24, $settings{finalTicketsTeam1}, SQL_INTEGER);
+    $sth0->bind_param(25, $settings{finalTicketsTeam2}, SQL_INTEGER);
+    $sth0->bind_param(26, $settings{winningTeam}, SQL_INTEGER);
+    $sth0->bind_param(27, $settings{victoryType}, SQL_INTEGER);
+    $sth0->bind_param(28, $settings{roundInitTime}, SQL_FLOAT);
+    $sth0->bind_param(29, $settings{roundEndTime}, SQL_FLOAT);
+    
+    $sth1->execute;
+    my $gameID = $dbh->{'mysql_insertid'};
+    $sth1->finish;
+    print "Settings for gid=$gameID saved\n";
     
     for (my $i=0; $i<@players; $i++) {
         my $alive = $players[$i]{aliveTime};
-        next if $alive < $minTime;
+        
+        next if $alive < 60 * $minTime;
+        
+        my $localPC = $localKeys{ $players[$i]{keyHash} };
+
+        $points = ( $hk * $players[$i]{humanKills} +
+                    $bk * $players[$i]{botKills}   +
+                    $sk * $players[$i]{sks}        +
+                    $tk * $players[$i]{tks}        +
+                    $fa * $players[$i]{flags}      +
+                    $fc * $players[$i]{CTF}        -
+                    $dc * $players[$i]{deaths})
+                  * $mf / $alive;
+        $points *= $lb if defined $localPC and $points > 0;
+
+        # Find player in "players" table, or insert them if they're not in it yet
         $sth1->bind_param(1, $players[$i]{name});
         my $temp = $sth1->execute;
         if ($temp == 1) {
@@ -944,59 +1010,27 @@ sub dbWrite {
             $players[$i]{ppid} = $ppid;
             print "Inserted Player ", $players[$i]{name}, " into database, ppid=$ppid\n";
         }
+        
+        # Copy player stats from this round into the "stats" table
+        $sth3->bind_param( 1, $gameID, SQL_INTEGER);
+        $sth3->bind_param( 2, $ppid, SQL_INTEGER);
+        $sth3->bind_param( 3, $players[$i]{keyHash}, SQL_VARCHAR);
+        $sth3->bind_param( 4, $players[$i]{score}, SQL_INTEGER);
+        $sth3->bind_param( 5, $players[$i]{humanKills}, SQL_INTEGER);
+        $sth3->bind_param( 6, $players[$i]{botKills}, SQL_INTEGER);
+        $sth3->bind_param( 7, $players[$i]{sks}, SQL_INTEGER);
+        $sth3->bind_param( 8, $players[$i]{tks}, SQL_INTEGER);
+        $sth3->bind_param( 9, $players[$i]{deaths}, SQL_INTEGER);
+        $sth3->bind_param(10, $players[$i]{flags}, SQL_INTEGER);
+        $sth3->bind_param(11, $players[$i]{CTF}, SQL_INTEGER);
+        $sth3->bind_param(12, $players[$i]{aliveTime}, SQL_INTEGER);
+        $sth3->bind_param(13, $points, SQL_FLOAT);
+        $sth3->bind_param(14, $localKeys{ $players[$i]{keyHash} }, SQL_VARCHAR);
+        
+        $sth3->execute;
+        $sth3->finish;
     }
     $sth1->finish;  $sth2->finish;
-    
-    # Create a new entry in the "rounds" table for this round, then copy
-    # all the relevent settings and results into it.
-    
-    $sth1 = $dbh->prepare("INSERT INTO rounds
-                                (logStart, roundDuration, serverName, mod, map,
-                                 gameMode, timeLimit, scoreLimit, spawnTime, spawnDelay, gameStartDelay,
-                                 soldierFF, vehicleFF, ticketRatio, alliedTR, coopSkill, coopCPU,
-                                 tagDistance, tagDistanceScope, kickBack, kickBackSplash,
-                                 soldierFFonSplash, vehicleFFonSplash, finalTicketsTeam1, finalTicketsTeam2,
-                                 winningTeam, victoryType, roundInitTime, roundEndTime)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                                    ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-    $sth1->bind_param( 1, $settings{logStartTime}, SQL_FLOAT);
-    $sth1->bind_param( 2, $settings{roundEndTime} - $settings{roundInitTime}, SQL_FLOAT);
-    $sth1->bind_param( 3, $settings{'server name'}, SQL_VARCHAR);
-    $sth1->bind_param( 4, $settings{modid}, SQL_VARCHAR);
-    $sth1->bind_param( 5, $settings{map}, SQL_VARCHAR);
-    $sth1->bind_param( 6, $settings{'game mode'}, SQL_VARCHAR);
-    $sth1->bind_param( 7, $settings{gametime}, SQL_INTEGER);
-    $sth1->bind_param( 8, $settings{scorelimit}, SQL_INTEGER);
-    $sth1->bind_param( 9, $settings{spawntime}, SQL_INTEGER);
-    $sth1->bind_param(10, $settings{spawndelay}, SQL_INTEGER);
-    $sth1->bind_param(11, $settings{gamestartdelay}, SQL_INTEGER);
-    $sth1->bind_param(12, $settings{soldierff}, SQL_INTEGER);
-    $sth1->bind_param(13, $settings{vehicleff}, SQL_INTEGER);
-    $sth1->bind_param(14, $settings{ticketratio}, SQL_INTEGER);
-    $sth1->bind_param(15, $settings{alliedtr}, SQL_INTEGER);
-    $sth1->bind_param(16, $settings{coopskill}, SQL_INTEGER);
-    $sth1->bind_param(17, $settings{coopcpu}, SQL_INTEGER);
-    $sth1->bind_param(18, $settings{tagdistance}, SQL_INTEGER);
-    $sth1->bind_param(19, $settings{tagdistancescope}, SQL_INTEGER);
-    $sth1->bind_param(20, $settings{kickback}, SQL_INTEGER);
-    $sth1->bind_param(21, $settings{kickbacksplash}, SQL_INTEGER);
-    $sth1->bind_param(22, $settings{soldierffonsplash}, SQL_INTEGER);
-    $sth1->bind_param(23, $settings{vehicleffonsplash}, SQL_INTEGER);
-    $sth1->bind_param(24, $settings{finalTicketsTeam1}, SQL_INTEGER);
-    $sth1->bind_param(25, $settings{finalTicketsTeam2}, SQL_INTEGER);
-    $sth1->bind_param(26, $settings{winningTeam}, SQL_INTEGER);
-    $sth1->bind_param(27, $settings{victoryType}, SQL_INTEGER);
-    $sth1->bind_param(28, $settings{roundInitTime}, SQL_FLOAT);
-    $sth1->bind_param(29, $settings{roundEndTime}, SQL_FLOAT);
-    
-    $sth1->execute;
-    my $gameID = $dbh->{'mysql_insertid'};
-    $sth1->finish;
-    print "Settings for gid=$gameID saved\n";
-    
-    # Copy all the player stats from the round into the "stats" table
-    
     
     # Copy all the relevent kill data into the "kills" table
     
