@@ -37,6 +37,7 @@ use strict;
 
 use XML::Parser::PerlSAX;
 use Compress::Zlib;
+use Time::Local;
 use Time::HiRes qw(gettimeofday tv_interval);
 
 my $zlibBuffer;
@@ -196,6 +197,7 @@ if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\.(.+)$/ ) {
     print "  Server on port $1\n";
     print "  Log started $3/$4/$2 $5:$6\n\n";
 }
+my $startTime = timelocal(0, $6, $5, $4, $3-1, $2-1900);
 my $baseTime = 0;  # In real life, set this from time encoded in file name
 $settings{baseTime} = $baseTime;
 
