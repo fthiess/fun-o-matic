@@ -51,9 +51,6 @@ foreach (@csvList)
 
 my $infile = open(INFILE, "<$csvFileName");
 
-my @progList = sort map {chomp(); s/.*\\//; tr [A-Z] [a-z]; $_} <INFILE>;
-seek(INFILE, 0, 0);
-
 my ($minutesUsed, $minutesAvailable, $minutesMaintenance, 
     $minutesNoCharge, $lastStation, $lastDate) = (0, 0, 0, 0, 0, 0);
 
@@ -95,6 +92,7 @@ while (<INFILE>)
 seek(INFILE, 0, 0);
 
 my $minutesForThisSample;
+my %processTotal;
 
 
 # main loop
@@ -127,6 +125,19 @@ while (<INFILE>)
                 $minutesForThisSample = $thisSampleTime - $lastSampleTime;
             }
             $lastSampleTime = $thisSampleTime;
+        }
+
+
+        # track process run time
+        if (m{\\})
+        {
+            my @input = split /\\/, $_;
+            my $processName = "$input[@input - 2]\\$input[@input - 1]";
+            $processName =~ tr [A-Z] [a-z];
+            if ($processName)
+            {
+                $processTotal{$processName} += $minutesForThisSample;
+            }
         }
 
 
@@ -209,28 +220,19 @@ if ($lastDate)
 }
 
 
-my (@totals, $prev, $count);
+my @processTable;
 
-foreach (@progList)
+foreach my $processName (keys %processTotal)
 {
-    if ($_ ne $prev && $_ !~ m{helpsvc|cygrunsrv|pdkdebug|inetd|UMGR32|ctfmon}i)
+    if ($processName !~ m{helpsvc|cygrunsrv|pdkdebug|inetd|ctfmon})
     {
-        if ($count)
-        {
-            if ($_ !~ m{EXPLORER.EXE}i)
-            {
-                push @totals, sprintf("%4d %s<br>\n", $count, $prev);
-            }
-        }
-        $count = 0;
-        $prev = $_;
-    }
-    else
-    {
-        ++$count;
+        push @processTable, 
+             sprintf("<tr><td align=right>%d</td><td>%s</td></tr>\n",
+                     $processTotal{$processName}, $processName);
     }
 }
 
+##################### Monthly Totals ############################
 print "<hr width=33% align=left>";
 
 print "<font size=+1>Totals for the month</font><br>\n";
@@ -262,6 +264,7 @@ foreach (sort keys %dayUse)
 print "</table>\n";
 
 
+##################### Minutes by Station ############################
 print "<hr width=33% align=left>";
 
 print "<font size=+1>Minutes used by station:</font><br>\n";
@@ -293,11 +296,23 @@ printf "<td align=right>%5d<td align=right>%0.2f%%</tr>\n",
 print "</table>\n";
 
 
+
+
+##################### Totals by Process ############################
 print "<hr width=33% align=left>";
 print "<font size=+1>Totals by process</font><br>\n";
 
-@totals = sort {$b <=> $a} @totals;
+print "<table border=0>\n";
+print "<tr><td>Minutes<td>Process</td></tr>\n";
+
+my @totals = sort 
+             {
+                my ($av) = ($a =~ m/\<td[^0-9]*([0-9]*)/); 
+                my ($bv) = ($b =~ m/\<td[^0-9]*([0-9]*)/); 
+                $bv <=> $av
+             } @processTable;
+
 print @totals;
 
-print "</body></html>\n";
+print "</table></body></html>\n";
 
