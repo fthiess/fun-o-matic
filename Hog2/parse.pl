@@ -77,9 +77,12 @@ my %ignoreSignatures = (
     'system32\logonui.exe'                => 1,
     'system32\dfrgntfs.exe'               => 1,
     'system32\umgr32.exe'                 => 1,
+    'system32\ctfmon.exe'                 => 1,
+    'system32\ntvdm.exe'                  => 1,
 );
 
 my (@items, $signature, $station, $state, $name);
+my %unknowns;
 
 my $showGamesFile = shift @ARGV;
 
@@ -117,10 +120,15 @@ while (<USAGE>) {
             #print "$station: $name\n";
         }
         else {
+            $unknowns{$signature}++;
             $name = $signature;
         }
     }
 }
 
 close USAGE;
+
+foreach my $sig (keys %unknowns) {
+    print "$sig: ", $unknowns{$sig}, "\n";
+}
 
