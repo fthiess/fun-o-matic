@@ -10,7 +10,6 @@
 
 # Development Notes:
 # - Add (non-Csa) mode setting function
-# - Convert 'idle' responses to days-hours-min-sec
 # - Vertically align process names in grid when a station has more than one running
 # - Periodically (at ShowGames scan rate) refresh the display
 # - Display time since last ShowGames scan
@@ -59,6 +58,7 @@ use strict;
 use CGI qw( :standard *table *Tr *pre );
 use CGI::Carp qw( fatalsToBrowser );
 use FindBin qw( $Bin );
+use Time::Format;
 use Time::HiRes qw( time );
 use Socket;
 use threads;
@@ -242,7 +242,7 @@ my @hogCmds = (
     ['volume',       "Set/show current volume setting", "[New volume level]", "", ""],
     ['play',         "Play a sound", "[Sound file]", "", ""],
     ['say',          "Text-to-speech", "Message to speak", "", ""],
-    ['beep',         "Beep PC speaker", "Beep frequency", "Beep frequency", "Beep duration"],
+    ['beep',         "Beep PC speaker", "Beep frequency", "Beep duration", ""],
     ['msgBox',       "Display message box", "Message", "Flags", "Window title"],
     ['cmd',          "Run an NT command", "Command", "[Directory to run in]", ""],
     ['launch',       "Launch an application", "Application path", "[Arguments]", "[Directory to run in]"],
@@ -253,7 +253,7 @@ my @hogCmds = (
     ['drives',       "Report mounted disk drives", "", "", ""],
     ['putFiles',     "Transfer files to PC", "Source path on server", "Target path on PC", ""],
     ['getFiles',     "Transfer files from PC", "Source path on PC", "Target path on server", ""],
-    ['config',       "Show/change CsaAgent configuration", "[Parameter name]", "[Parameter value]", ""],
+    #['config',       "Show/change CsaAgent configuration", "[Parameter name]", "[Parameter value]", ""],
     ['identify',     "Have PC say its station name", "", "", ""],
     ['wakeUp',       "Turn PC power on", "", "", ""],
     ['ping',         "Ping stations", "", "", ""],
@@ -502,7 +502,9 @@ exit;
 
 #######################################################################
 #######################################################################
-# Subroutine to execute a method on a specific PC
+# Subroutine to execute a method on a specific PC; Hog2 creates separate
+# threads, each running this subroutine, for each PC a command is
+# simultaneously being sent to.
 #######################################################################
 sub execMethod {
         my ($stn, $command, $arg1, $arg2, $arg3) = @_;
@@ -514,19 +516,19 @@ sub execMethod {
 
         if ($command eq 'version') {
             my ($success, $result) = $csa->version;
-	    $output = "Success=$success, Result:" . br . $result;
+	    $output = "version response:" . br . $result;
         }
         
         elsif ($command eq 'authCheck') {
             my @result = $csa->authCheck;
             my $success = shift @result;
-            $output = "authCheck: Success=$success" . br . start_pre .
-                      "       epochTime = " . $result[0] . br .
-                      "       deltaTime = " . $result[1] . br .
-                      "      authWindow = " . $result[2] . br .
-                      "   CsaAgent's IP = " . $result[3] . br .
-                      "         Peer IP = " . $result[4] . br .
-                      end_pre;
+            $output = pre(
+                      "       epochTime = $result[0]\n",
+                      "       deltaTime = $result[1]\n",
+                      "      authWindow = $result[2]\n",
+                      "   CsaAgent's IP = $result[3]\n",
+                      "         Peer IP = $result[4]\n",
+                         );
         }
         
         elsif ($command eq 'ps') {
@@ -553,78 +555,86 @@ sub execMethod {
         
         elsif ($command eq 'kill') {
             my ($success, $answer) = $csa->kill( [$arg1, $arg2, $arg3] );
-            $output = "kill: Success=$success, Response to kill: $answer";
+            $output = $success ? "kill succeeded" : "kill FAILED";
+            $output .= br . "Returned value = $answer";
         }
         
         elsif ($command eq 'idle') {
             my ($success, $idleTime, $sinceStart) = $csa->idle;
-            $output = "idle: Success=$success, idleTime=$idleTime, sinceStart=$sinceStart";
+            my $hrs = int($idleTime/3600);
+            my $min = int($idleTime%3600/60);
+            my $sec = $idleTime - 3600*$hrs - 60*$min;
+            $output = "Station idle for $hrs:$min:$sec " .
+            $output .= (since $time{'dd-Mon-yy ?H:mm:ss am', time-$idletime})" . br
+            $output .= "Station last restarted at $time{'dd-Mon-yy ?H:mm:ss am', time-$sinceStart}";
         }
         
         elsif ($command eq 'volume') {
             my ($success, $left, $right) = $csa->volume($arg1);
-            $output = "volume: Success=$success, Reply=$left/$right";
+            $output = "Left  Volume = $left" . br . "Right Volume = $right";
         }
         
         elsif ($command eq 'play') {
             my ($success, $answer) = $csa->play($arg1);
             if ($success) {
-                $output = "play succeeded!  List of sounds returned:" . br . "\n" . start_pre;
+                $output = "Available sounds:" . br . "\n" . start_pre;
                 foreach my $sound ( @$answer ) {
                             $output .= "    $sound\n";
                 }
                 $output .= end_pre;
             }
             else {
-                $output = "play failed: $answer";
+                $output = "play FAILED: $answer";
             }
         }
         
         elsif ($command eq 'say') {
-            my ($success, $answer) = $csa->say($arg1);
-            $output = "say: Success=$success, Response to say: $answer";
+            my $success= $csa->say($arg1);
+            $output = $success ? "say succeeded" : "say FAILED";
         }
         
         elsif ($command eq 'beep') {
-            my ($success, $answer) = $csa->beep($arg1, $arg2);
-            $output = "beep: Success=$success, Response to beep: $answer";
+            my $success= $csa->beep($arg1, $arg2);
+            $output = $success ? "beep succeeded" : "beep FAILED";
         }
         
         elsif ($command eq 'msgBox') {
             my ($success, $answer) = $csa->msgBox($arg1, $arg2, $arg3);
-            $output = "msgBox: Success=$success, result=$answer";
+            $output = $success ? "msgBox succeeded" : "msgBox FAILED";
+            $output .= br . "Returned value = $answer";
         }
         
         elsif ($command eq 'cmd') {
             my ($success, $answer) = $csa->cmd($arg1, $arg2);
-            $output = "cmd: Success=$success, Response to cmd:";
-            $output .= pre( escapeHTML($answer) );
+            $output = $success ? "cmd succeeded; " : "cmd FAILED; ";
+            $output .= "response to command:" . br . pre( escapeHTML($answer) );
         }
         
         
         elsif ($command eq 'launch') {
             my ($success, $answer) = $csa->launch($arg1, $arg2, $arg3);
-            $output = "launch: Success=$success, Response to launch: $answer";
+            $output = $success ? "launch succeeded; " : "launch FAILED; ";
+            $output .= "response to launch: $answer";
         }
         
         elsif ($command eq 'shutdown') {
             my ($success, $answer) = $csa->shutdown;
-            $output = "shutdown: Success=$success, Response to shutdown: $answer";
+            $output = $success ? "shutdown succeeded" : "shutdown FAILED";
         }
         
         elsif ($command eq 'reboot') {
             my ($success, $answer) = $csa->reboot;
-            $output = "reboot: Success=$success, Response to reboot: $answer";
+            $output = $success ? "reboot succeeded" : "reboot FAILED";
         }
         
         elsif ($command eq 'blockInput') {
             my $success = $csa->blockInput;
-            $output = "blockInput: Success=$success";
+            $output = $success ? "blockInput succeeded" : "blockInput FAILED";
         }
         
         elsif ($command eq 'unBlockInput') {
             my $success = $csa->unBlockInput;
-            $output = "unBlockInput: Success=$success";
+            $output = $success ? "unBlockInput succeeded" : "unBlockInput FAILED";
         }
         
         elsif ($command eq 'drives') {
@@ -647,14 +657,14 @@ sub execMethod {
         
         elsif ($command eq 'putFiles') {
             my ($success, $answer) = $csa->putFiles($arg1, $arg2);
-            $output = "putFiles: Success=$success, Response=";
-            $output .= pre( escapeHTML($answer) );
+            $output = $success ? "putFiles succeeded; " : "putFiles FAILED; ";
+            $output .= "response:" . br . pre( escapeHTML($answer) );
         }
         
         elsif ($command eq 'getFiles') {
             my ($success, $answer) = $csa->getFiles($arg1, $arg2);
-            $output = "getFiles: Success=$success, Response=";
-            $output .= pre( escapeHTML($answer) );
+            $output = $success ? "getFiles succeeded; " : "getFiles FAILED; ";
+            $output .= "response:" . br . pre( escapeHTML($answer) );
         }
         
         elsif ($command eq 'config') {
@@ -673,7 +683,7 @@ sub execMethod {
         
         elsif ($command eq 'identify') {
             my $success = $csa->say($pcName);
-            $output = "Success=$success";
+            $output = $success ? "identify succeeded" : "identify FAILED";
         }
         
         elsif ($command eq 'wakeUp') {
