@@ -491,7 +491,10 @@ sub launch {
 
 #######################################################################
 # shutdown: Shutdown or reboot the machine. "action" is 0 for shutdown,
-#           and 1 for reboot.
+#           and 1 for reboot.  Optional parameters: "message" is to
+#           be displayed for user before action, "force" with whether
+#           or not to force the action, and "delay" is how long to wait
+#           from time user is notified until action takes place.
 sub shutdown {
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
@@ -599,8 +602,8 @@ sub drives {
 #            authentication problems.  Basically, it returns to the
 #            requestor all the information used in creating authentication
 #            tokens, except the password.
-#            IMPORTANT: This command is NOT authenticated--anyone can
-#            execute it!
+#            IMPORTANT: Because of it's debugging role, this command
+#            is NOT authenticated--anyone can execute it!
 sub authCheck {
     my $envelope = pop;
     
@@ -620,8 +623,10 @@ sub authCheck {
 #           resides on.  This function will recursively send all
 #           directories and files contained in "srcPath", creating
 #           "tgtPath" and new directories under it as needed.  Note
-#           that both paths must be specified using "/" as a delimiter,
-#           and that, for putFiles, "srcPath" must be a directory.
+#           that both paths must be specified using "/" as a delimiter.
+#           IMPORTANT: for putFiles, "srcPath" MUST be a directory
+#           (because there doesn't seem to be a reliabile way of
+#           testing whether its a file or directory without a LOT of work).
 sub putFiles {
     my $resultText;
     

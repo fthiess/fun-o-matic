@@ -10,7 +10,8 @@ use Data::Dumper;
 
 
 # Test code
-my $obj = CsaAgentAPI->new('67.154.136.227', 8013, 'CHANGE_ME');
+my $obj = CsaAgentAPI->new('67.154.136.227', 8013, 'CHANGE_ME')
+            ->ftp('louie.cyberscapearena.net', 'csa', 'CHANGE_ME');
 
 my ($success, $answer) = $obj->version;
 print "version: Success=$success, Reply=$answer\n";
@@ -90,12 +91,10 @@ print "version: Success=$success, Reply=$answer\n";
 #($success, $answer) = $obj->msgBox('Test window message', 4, 'Test Window Title');
 #print "msgBox: Success=$success, result=$answer\n";
 
-#($success, $answer) = $obj->getFiles('csa', 'CHANGE_ME', 'louie.cyberscapearena.net',
-#                                     'c:/windows/zapotec.bmp', '/home/csa');
+#($success, $answer) = $obj->getFiles('c:/windows/zapotec.bmp', '/home/csa');
 #print "getFiles: Success=$success, Response=$answer\n";
 
-#($success, $answer) = $obj->putFiles('csa', 'CHANGE_ME', 'louie.cyberscapearena.net',
-#                                     '/home/csa', 'c:/My Music');
+#($success, $answer) = $obj->putFiles('/home/csa', 'c:/My Music');
 #print "putFiles: Success=$success, Response=$answer\n";
 
 #($success, my $paramRef, my $valueRef) = $obj->config;
@@ -122,6 +121,7 @@ use Sys::Hostname;
 
 
 #######################################################################
+# Construct a new CsaAgent object
 sub new {
   my $class    = shift;
   
@@ -147,6 +147,19 @@ sub new {
   
   return $self;
 }
+
+#######################################################################
+# Set parameters used by ftpPut and ftpGet
+sub ftp {
+    my $self = shift;
+    
+    $self->{ftpServer}   = $_[0];
+    $self->{ftpLogin}    = $_[1];
+    $self->{ftpPassword} = $_[2];
+
+    return $self;
+}
+
 
 #######################################################################
 #######################################################################
