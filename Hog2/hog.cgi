@@ -231,7 +231,7 @@ my @stationIP = (
 );
 
 # MAC addresses of each station, needed by "wakeUp" command
-my %macAddress = (
+our %macAddress = (
     '',                     # No station 0
     '00:20:ED:71:15:E7',
     '00:20:ED:67:3F:CC',
@@ -605,6 +605,7 @@ exit;
 #######################################################################
 sub execMethod {
         my ($stn, $pcName, $command, $arg1, $arg2, $arg3) = @_;
+        our @macAddress;
         my $output;
         
         my $csa = CsaAgent->new($stationIP[$stn], $csaPort, $csaPassword);
