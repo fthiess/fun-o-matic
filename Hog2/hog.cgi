@@ -5,7 +5,7 @@ use strict;
 
 
 use CGI qw( :standard *table *Tr );
-use lib qw(.);
+use lib qw(.);                          # Must have a copy of CsaAgent.pm in the same directory
 use CsaAgent;
 
 
@@ -100,6 +100,7 @@ my %ignoreSignatures = (
     'system32\umgr32.exe'                 => 1,
     'system32\ctfmon.exe'                 => 1,
     'system32\ntvdm.exe'                  => 1,
+    'system32\dpnsvr.exe'                 => 1,
 );
 
 # Hash mapping machine states to icon files to display representing those states
@@ -291,9 +292,9 @@ if (param()) {
     foreach my $stn (@actOn) {
         my $pcName = sprintf("Cyber-%02d", $stn);
         print h1("Result from $pcName:");
-        
+        print "About to create API object. . .";
         $csa = CsaAgent->new($stationIP[$stn], $csaPort, $csaPassword);
-        
+        print "API object successfully created.\n";
         if ($command eq 'version') {
             print $csa->version;
         }
