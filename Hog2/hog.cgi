@@ -309,7 +309,7 @@ close USAGE;
 #######################################################################
 # JavaScript code
 #######################################################################
-
+print $|=1; # Testing
 print header, start_html("Hand o' God II");
 
 print start_javascript(),
@@ -326,47 +326,47 @@ for (my $i=1; $i <= scalar @hogCmds; $i++) {
     print "arg3Desc[$i]=\"$hogCmds[$i][4]\"\n";
 }
 
-print <<END;
-function updateHelp(which) {
-document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex];
-document.getElementById('arg1Help').innerHTML=arg1Desc[which.selectedIndex];
-if (arg1Desc[which.selectedIndex] == "")
-    { document.cmdEntry.arg1.disabled = true;
-      document.cmdEntry.arg1.style.background = 'grey'; }
-else
-    { document.cmdEntry.arg1.disabled = false;
-      document.cmdEntry.arg1.style.background = 'white'; }
-document.getElementById('arg2Help').innerHTML=arg2Desc[which.selectedIndex];
-if (arg2Desc[which.selectedIndex] == "")
-    { document.cmdEntry.arg2.disabled = true;
-      document.cmdEntry.arg2.style.background = 'grey'; }
-else
-    { document.cmdEntry.arg2.disabled = false;
-      document.cmdEntry.arg2.style.background = 'white'; } 
-document.getElementById('arg3Help').innerHTML=arg3Desc[which.selectedIndex];
-if (arg3Desc[which.selectedIndex] == "")
-    { document.cmdEntry.arg3.disabled = true;
-      document.cmdEntry.arg3.style.background = 'grey'; }
-else
-    { document.cmdEntry.arg3.disabled = false;
-      document.cmdEntry.arg3.style.background = 'white'; }
-}
-
-function checkAll(field) {
-    for (i = 0; i < field.length; i++)
-	field[i].checked = true ;
-}
-
-function clearAll(field) {
-    for (i = 0; i < field.length; i++)
-	field[i].checked = false ;
-}
-
-function PlaySound(soundobj) {
-  var thissound = eval("document."+soundobj);
-  thissound.Play();
-}
-END
+#print <<END;
+#function updateHelp(which) {
+#document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex];
+#document.getElementById('arg1Help').innerHTML=arg1Desc[which.selectedIndex];
+#if (arg1Desc[which.selectedIndex] == "")
+#    { document.cmdEntry.arg1.disabled = true;
+#      document.cmdEntry.arg1.style.background = 'grey'; }
+#else
+#    { document.cmdEntry.arg1.disabled = false;
+#      document.cmdEntry.arg1.style.background = 'white'; }
+#document.getElementById('arg2Help').innerHTML=arg2Desc[which.selectedIndex];
+#if (arg2Desc[which.selectedIndex] == "")
+#    { document.cmdEntry.arg2.disabled = true;
+#      document.cmdEntry.arg2.style.background = 'grey'; }
+#else
+#    { document.cmdEntry.arg2.disabled = false;
+#      document.cmdEntry.arg2.style.background = 'white'; } 
+#document.getElementById('arg3Help').innerHTML=arg3Desc[which.selectedIndex];
+#if (arg3Desc[which.selectedIndex] == "")
+#    { document.cmdEntry.arg3.disabled = true;
+#      document.cmdEntry.arg3.style.background = 'grey'; }
+#else
+#    { document.cmdEntry.arg3.disabled = false;
+#      document.cmdEntry.arg3.style.background = 'white'; }
+#}
+#
+#function checkAll(field) {
+#    for (i = 0; i < field.length; i++)
+#	field[i].checked = true ;
+#}
+#
+#function clearAll(field) {
+#    for (i = 0; i < field.length; i++)
+#	field[i].checked = false ;
+#}
+#
+#function PlaySound(soundobj) {
+#  var thissound = eval("document."+soundobj);
+#  thissound.Play();
+#}
+#END
 
 print end_javascript();
 
