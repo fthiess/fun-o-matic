@@ -534,13 +534,13 @@ sub execMethod {
         elsif ($command eq 'authCheck') {
             my @result = $csa->authCheck;
             my $success = shift @result;
-            $output = "authCheck: Success=$success" . br .
-                      "       epochTime =" . $result[0] . br .
-                      "       deltaTime =" . $result[1] . br .
-                      "      authWindow =" . $result[2] . br .
-                      "   CsaAgent's IP =" . $result[3] . br .
-                      "         Peer IP =" . $result[4] . br .
-                      "\n";
+            $output = "authCheck: Success=$success" . br . start_pre .
+                      "       epochTime = " . $result[0] . br .
+                      "       deltaTime = " . $result[1] . br .
+                      "      authWindow = " . $result[2] . br .
+                      "   CsaAgent's IP = " . $result[3] . br .
+                      "         Peer IP = " . $result[4] . br .
+                      end_pre . "\n";
         }
         
         elsif ($command eq 'ps') {
@@ -686,7 +686,7 @@ sub execMethod {
         }
 
 	else {
-	    $output = "Command not recognized or not implemented" . br . "\n";
+	    $output = "Command not recognized or not implemented by Hog" . br . "\n";
 	}
 
         $output .= hr;
