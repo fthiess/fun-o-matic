@@ -165,11 +165,11 @@ while (<USAGE>) {
         next if $ignoreSignatures{$signature};
         $stationIcon[$station] = 'in use';
         if ($name = $gameSignatures{$signature}) {
-            $stationProc[$station] .= "$name".br;      # Append in case there's more than one game running
+            $stationProc[$station] .= $name.br;        # Append in case there's more than one game running
         }
         else {
 	    $signature =~ s/.*\\(.*)$/$1/;             # Strip unknowns down to filename
-            $stationProc[$station] = "$signature".br;
+            $stationProc[$station] = $signature.br;
         }
     }
 }

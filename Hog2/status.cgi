@@ -3,6 +3,8 @@
 # $Header$
 
 # Status: Cybercafe management status display
+# This code is largely a clone of Hog--any updates to Hog should make their
+# way here, too.
 
 
 # ***** BEGIN LICENSE BLOCK *****
@@ -44,20 +46,16 @@
 # ***** END LICENSE BLOCK *****
 
 
-
-
 use strict;
 
 use CGI qw( :standard *table *Tr *pre *div );
 use CGI::Carp qw( fatalsToBrowser );
 use Config::Properties;
 use FindBin qw( $Bin );
-use Time::Format;
-use Time::HiRes qw( gettimeofday tv_interval );
-use Socket;
 
 
 my $configFile = "$Bin/hog.conf";   # Configuration file to be used by Hog
+my $rrdtool = '/usr/bin/rrdtool';    # Full path to rrdtool command
 
 
 #######################################################################
@@ -66,15 +64,9 @@ my $configFile = "$Bin/hog.conf";   # Configuration file to be used by Hog
 our $showGamesDir;      # Directory where ShowGames stores information
 our $showGamesFile;     # Name of ShowGames current status file
 our $modeFile;          # Name of ShowGames station mode file
-our $csaPort;           # Port to use to communicate with CsaAgents
-our $csaPassword;       # Authentication password to use with CsaAgents
-our $csaFTPserver;      # Server to use for getFiles and putFiles FTP transfers
-our $csaFTPaccount;     # Account to use for getFiles and putFiles FTP transfers
-our $csaFTPpassword;    # Password to use for getFiles and putFiles FTP transfers
 our %gameSignatures;    # Hash containing conversions of process signatures to English names
 our %ignoreSignatures;  # Hash containing signatures of processes to ignore
 our $rsrcDir;           # Directory containing icon and sound resource files
-our $allDoneSnd;        # Sound to play when all requested actions are done
 our %icons;             # Icons representing different station states
 our @grid;              # 2D layout of stations into a floor plan grid
 our @stationInfo;       # Names, IP and MAC addresses for each station
@@ -89,9 +81,10 @@ unless (my $result = do $configFile) {
 #######################################################################
 # Initialize data structures used internally
 #######################################################################
-my (@sgItems, $signature, $station, $state, $name, $icon, $totalStartTime);
+my (@sgItems, $signature, $station, $state, $name, $icon);
 my $statusTime;
 my (@stationIcon, @stationProc);
+
 
 #######################################################################
 # Read and parse the usage.csv file created by ShowGames
@@ -130,11 +123,11 @@ while (<USAGE>) {
         next if $ignoreSignatures{$signature};
         $stationIcon[$station] = 'in use';
         if ($name = $gameSignatures{$signature}) {
-            $stationProc[$station] .= "$name".br;      # Append in case there's more than one game running
+            $stationProc[$station] .= $name.br;        # Append in case there's more than one game running
         }
         else {
 	    $signature =~ s/.*\\(.*)$/$1/;             # Strip unknowns down to filename
-            $stationProc[$station] = "$signature".br;
+            $stationProc[$station] = $signature.br;
         }
     }
 }
@@ -158,15 +151,15 @@ print header,
 #######################################################################
 
 # Create graph showing customers versus time
-qx{/usr/bin/rrdtool graph customers.png \\
+qx{$rrdtool graph customers.png \\
     --imgformat=PNG \\
     --start=-43200 \\
     --title="Active Game Stations" \\
     --rigid \\
     --base=1000 \\
-    --height=90 \\
+    --height=47 \\
     --width=350 \\
-    --upper-limit=40 \\
+    --upper-limit=30 \\
     --lower-limit=0 \\
     --vertical-label="Stations" \\
     DEF:a="/var/www/html/cacti/rra/louie_currentlyactive_31.rrd":CurrentlyActive:AVERAGE \\
@@ -175,15 +168,15 @@ qx{/usr/bin/rrdtool graph customers.png \\
 };
 
 # Create graph showing router traffic versus time
-qx{/usr/bin/rrdtool graph traffic.png \\
+qx{$rrdtool graph traffic.png \\
     --imgformat=PNG \\
     --start=-43200 \\
     --title="Router Traffic" \\
     --rigid \\
     --base=1000 \\
-    --height=90 \\
+    --height=47 \\
     --width=350 \\
-    --alt-autoscale-max \\
+    --upper-limit=1544000 \\
     --lower-limit=0 \\
     --vertical-label="bits per second" \\
     DEF:a="/var/www/html/cacti/rra/router_traffic_in_15.rrd":traffic_in:AVERAGE \\
@@ -223,11 +216,6 @@ for (my $row=0; $row < scalar @grid; $row++) {
 	if ($station) {
             print td( div({class=>'stationName'},
 			  $stationInfo[$station][0]
-			#  checkbox({name    => 'actOn',
-			#	    checked => 0,
-			#	    value   => "$station,",
-			#	    label   => $stationInfo[$station][0],
-			#	   })
 			  ),
 		      div({class => 'procList'}, $stationProc[$station]),
 		      img({name  => "icon".$station,
