@@ -25,7 +25,7 @@
 
 use strict;
 
-use CGI qw( :standard *table *Tr *pre );
+use CGI qw( :standard *table *Tr *pre *div );
 use CGI::Carp qw( fatalsToBrowser );
 use Config::Properties;
 use FindBin qw( $Bin );
@@ -156,12 +156,12 @@ my $allDoneSnd = 'finished.wav';
 # in $rsrcDir.
 my %icons = (
     'off'                     => ['icon0.gif', 'icon0-f.gif'],
-    'inactive'                => ['icon0.gif', 'icon0-f.gif'],
+    'inactive'                => ['icon5.gif', 'icon5-f.gif'],
     'maintenance'             => ['icon3.gif', 'icon3-f.gif'],
     'no charge'               => ['icon4.gif', 'icon4-f.gif'],
     'c:\windows\explorer.exe' => ['icon1.gif', 'icon1-f.gif'],  # A hack: all active machines run this process
     'in use'                  => ['icon2.gif', 'icon2-f.gif'],  # Another hack: this entry only used internally
-    'no data'                 => ['icon0.gif', 'icon0-f.gif'],  # Also only used internally
+    'no data'                 => ['icon5.gif', 'icon5-f.gif'],  # Also only used internally
 );
 +
 # 2D array giving layout of game stations in the grid that will be displayed
@@ -220,7 +220,7 @@ my @hogCmds = (
     ['volume',       "Set/show current volume setting", "[New volume level]", "", ""],
     ['play',         "Play a sound", "[Sound file]", "", ""],
     ['say',          "Text-to-speech", "Message to speak", "", ""],
-    ['beep',         "Beep PC speaker", "[Beep frequency (Hz)]", "[Beep duration (ms)]", ""],
+    ['beep',         "Beep PC speaker", "[Beep frequency (Hz)]", "[Beep duration (ms)]", "[Repetitions]"],
     ['msgBox',       "Display message box", "Message", "Flags", "Window title"],
     ['cmd',          "Run an NT command", "Command", "[Directory to run in]", ""],
     ['launch',       "Launch an application", "Application path", "[Arguments]", "[Directory to run in]"],
@@ -296,7 +296,11 @@ close USAGE;
 # Start sending HTML to the browser
 #######################################################################
 
-print header, start_html("Hand o' God II");
+print header,
+      start_html(title=>'Hand o' God II', bgcolor=>"\#B8B4DE"),
+      start_div({align=>center}),
+      img({src=>"$rsrcDir/title.jpg"}),
+      p;
 
 #######################################################################
 # JavaScript code used by Hog2
@@ -377,8 +381,6 @@ print end_javascript();
 # Display controls at top of page
 #######################################################################
 
-print h1("Hand o' God II");
-
 print embed({name      => 'allDone',
              src       => "$rsrcDir/$allDoneSnd",
              autostart => 'false',
@@ -422,10 +424,11 @@ print i($statusTime), "\n";
 # Now print the game station grid
 #######################################################################
 
-print start_table({ border=>'1',
+print start_table({ border=>'3',
 		    width=>'800',
 		    style=>"border-collapse: collapse",
-		    bordercolor=>"#C0C0C0" }), "\n";
+		    bordercolor=>"#FFFFFF",
+                    bgcolor=>"#8F8BBE" }), "\n";
 
 for (my $row=0; $row < scalar @grid; $row++) {
     print start_Tr, "\n";
@@ -451,7 +454,7 @@ for (my $row=0; $row < scalar @grid; $row++) {
     print end_Tr, "\n";
 }
 
-print end_table, end_form;
+print end_table, end_form, end_div;
 
 #######################################################################
 # Force initial display of help text
