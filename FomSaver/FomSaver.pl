@@ -547,9 +547,9 @@ sub traverseOut {
 sub mapClientToServer {
     my ($newTarget) = @_;
 
-    my $serverRoot = $configHash->{'server root'};
+    my $ftpRoot = $configHash->{'ftp root'};
 
-    $newTarget =~ s/C:/$serverRoot\/$csaUser\/$game/;
+    $newTarget =~ s/C:/$ftpRoot\/$csaUser\/$game/;
     $newTarget =~ s/\\/\//g;
     $newTarget =~ s/$Win32User/PCUSER/g;
 
@@ -582,6 +582,11 @@ sub getFile {
 
     my ($clientDir) = $clientFile =~ m{(.*\\)};
 
+    # map serverDir to chrooted ftp root
+    my $serverRoot = $configHash->{'server root'};
+    my $ftpRoot = $configHash->{'ftp root'};
+    $serverFile =~ s/$serverRoot/$ftpRoot/;
+
     # Make sure dir for this file exists before trying a put
     mkdirOnClient($clientDir);
 
@@ -605,6 +610,11 @@ sub putFile {
     my ($clientFile, $serverFile) = @_;
 
     my ($serverDir) = $serverFile =~ m{(.*/)};
+
+    # map serverDir to chrooted ftp root
+    my $serverRoot = $configHash->{'server root'};
+    my $ftpRoot = $configHash->{'ftp root'};
+    $serverFile =~ s/$serverRoot/$ftpRoot/;
 
     # Make sure dir for this file exists before trying a put
     mkdirOnServer($serverDir);
@@ -665,6 +675,11 @@ sub mkdirOnServer
 {
     my $serverDir = shift;
 
+    # map serverDir to chrooted ftp root
+    my $serverRoot = $configHash->{'server root'};
+    my $ftpRoot = $configHash->{'ftp root'};
+    $serverDir =~ s/$serverRoot/$ftpRoot/;
+
     my @subdirList = split(/\//, $serverDir);
 
     if (openFTP()) {
@@ -674,8 +689,10 @@ sub mkdirOnServer
         my $pathSoFar;
 
         my $createFlag = 0;
-        foreach my $dir (@subdirList) {
+        foreach my $dir (@subdirList) 
+        {
             next if !$dir;
+            next if $dir eq ".";
 
             # believe it or not, Cd() lies, so we have to check using Pwd
             $pathSoFar .= "/".$dir;
