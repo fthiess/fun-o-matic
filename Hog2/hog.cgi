@@ -533,7 +533,7 @@ print javascript("SafetyCheck()");
     }
     print i("Total execution time: ", tv_interval( $totalStartTime ), " seconds"), br;
     #print javascript( "PlaySound('allDone')" ) if defined $allDoneSnd;
-    print javascript( "document.allDone.play" ) if defined $allDoneSnd;
+    print javascript( "document.allDone.play()" ) if defined $allDoneSnd;
 }
 
 
