@@ -50,6 +50,13 @@
 #   work for other subs
 # - drives command shows some serial numbers as negative; maybe it
 #   should be displayed as an unsigned integer instead of signed?
+# - Make putFiles/getFiles overwrite directories/files during transfers
+#   (right now they require that target directories don't exist)
+# - Hog times out during long FTP transfers--they are still running when
+#   Hog reports they are done.  Maybe have csaAgent send some kind of
+#   heartbeat signal?  Something that could be used to display a progress
+#   indicator?
+# - BUG: Can't delete dcpp
 
 
 use strict;
