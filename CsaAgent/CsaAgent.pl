@@ -60,9 +60,11 @@ use strict;
 
 use SOAP::Lite;
 use SOAP::Transport::HTTP;
-use FindBin qw($Bin);
+
 use Crypt::CBCeasy qw(Rijndael);
 use Crypt::Rijndael;
+use Digest::SHA1 qw(sha1_base64);
+use FindBin qw($Bin);
 use MIME::Base64;
 use Net::Ping;
 #use Win32::Service;
@@ -85,15 +87,18 @@ $p->close();
 
 # Read the config file, if there is one, and use its contents to
 # overwrite the default configuration
-my $configText;
+my ($rawText, $configText);
 
 if (-e $main::configFile) {
     if (open CONFIG, $main::configFile) {
-    
+        my $hash = <CONFIG>;
+        chomp $hash;
+       
         {local(undef $/);  #Setup to slurp the file
-         $configText = Rijndael::decipher( $main::configKey, decode_base64(<CONFIG>) );}
-        
-        if ($configText =~ s/CSA Configuration\n//) {
+         $rawText = <CONFIG>;}
+
+        if ( $hash eq sha1_base64($main::ip, $rawText) ) {
+            $configText = Rijndael::decipher( $main::configKey, decode_base64($rawText) );
             foreach (split /\n/, $configText) {
                 s/#.*//; s/^\s+//; s/\s+$//;  # clear any whitespace & comments
                 next unless length;
@@ -139,6 +144,7 @@ use base qw(SOAP::Server::Parameters);
 
 use Crypt::CBCeasy qw(Rijndael);         # config
 use Crypt::Rijndael;                     # config
+use Digest::SHA1 qw(sha1_base64);        # config
 use File::Listing;                       # putFiles
 use FindBin qw($Bin);                    # config, play
 use MIME::Base64;                        # config
@@ -566,11 +572,13 @@ sub config {
         # If any changes made, save the modified configuration
         open CONFIG, ">".$main::configFile
             or die "Unable to update configuration file";
-        my $plainText = "CSA Configuration\n";  # Config file header
+        my $plainText = "";
         while ( ($parameter, $value) = each(%main::config) ) {
             $plainText .= "$parameter = $value\n";
         }
-        print CONFIG encode_base64( Rijndael::encipher($main::configKey, $plainText) );
+        my $rawText = encode_base64( Rijndael::encipher($main::configKey, $plainText) );
+        my $hash = sha1_base64($main::ip, $rawText)."\n";
+        print CONFIG $hash.$rawText;
         close CONFIG;
     }
 
