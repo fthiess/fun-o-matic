@@ -421,11 +421,7 @@ print i($statusTime), "\n";
 # Now print the game station grid
 #######################################################################
 
-print start_table({ border=>'3',
-		    width=>'800',
-		    style=>"border-collapse: collapse",
-		    bordercolor=>"#FFFFFF",
-                    bgcolor=>"#8F8BBE" }), "\n";
+print start_table({id=>'grid'}), "\n";
 
 for (my $row=0; $row < scalar @grid; $row++) {
     print start_Tr, "\n";
