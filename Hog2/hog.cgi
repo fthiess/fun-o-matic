@@ -762,7 +762,7 @@ sub WakeUp {
 # (why hasn't someone added something like this to CGI.pm yet?)
 #######################################################################
 sub start_javascript {
-    return "<script type=\"text/javascript\"><!-- Begin\n";
+    return '<script type="text/javascript"><!-- Begin' . "\n";
 }
 
 sub end_javascript {
