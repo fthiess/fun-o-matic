@@ -93,7 +93,7 @@ sub playerList {
     my $sqlSortBy = ValidateSort(\@columns, $sortBy);
 
     my $sortDir = param('sortDir');
-    $sortDir = 'DESC' unless $sortDir eq 'ASC';
+    $sortDir = 'desc' unless $sortDir eq 'asc';
     
     my $row = param('row');
     $row = 1 if not defined $row;
@@ -178,7 +178,7 @@ sub playerHistory {
     my $sqlSortBy = ValidateSort(\@columns, $sortBy);
 
     my $sortDir = param('sortDir');
-    $sortDir = 'DESC' unless $sortDir eq 'ASC';
+    $sortDir = 'desc' unless $sortDir eq 'asc';
 
     my $sth1;
     $sth1 = $dbh->prepare("SELECT
@@ -260,21 +260,21 @@ sub playerHistory {
 #######################################################################
 sub roundInfo {
     my @columns =
-            #Width,Param,    DB Field Name,                               Column Heading
-            ([28, 'name',   'players.name',                              'Player'],
-             [ 9, 'skill',  'results.skill',                           'Skill'],
-             [ 7, 'score',  'results.score',                             'Score'],
-             [ 4, 'hk',     'results.hk',                                'HK'],
-             [ 4, 'bk',     'results.bk',                                'BK'],
-             [ 4, 'sk',     'results.sk',                                'SK'],
-             [ 4, 'tk',     'results.tk',                                'TK'],
-             [ 4, 'deaths', 'results.deaths',                            'Deaths'],
-             [ 4, 'kd',     '',                            'K/D'],
-             [ 4, 'fc',     'results.fc',                                'FC'],
-             [ 4, 'fd',     'results.fd',                                'FD'],
-             [ 4, 'ctf',    'results.ctf',                               'CTF'],
-             [ 8, 'alive1', 'results.aliveTeam1',                        'Alive 1'],
-             [ 8, 'alive2', 'results.aliveTeam2',                        'Alive 2'],
+            #Width,Param,    DB Field Name,                            Column Heading
+            ([28, 'name',   'players.name',                           'Player'],
+             [ 9, 'skill',  'results.skill',                          'Skill'],
+             [ 7, 'score',  'results.score',                          'Score'],
+             [ 4, 'hk',     'results.hk',                             'HK'],
+             [ 4, 'bk',     'results.bk',                             'BK'],
+             [ 4, 'sk',     'results.sk',                             'SK'],
+             [ 4, 'tk',     'results.tk',                             'TK'],
+             [ 4, 'deaths', 'results.deaths',                         'Deaths'],
+             [ 4, 'kd',     '(results.hk+results.bk)/results.deaths', 'K/D'],
+             [ 4, 'fc',     'results.fc',                             'FC'],
+             [ 4, 'fd',     'results.fd',                             'FD'],
+             [ 4, 'ctf',    'results.ctf',                            'CTF'],
+             [ 8, 'alive1', 'results.aliveTeam1',                     'Alive 1'],
+             [ 8, 'alive2', 'results.aliveTeam2',                     'Alive 2'],
             );
 
     my $roundID = param('round');
@@ -284,7 +284,7 @@ sub roundInfo {
     my $sqlSortBy = ValidateSort(\@columns, $sortBy);
 
     my $sortDir = param('sortDir');
-    $sortDir = 'DESC' unless $sortDir eq 'ASC';
+    $sortDir = 'desc' unless $sortDir eq 'asc';
 
     my $sth1;
     $sth1 = $dbh->prepare("SELECT
@@ -297,11 +297,11 @@ sub roundInfo {
                                 roundID = $roundID");
     
     $sth1->execute;
-    
     my ($logBaseTime, $engine, $roundStartTime, $roundEndTime, $chatLog,
         $serverName, $mod, $map, $gameMode, $timeLimit, $scoreLimit,
         $coopSkill, $coopCPU, $finalTicketsTeam1, $finalTicketsTeam2)
             = $sth1->fetchrow_array;
+    $sth1->finish;
     
     print h1('Round Information:');
     
@@ -323,9 +323,8 @@ sub roundInfo {
     print "Final Tickets for Each Team: <font color=\"#FF0000\">$finalTicketsTeam1</font> / <font color=\"#0000FF\">$finalTicketsTeam2</font>";
     
     print hr;
-    
-    $sth1->finish;
-    
+
+
     my $sth2;
     $sth2 = $dbh->prepare("SELECT
                                 players.playerID, players.name,
@@ -437,13 +436,13 @@ sub PrintHeading {
         my $sortLink = "$myURL?show=$command&sortBy=".$headRef->[1];
         my $colHead = $headRef->[3];
         if ($sortBy eq $headRef->[1]) {
-            if ($sortDir eq 'ASC') {
+            if ($sortDir eq 'asc') {
                 $colHead  .= $sortAsc;
-                # We don't need to specify sortDir in link, since DESC is deafault
+                # We don't need to specify sortDir in link, since 'desc' is default
             }
             else {
                 $colHead  .= $sortDes;
-                $sortLink .= '&sortDir=ASC';
+                $sortLink .= '&sortDir=asc';
             }
         }
         print td({width=>$headRef->[0].'%', align=>'center'},
