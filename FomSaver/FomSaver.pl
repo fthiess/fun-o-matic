@@ -83,6 +83,7 @@ my $top;
 my ($loginFrame, $ulabel, $plabel, $user, $password);
 my ($buttonFrame, $checkInButton, $checkOutButton, $exitButton);
 my ($statusFrame, $status);
+my $creditsFrame;
 
 
 my $Win32User = Win32::LoginName();
@@ -106,18 +107,24 @@ $top = new MainWindow(-title => 'Cyberscape GameSaver');
 my $image=$top->Photo(-data => recycle_gif(), -format => 'gif');
 $top->Icon(-image => $image);
 
-$loginFrame  = $top->Frame;
-$buttonFrame = $top->Frame;
-$statusFrame = $top->Frame;
+$loginFrame   = $top->Frame;
+$buttonFrame  = $top->Frame;
+$statusFrame  = $top->Frame;
+$creditsFrame = $top->Frame;
 
+$top->fontCreate('loginFont', -size => 12);
 
-$ulabel   = $loginFrame->Label(-text => 'Username')
+$ulabel   = $loginFrame->Label(-text => 'Username',
+                               -font => 'loginFont')
                        ->pack(-side => 'left', -pady => 10);
-$user     = $loginFrame->Entry(-width => 10)
+$user     = $loginFrame->Entry(-width => 12,
+                               -font => 'loginFont')
                        ->pack(-side => 'left');
-$plabel   = $loginFrame->Label(-text => 'Password')
+$plabel   = $loginFrame->Label(-text => 'Password',
+                               -font => 'loginFont')
                        ->pack(-side => 'right');
-$password = $loginFrame->Entry(-width => 10,
+$password = $loginFrame->Entry(-width => 12,
+                               -font => 'loginFont',
                                -show => '*')
                        ->pack(-side => 'right');
 $loginFrame->pack;
@@ -170,16 +177,15 @@ statusOut(<<END
 Enter your cyberscapearena.com website username and password,
 then press either the "Check Out" button or the "Check In" button.
 
-The "Check Out" button will fetch any saved games and
-settings from the Cyberscape server that are newer than
-ones on this computer.
+Press the "Check Out" button and the beginning of your session to
+fetch any saved games and settings from the Cyberscape server that are
+newer than ones on this computer.
 
-The "Check In" button will save all the latest saved games and
-settings from this computer to the Cyberscape server.
+Press the "Check In" when you are finished playing to save all the latest
+saved games and settings from this computer to the Cyberscape server.
 
-Normally, you will "Check Out" before you start playing, and
-"Check In" when you are done.  The first time you use GameSaver,
-play normally, and "Check In" when you are ready to leave.
+The first time you use GameSaver, play normally, and "Check In" when you
+are ready to leave.
 
 If you don't have a username and password, sign up at
 cyberscapearena.com.  It's free!
@@ -188,8 +194,12 @@ END
 );
 
 
-$top->Label(-text => "FomSaver Version 0.2b2")
-    ->pack(-anchor => 'e');
+$creditsFrame->Label(-text => 'Fun-o-Matic.org')
+             ->pack(-side => 'left');
+$creditsFrame->Label(-text => 'FomSaver 0.2b2')
+             ->pack(-side => 'right');
+$creditsFrame->pack(-fill => 'x');
+
 
 $user->focus;
 
