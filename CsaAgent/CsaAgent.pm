@@ -7,12 +7,14 @@
 
 use strict;
 use Data::Dumper;
+use Net::Ping::External qw(ping);
 
 # Test code
 my $obj = CsaAgentAPI->new('67.154.136.227', 8013, 'CHANGE_ME');
 
 my ($success, $answer) = $obj->version;
 print "version: Success=$success, Reply=$answer\n";
+sleep(1);
 
 #($success, my $left, my $right) = $obj->volume;
 #print "volume: Success=$success, Reply=$left/$right\n";
@@ -85,9 +87,42 @@ print "version: Success=$success, Reply=$answer\n";
 #($success, $answer) = $obj->beep(2000, 1000);
 #print "beep: Success=$success, Response to beep: $answer\n";
 
-($success, my $idleTime, my $sinceStart) = $obj->idle;
-print "idle: Success=$success, idle time=$idleTime, time since start=$sinceStart\n";
+#($success, my $idleTime, my $sinceStart) = $obj->idle;
+#print "idle: Success=$success, idle time=$idleTime, time since start=$sinceStart\n";
 
+#($success, $answer) = $obj->blockInput;
+#print "blockInput: Success=$success\n";
+#
+#($success, $answer) = $obj->unBlockInput;
+#print "unBlockInput: Success=$success\n";
+
+#($success, $answer) = $obj->msgBox('Test window message', 4, 'Test Window Title');
+#print "msgBox: Success=$success, result=$answer\n";
+
+#($success, $answer) = $obj->getFiles('csa', 'CHANGE_ME', 'louie.cyberscapearena.net',
+#                                     'c:/windows/zapotec.bmp', '/home/csa');
+#print "getFiles: Success=$success, Response=$answer\n";
+
+#($success, $answer) = $obj->putFiles('csa', 'CHANGE_ME', 'louie.cyberscapearena.net',
+#                                     '/home/csa', 'c:/My Music');
+#print "putFiles: Success=$success, Response=$answer\n";
+
+#($success, my $paramRef, my $valueRef) = $obj->config;
+#if ($success) {
+#    print "Config command succeeded; returned configuration:\n";
+#    foreach my $index (0..scalar(@$paramRef)-1) {
+#        print "$${paramRef}[$index] = ${$valueRef}[$index]\n";
+#    }
+#}
+#else {
+#    print "Config command failed: $paramRef\n";
+#}
+
+$success = $obj->ping;
+print "ping: Success=$success\n";
+
+$success = ping(host => '67.154.136.227');
+print "Direct ping: $success\n";
 
 exit;
 
@@ -98,6 +133,7 @@ package CsaAgentAPI;
 use SOAP::Lite;
 use IO::Socket;
 use Sys::Hostname;
+use Net::Ping::External;
 
 
 #######################################################################
@@ -399,10 +435,10 @@ sub msgBox {
 
     my $soapObj = $self->{soapObj};
 
-    my $response = $soapObj->beep( Utilities::authentication($self),
-                                   SOAP::Data->type('string')->name(message => $_[0]),
-                                   SOAP::Data->type('int')   ->name(flags   => $_[1]),
-                                   SOAP::Data->type('string')->name(title   => $_[2]));
+    my $response = $soapObj->msgBox( Utilities::authentication($self),
+                                     SOAP::Data->type('string')->name(message => $_[0]),
+                                     SOAP::Data->type('int')   ->name(flags   => $_[1]),
+                                     SOAP::Data->type('string')->name(title   => $_[2]));
 
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;
@@ -411,11 +447,69 @@ sub msgBox {
 
 }
 
+#######################################################################
+sub getFiles {
+    my $self = shift;
 
-# getFiles
-# putFiles
-# config
-# ping
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->getFiles( Utilities::authentication($self),
+                                       SOAP::Data->type('string')->name(login    => $_[0]),
+                                       SOAP::Data->type('string')->name(password => $_[1]),
+                                       SOAP::Data->type('string')->name(server   => $_[2]),
+                                       SOAP::Data->type('string')->name(srcPath  => $_[3]),
+                                       SOAP::Data->type('string')->name(tgtPath  => $_[4]) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{resultText}) : 1;
+}
+
+#######################################################################
+sub putFiles {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->putFiles( Utilities::authentication($self),
+                                       SOAP::Data->type('string')->name(login    => $_[0]),
+                                       SOAP::Data->type('string')->name(password => $_[1]),
+                                       SOAP::Data->type('string')->name(server   => $_[2]),
+                                       SOAP::Data->type('string')->name(srcPath  => $_[3]),
+                                       SOAP::Data->type('string')->name(tgtPath  => $_[4]) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{resultText}) : 1;
+}
+
+#######################################################################
+sub config {
+    my $self = shift;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->config( Utilities::authentication($self),
+                                     SOAP::Data->name(parameters => $_[0]),
+                                     SOAP::Data->name(values     => $_[1]) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{parameters}, $response->method->{values}) : 1;
+
+}
+
+#######################################################################
+sub ping {
+    my $self = shift;
+
+    return Net::Ping::External::ping( host => $self->{targetIP} );
+}
+
+
 # wake
 
 1;
