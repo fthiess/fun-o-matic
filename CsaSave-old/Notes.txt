@@ -26,7 +26,7 @@ Major Modifications Planned:
     secure.
   - File transfer doesn't need to be secure, but authentication of the
     the transfer *does*. . . so we might need to replace FTP with
-    something else.
+    something else.  Consider using WebDAV.
   - Compress transferred files (currently running around 11MB per user,
     probably too much for home use)
   - Have to read registry to see where games are installed on client
