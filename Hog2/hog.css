@@ -20,7 +20,6 @@ body {
 }
 
 #grid td {
-    border-collapse: collapse;
-    border-width: 3px;
-    border-color: #FFFFFF;
+    border: 1px outset #B8B4DE;
+    width: 25%;
 }

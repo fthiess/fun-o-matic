@@ -428,7 +428,7 @@ for (my $row=0; $row < scalar @grid; $row++) {
     for (my $col=0; $col < scalar @{$grid[$row]}; $col++) {
         $station = $grid[$row][$col];
 	if ($station) {
-	    print td( {width=>'25%'},          # This really ought to be a computed width
+	    print td(
 		      checkbox({name    => 'actOn',
                                 checked => 0,
                                 value   => "$station,",
