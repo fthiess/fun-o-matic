@@ -1035,29 +1035,35 @@ sub eventEndMedPack {
 }
 #######################################################################
 sub eventChat {
-    $chatLog .= printTime($currentTime);
     my $upid = $pid2upid{ $parameters{player_id} };
     my $to = $parameters{team} ? ' (to own team): ' : ' (to everyone): ';
+    $chatLog .= printTime($currentTime);
     $chatLog .= $players[$upid]{name} . $to . $parameters{text} . "\n";
     return;
 }
 #######################################################################
 sub eventRadioMessage {
+    my $msgText;
     my $msg = $parameters{message};
-    if ($radioMessage{$msg}) {
+    
+    if ($engine eq 'BF1942') {
+        $msgText = $radioMsg1942{$msg};
+    }
+    elsif ($engine eq 'BFV') {
+        $msgText = $radioMsgBFV{$msg};
+    }
+    
+    if ($msgText) {
         my $sender = $parameters{player_id};
         if ($sender < 150) {
             $chatLog .= printTime($currentTime);
-$chatLog .= "[$msg] ";
             $chatLog .= $players[ $pid2upid{$sender} ]{name} .
-                " radios team " . $players[ $pid2upid{$sender} ]{team} .
-                ": " . $radioMessage{$msg} . "\n";
+                " radios Team " . $players[ $pid2upid{$sender} ]{team} .
+                ": " . $msgText . "\n";
         }
     }
     else {
-        print "UNKNOWN RADIO MESSAGE #$msg at $currentTime\n" if not $radioMessage{$msg};
-$chatLog .= printTime($currentTime);
-$chatLog .= "UNKNOWN RADIO MESSAGE #$msg at $currentTime\n"
+        print "UNKNOWN RADIO MESSAGE #$msg at $currentTime\n" if not $msgText;
     }
     return;
 }
