@@ -3,9 +3,6 @@
 # $Header$
 
 # Status: Cybercafe management status display
-# This code is largely a clone of Hog--any updates to Hog should make their
-# way here, too.
-
 
 # ***** BEGIN LICENSE BLOCK *****
 # Version: MPL 1.1/GPL 2.0/LGPL 2.1
@@ -46,6 +43,14 @@
 # ***** END LICENSE BLOCK *****
 
 
+# This code is largely a simpler clone of Hog--any updates to Hog should make
+# their way here, too.
+
+# IMPORTANT: This code assumes you have a webcam running that that it's photos
+# are available on the same server status.cgi is running on, AND that rrdtool
+# is installed, and that RRD databases are being regularly populated with
+# data by a cron-like program.
+
 use strict;
 
 use CGI qw( :standard *table *Tr *pre *div );
@@ -55,11 +60,6 @@ use FindBin qw( $Bin );
 
 
 my $configFile = "$Bin/hog.conf";   # Configuration file to be used by Hog
-my $rrdtool = '/usr/bin/rrdtool';   # Full path to rrdtool command
-my $customerRRD   = '"/var/www/html/cacti/rra/louie_currentlyactive_31.rrd":CurrentlyActive:AVERAGE';
-my $trafficInRRD  = '"/var/www/html/cacti/rra/router_traffic_in_15.rrd":traffic_in:AVERAGE';
-my $trafficOutRRD = '"/var/www/html/cacti/rra/router_traffic_in_15.rrd":traffic_out:AVERAGE';
-
 
 #######################################################################
 # Read config file; see associated config file for details on data structures
@@ -145,8 +145,6 @@ close USAGE;
 
 #######################################################################
 # Create PNG graphics for charts to be displayed at top of status page
-# Note: This code assumes a cron-like process is regularly saving
-# data into the RRD files used here.
 #######################################################################
 
 # Create graph showing customers versus time
@@ -195,7 +193,7 @@ qx{$rrdtool graph traffic.png \\
 print header,
       start_html({title => 'Hog Status Tool',
                   style => 'hog.css',
-		  head  => meta( {http-equiv => 'refresh',
+		  head  => meta( {http_equiv => 'refresh',
 				  content    => $refreshRate,
 				  }),
 		  });
