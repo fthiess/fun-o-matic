@@ -193,7 +193,6 @@ cyberscapearena.com.  It's free!
 END
 );
 
-
 $creditsFrame->Label(-text => 'Fun-o-Matic.org')
              ->pack(-side => 'left');
 $creditsFrame->Label(-text => 'FomSaver 0.2b2')
@@ -208,7 +207,7 @@ exit;           # Just in case. . .
 
 #######################################################################
 #######################################################################
-# Methods called by user interface
+# User interface callbacks
 #######################################################################
 #######################################################################
 
@@ -307,7 +306,8 @@ sub authenticateUser {
     if (defined $passHash and
         defined $fomPass and
         $passHash eq md5_hex($fomPass)) {
-            statusOut('User authentication successful!');
+            statusOut('User authentication successful. . . ' .
+                      'please wait for file transfer. . .');
             return 1;
     }
     else {
