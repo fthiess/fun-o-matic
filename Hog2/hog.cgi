@@ -240,7 +240,7 @@ function SafetyCheck() {
             total += 1;
         }
     }
-    if (total = 0) {
+    if (total == 0) {
         alert("No stations selected");
         return false;
     }
