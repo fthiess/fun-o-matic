@@ -469,7 +469,8 @@ if (param('Execute')) {
     # Turn off output buffering so we get real-time output from here on
     $| = 1;
     
-    print "Working . . .", br, start_div({class=>'results'}); 
+    print span({name=>'working', id='working'}, "Working . . ."), br,
+          start_div({class=>'results'}); 
     $totalStartTime = [gettimeofday];
 
     # Some commands that don't interact with CsaAgent run slower
@@ -540,12 +541,15 @@ if (param('Execute')) {
         print hr;
         foreach my $thrRef (@hogThreads) {
             print h1("Result from " . ${$thrRef}[0]);
-            print div({class=>'resultText'}, ${$thrRef}[2]->join);
+            print div({class=>'resultText'}, ${$thrRef}[2]->join), hr;
         }
     }
     
     print hr, end_div;
     print br, i("Total execution time: ", tv_interval( $totalStartTime ), " seconds"), br;
+    
+    print javascript( "document.getElementById('working').innerHTML='']" );
+    
     # For some reason we're getting error "xxx.play is not a function, on SOME browsers
     #print javascript( "PlaySound('allDone')" ) if defined $allDoneSnd;
     print javascript( "document.allDone.play()" ) if defined $allDoneSnd;
