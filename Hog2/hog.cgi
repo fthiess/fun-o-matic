@@ -15,13 +15,13 @@
 # - Periodically (at ShowGames scan rate) refresh the display
 # - Display time since last ShowGames scan
 # - Add a refresh button
+# - Refresh the grid after command execution?
 # - Display RTT for authCheck, subtract it from deltaTime
 # - Make grid icons do something visual if PC is "in use" but has idle time
 #   over a certain threshold
 # - Figure out best way to reset (or not) multiple selected PCs after a
 #   command to avoid inadvertantly sending commands to unintended PCs;
 #   maybe just a confirmation dialog box if more than one PC checked?
-# - Play a sound upon command completion?
 # - Programmatically generate JavaScript initialization from Perl data structures
 # - Modify code to use appropriate blinking icon, not always same one
 # - Is there an easy, simple, and consistent way to integrate the sound playlist into the
@@ -232,7 +232,7 @@ my @stationIP = (
 );
 
 # MAC addresses of each station, needed by "wakeUp" command
-our %macAddress = (
+my @macAddress = (
     '',                     # No station 0
     '00:20:ED:71:15:E7',
     '00:20:ED:67:3F:CC',
@@ -606,7 +606,6 @@ exit;
 #######################################################################
 sub execMethod {
         my ($stn, $pcName, $command, $arg1, $arg2, $arg3) = @_;
-        our @macAddress;
         my $output;
         
         my $csa = CsaAgent->new($stationIP[$stn], $csaPort, $csaPassword);
@@ -780,7 +779,7 @@ sub execMethod {
         }
         
         elsif ($command eq 'ping') {
-            $output = pre( system( 'ping -c 5 ' . $stationIP[$stn] ) );
+            $output = pre( `ping -c 3 $stationIP[$stn]` );
         }
 
 	else {
@@ -837,13 +836,13 @@ sub ThreadCheck {
 # argument is the MAC address of the PC to be woken up.
 #######################################################################
 sub WakeUp {
-    my $macAddress = shift;
+    my $mac = shift;
     my ($raddr, $them, $proto);
     my $ipAddress = '255.255.255.255';
     my $port = getservbyname('discard', 'udp');
     my $packet;
 
-    foreach (split /:/, $macAddress) {
+    foreach (split /:/, $mac) {
         $packet .= chr(hex($_));
     }
     $packet = chr(0xFF) x 6 . $packet x 16;
@@ -860,5 +859,5 @@ sub WakeUp {
     
     close S;
     
-    return "Sent magic packet to $ipAddress:$port with $macAddress" . br . "\n";
+    return "Sent magic packet to $ipAddress:$port with MAC address $mac";
 }
