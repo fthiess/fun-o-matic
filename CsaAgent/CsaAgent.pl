@@ -15,9 +15,11 @@
 
 # Development notes:
 #   - Why doesn't the stand-alone .exe work on a machine other than
-#     the development one?  Missing dependencies?
+#     the development one?  Missing dependencies?  There are probably
+#     more "use" statements in the code now than are really needed, so
+#     clean up after finding .exe problem
 #   - Is there anything that can be done to fix Win32::Sound::Volume?
-#   - See why drives doesn't return volume names on Cyber-00
+#   - Drives doesn't return volume names on Cyber-00, but does on P4L
 #   - Drives returns empty strings for null serial numbers; should
 #     return empty integers
 #   - Implement getFiles (see notes under that sub)
@@ -54,6 +56,7 @@ my $daemon = SOAP::Transport::HTTP::Daemon
 
 package CsaAgent;
 
+use SOAP::Lite;
 use base qw(SOAP::Server::Parameters);
 
 use File::Listing;
@@ -298,10 +301,10 @@ sub drives {
 		$serialNum,
 		$maxNameLen,
 		$fsFlags,
-		$fsType, $fsTypeBufSize )) {
-	    $volName = "";
+		$fsType, $fsTypeBufSize)) {
+	    $volName   = "";
 	    $serialNum = "";
-	    $fsType = "";
+	    $fsType    = "";
 	}
 	
 	$driveType = Win32API::File::GetDriveType($rootPath);
