@@ -3,7 +3,8 @@ body {
 }
 
 .helpText {
-    font: italic 10px Arial, sans-serif; text-align: left;
+    font: italic 10px Arial, sans-serif;
+    text-align: left;
 }
 
 .argEntry {
