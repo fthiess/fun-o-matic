@@ -172,6 +172,7 @@ my $sk      =    -0.2;  # Spawn kill points
 my $tk      =    -2.0;  # Team kill points
 my $fa      =     2.0;  # Flag attack points
 my $fc      =    10.0;  # Flag capture (CTF) points
+my $dc      =     0.2;  # Cost of each death, in points
 my $lb      =     1.1;  # Local bonus multiplier for players with key hashes in localKeys
 my $mf      =  1000.0;  # Generic multipler to make points have a nice value
 
@@ -454,7 +455,8 @@ sub endStats {
                         $sk * $players[$i]{sks}        +
                         $tk * $players[$i]{tks}        +
                         $fa * $players[$i]{flags}      +
-                        $fc * $players[$i]{CTF} )
+                        $fc * $players[$i]{CTF}        -
+                        $dc * $players[$i]{deaths})
                       * $mf / $alive;
             $points *= $lb if defined $localPC and $points > 0;
         }
