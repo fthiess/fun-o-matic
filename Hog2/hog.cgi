@@ -384,20 +384,10 @@ function PlaySound(soundobj) {
 }
 
 function SafetyCheck() {
-    count=0;
-    for (i=1; i<=27; i++) {
-    var enc=eval("document.cmdEntry.actOn.checked");
-        if(enc){
-            cnt++;
-        }
-    }
-}
-
-function SafetyCheck() {
     var total = 0;
     var stations = document.cmdEntry.actOn.length;
     for (var i=0; i < stations; i++) {
-        if (eval("document.cmdEntry.actOn[" + idx + "].checked") == true) {
+        if (eval("document.cmdEntry.actOn[" + i + "].checked") == true) {
             total += 1;
         }
     }
