@@ -9,7 +9,8 @@
 # a valid license agreement.  Unauthorized use or redistribution is prohibited.
 
 # Version 1 by Greg Bloom: used HTTP CsaClient
-# Version 2 by Forrest Thiessen: used SOAP CsaAgent, added PC status display & multithreading
+# Version 2 by Forrest Thiessen:
+#     based on SOAP CsaAgent, added PC status display & multithreading
 
 # Note: Because this program uses threading, it's unlikely to work correctly on Windows
 
@@ -150,7 +151,7 @@ print header,
       start_html({title=>"Hand o' God II",
                   style=>'hog2.css'}),
       start_div({align=>'center'}),
-      img({src=>"$rsrcDir/title.png"}),
+      img({src=>"$rsrcDir/title.png", alt=>'Hand o' God'}),
       p;
 
 #######################################################################
@@ -287,7 +288,9 @@ for (my $row=0; $row < scalar @grid; $row++) {
 		      div({class => 'procList'}, $stationProc[$station]),
 		      img({name  => "icon".$station,
 			   class => 'stationIcon',
-                           src   => "$rsrcDir/".$icons{$stationIcon[$station]}[0] }),
+                           src   => "$rsrcDir/".$icons{$stationIcon[$station]}[0],
+                           alt   => $stationIcon[$station],
+                           }),
                     ), "\n";
 	}
 	else {
@@ -678,7 +681,7 @@ sub WakeUp {
     
     close S;
     
-    return "Sent magic packet to $ipAddress:$port with MAC address $mac";
+    return "Sent magic packet to UDP $ipAddress:$port with MAC address $mac";
 }
 
 #######################################################################
