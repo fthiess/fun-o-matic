@@ -12,8 +12,7 @@
 use SOAP::Lite;
 use Digest::SHA1 qw(sha1_base64);
 use Data::Dumper;
-use Digest::SHA1 qw(sha1_base64);
-#$ENV{HTTP_proxy} = "http://localhost:5049/";   # SOAPscope proxy; un-comment if using SOAPscope
+$ENV{HTTP_proxy} = "http://localhost:5049/";   # SOAPscope proxy; un-comment if using SOAPscope
 
 my $password = 'CHANGE_ME';  # Default authentication password
 my $csaPort  = 8013;                   # Default port csaAgent listens on
@@ -202,7 +201,7 @@ elsif ($command eq 'launch') {
 elsif ($command eq 'reboot') {
     print "*** Starting test of $command\n";
     
-    $response = $soap->reboot(
+    $response = $soap->shutdown(
                         &authentication,
                         SOAP::Data->type('int')->name(action => 1));
     

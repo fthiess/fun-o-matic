@@ -35,7 +35,7 @@
 # who knows the agent's internal authentication password.
 
 # Immediate To-Do:
-#   - Test everything again, with vigor!  Also check for memory leaks
+#   - Check for memory leaks
 #   - See if authenticate method of bypassing null parameter problem will
 #     work for other subs
 #   - Work out if we really need all the namespace qualifications
@@ -65,7 +65,7 @@
 
 use strict;
 
-our $VERSION = '2may-1';
+our $VERSION = '2.0.0b1';
 
 
 #######################################################################
@@ -98,7 +98,7 @@ sub Install {
         'Provides remote management capabilities as part of Cyberscape Game '.
         'Center Management System';
     
-    print "CsaAgent is copyrighted commercial software that may only be used\n";
+    print "\nCsaAgent is copyrighted commercial software that may only be used\n";
     print "in accordance with a valid license agreement.  Unauthorized use or\n";
     print "redistribution is prohibited.    www.cyberscapearena.com\n\n";
 }
@@ -108,7 +108,7 @@ sub Remove {
 }
 
 sub Help {
-    print "CsaAgent version $VERSION\n";
+    print "\nCsaAgent version $VERSION\n";
     print "This service provides remote management capabilities as part of the\n";
     print "Cyberscape Game Center Management System.  This is copyrighted\n";
     print "commercial software that may only be used in accordance with a valid\n";
@@ -201,7 +201,7 @@ sub Init {
     
     $main::daemon = SOAP::Transport::HTTP::Daemon
       -> new(LocalPort => $main::config{listenPort})
-      -> dispatch_to('CsaMethods')
+      -> dispatch_to('CsaAgent')
       -> options( {compress_threshold => 5000} );
 
 }
@@ -211,7 +211,7 @@ sub doCSA {
     while ( PerlSvc::ContinueRun() && ( ($c, $a) = $main::daemon->accept ) ) {
         my ($port, $packedAddr) = unpack_sockaddr_in($a);
         $main::peerAddr = inet_ntoa($packedAddr);
-    
+
         while ($r = $c->get_request) {
             $main::daemon->request($r);
             $main::daemon->SOAP::Transport::HTTP::Server::handle;
@@ -229,7 +229,7 @@ sub doCSA {
 # This package contains all the SOAP RPC functions that CsaAgent implements
 #######################################################################
 
-package CsaMethods;
+package CsaAgent;
 
 use base qw(SOAP::Server::Parameters);
 
@@ -811,6 +811,8 @@ use Win32::API;
 # Authenticate's only argument is the SOAP envelope of the command to
 # be authenticated.  Note that if the authPassword config parameter
 # has been deleted, then authentication will be disabled
+# IMPORTANT: Because a timestamp is part of the token, clocks on
+# computers using CsaAgent must be synchronized!
 {
     my %tokenCache;
     
@@ -828,12 +830,12 @@ use Win32::API;
         my $authToken = $headerHash->{authToken};
     
         return if not defined $password;       # Authentication disabled if no password set
-    
+my $token;
         if (defined $timeStamp and
             defined $authToken and
             not defined $tokenCache{$authToken} and
             abs(time - $timeStamp) <= $main::authWindow) {
-                my $token = sha1_base64($password, $timeStamp, $main::myIP, $main::peerAddr)."=";
+                $token = sha1_base64($password, $timeStamp, $main::myIP, $main::peerAddr)."=";
                 if ($authToken eq $token) {
                     $tokenCache{$authToken} = $timeStamp;    # Cache token so it can't be used again
                     if (keys %tokenCache > $main::authGCLimit) {
@@ -848,8 +850,9 @@ use Win32::API;
         CsaUtil::syslog(
             "Authentication failure executing '$subname' command from $main::peerAddr",
             "alert");
-        CsaUtil::alarm();
-        die "Authentication failure";
+        #CsaUtil::alarm();
+        #die "Authentication failure";
+        die "AUTH FAILURE, my IP=$main::myIP, peer=$main::peerAddr";
     }
 }
 #######################################################################
@@ -858,7 +861,7 @@ use Win32::API;
 # Utility subroutine to send a message to syslog, if a syslog server
 # has been configured
 {
-    my $syslogObj;   # So syslogObj will be persistent between calls
+    my $syslogObj;
     
     sub syslog {
         return if not defined $main::config{syslog};
