@@ -32,19 +32,17 @@
 #     the development one?  Missing dependencies?  There are probably
 #     more "use" statements in the code now than are really needed, so
 #     clean up after finding .exe problem
-#   - Test everything again, with vigor!
+#   - Test everything again, with vigor!  Also check for memory leaks
 #   - Implement idle function
 #   - Write API module that can be used by anyone without needing
 #     to know anything about SOAP
-#   - Check memory usage; monitor during testing to check for
-#     memory leaks
 #   - Is there a way to get the name of the caller of a sub?
-#   - Be consistent about whether we need '', "", or nothing on hash refs
 #   - See if authenticate method of bypassing null parameter problem will
 #     work for other subs
 #   - For shutdown, setting the action argument to 0 or 1 seems crude
 #   - Do things break if ALL parameters are deleted from config?
 #   - Test token cache
+#   - Experiement with whether we really need all the "use"s
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -76,12 +74,12 @@ use Net::Ping;
 #use Win32::Service;
 
 our $VERSION = '2.0a1';
-$main::configFile  = $Bin."/csa.cfg";  # Name of config file used by CSA
-$main::configKey   = "my key";         # Encryption key used on the config file
-$main::authWindow  =  10;              # Authentication time window, seconds
-$main::authGCLimit = 100;              # Max size of token cache before we garbage collect
+$main::configFile  = "$Bin/csa.cfg";   # Name of config file used by CSA
+$main::configKey   = 'my key';         # Encryption key used on the config file
+$main::authWindow  =  20;              # Authentication time window, seconds
+$main::authGCLimit =  50;              # Max size of token cache before we garbage collect
 %main::config =
-    ('AuthPassword' => 'CHANGE_ME'   # Authentication password
+    (AuthPassword => 'CHANGE_ME'   # Authentication password
     );
 
 qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::ip = $1;
@@ -89,8 +87,8 @@ qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::ip = $1;
 
 # As part of the default configuration, try pinging for a host named
 # "syslog".  If one answers, we use it as the default syslog server.
-my $p = Net::Ping->new("udp");  # We use UDP in case we don't have Admin priviledges
-$main::config{"Syslog"} = "syslog" if $p->ping("syslog");
+my $p = Net::Ping->new('udp');  # We use UDP in case we don't have Admin priviledges
+$main::config{Syslog} = 'syslog' if $p->ping('syslog');
 $p->close();
 
 # Read the config file, if there is one, and use its contents to
@@ -116,13 +114,13 @@ if (-e $main::configFile) {
             }
         }
         else {
-            CsaUtil::syslog("Config file contents are invalid", "warning");
+            CsaUtil::syslog("Config file contents are invalid", 'warning');
             CsaUtil::alarm();
         }
         close CONFIG;
     }
     else {
-        CsaUtil::syslog("Config file can't be opened", "warning");
+        CsaUtil::syslog("Config file can't be opened", 'warning');
         CsaUtil::alarm();
     }
 }
@@ -170,8 +168,8 @@ use Win32API::Registry 0.21 qw( :ALL );  # shutdown
 #######################################################################
 # version: Returns the version number of CsaAgent
 sub version {
-    CsaUtil::authenticate("version", pop);
-    return SOAP::Data->name('csaVersion' => "CsaAgent version $VERSION");
+    CsaUtil::authenticate('version', pop);
+    return SOAP::Data->name(csaVersion => "CsaAgent version $VERSION");
 }
 #######################################################################
 
@@ -186,7 +184,7 @@ sub ps {
     my (@procId, @userTime, @path);
     
     my $envelope = pop;
-    CsaUtil::authenticate("ps", $envelope);
+    CsaUtil::authenticate('ps', $envelope);
 
     my $pi = Win32::Process::Info->new();
     my @info = $pi->GetProcInfo();
@@ -199,9 +197,9 @@ sub ps {
         }
     }
 
-    return SOAP::Data -> name('procId'   => \@procId),
-	   SOAP::Data -> name('path'     => \@path),
-           SOAP::Data -> name('userTime' => \@userTime);
+    return SOAP::Data -> name(procId   => \@procId),
+	   SOAP::Data -> name(path     => \@path),
+           SOAP::Data -> name(userTime => \@userTime);
 }
 #######################################################################
 
@@ -213,10 +211,10 @@ sub kill {
     my @pidList;
     
     my $envelope = pop;
-    CsaUtil::authenticate("kill", $envelope);
+    CsaUtil::authenticate('kill', $envelope);
     
     (@_ > 1) or die "No message specified"; 
-    my $pidListRef = $envelope->method->{'pidList'};
+    my $pidListRef = $envelope->method->{pidList};
     if (defined $pidListRef) {@pidList = @{$pidListRef};}
     else {die "No processes specified to kill";}
     
@@ -232,6 +230,8 @@ sub kill {
 #######################################################################
 # idle: returns time since last user input event
 sub idle {
+    CsaUtil::authenticate('idle', pop);
+    
     die "idle not yet implemented";
 }
 #######################################################################
@@ -243,19 +243,20 @@ sub idle {
 #         Win32::API method because Win32::Sound is broken).
 sub volume {
     my $envelope = pop;
-    CsaUtil::authenticate("volume", $envelope);
+    CsaUtil::authenticate('volume', $envelope);
     
     Win32::API::Type->typedef('MMRESULT', 'DWORD');
     Win32::API::Type->typedef('HWAVEOUT', 'DWORD');
     
-    Win32::API->Import("winmm",
-            "MMRESULT waveOutGetVolume (HWAVEOUT deviceId, LPDWORD volume)")
+    Win32::API->Import(
+                'winmm',
+                "MMRESULT waveOutGetVolume (HWAVEOUT deviceId, LPDWORD volume)")
         or die "Failed to import waveOutGetVolume";
     
     my $newVolume;
 
     if (@_ > 1) {
-        $newVolume = @{$envelope->method}{qw(newVolume)};
+        $newVolume = $envelope->method->{newVolume};
         }
 
     if (defined $newVolume) {
@@ -265,8 +266,9 @@ sub volume {
         $newVolume <<= 8;
         my $leftRightVol = ($newVolume << 16) | $newVolume;
 
-        Win32::API->Import("winmm",
-                "MMRESULT waveOutSetVolume (HWAVEOUT deviceId, DWORD volume)")
+        Win32::API->Import(
+                    'winmm',
+                    "MMRESULT waveOutSetVolume (HWAVEOUT deviceId, DWORD volume)")
             or die "Failed to import waveOutSetVolume";
         
         waveOutSetVolume(0, $leftRightVol) and die "Can't set volume";
@@ -277,8 +279,8 @@ sub volume {
     my $left  =  $readLeftRightVol           >> 24;
     my $right = ($readLeftRightVol & 0xffff) >>  8;
 
-    return SOAP::Data -> type('int') -> name('left' => $left),
-	   SOAP::Data -> type('int') -> name('right' => $right);
+    return SOAP::Data -> type('int') -> name(left  => $left),
+	   SOAP::Data -> type('int') -> name(right => $right);
 }
 #######################################################################
 
@@ -290,14 +292,14 @@ sub play {
     my $soundFile;
     
     my $envelope = pop;
-    CsaUtil::authenticate("play", $envelope);
+    CsaUtil::authenticate('play', $envelope);
      
     if (@_ > 1) {
-        $soundFile = @{$envelope->method}{qw(soundFile)};
+        $soundFile = $envelope->method->{soundFile};
         }
 
     if (defined $soundFile) {
-        my $soundPath = $Bin."/Sounds/".$soundFile;
+        my $soundPath = "$Bin/Sounds/$soundFile";
 
         -f $soundPath or die "Soundfile $soundFile not found";
         
@@ -305,12 +307,13 @@ sub play {
     }
 
     my @soundList;
-    opendir(SOUNDS, $Bin."/Sounds");
+    opendir(SOUNDS, "$Bin/Sounds");
     my @sounds = grep (/\.wav/, readdir(SOUNDS));
+    closedir(SOUNDS);
     foreach my $sound (@sounds) {
         push @soundList, $sound;
     }
-    return SOAP::Data -> name('soundList' => \@soundList);
+    return SOAP::Data -> name(soundList => \@soundList);
 }
 #######################################################################
 
@@ -319,10 +322,10 @@ sub play {
 #      Text-to-Speech API.
 sub say {
     my $envelope = pop;
-    CsaUtil::authenticate("say", $envelope);
+    CsaUtil::authenticate('say', $envelope);
     
     (@_ > 1) or die "No message specified";   
-    my ($message) = @{$envelope->method}{qw(message)};
+    my $message = $envelope->method->{message};
     defined $message or die "No message specified";
 
     my $voice = Win32::OLE->new('SAPI.SpVoice');
@@ -338,15 +341,15 @@ sub beep {
     my ($frequency, $duration);
     
     my $envelope = pop;
-    CsaUtil::authenticate("beep", $envelope);
+    CsaUtil::authenticate('beep', $envelope);
     
     if (@_ > 1) {  
         ($frequency, $duration) = @{$envelope->method}{qw(frequency duration)};
     }
-    defined $frequency or $frequency = 2000;
-    defined $duration  or $duration  = 1000;
+    $frequency = 2000 if not defined $frequency;
+    $duration  = 1000 if not defined $duration;
 
-    Win32::API->Import("kernel32", "LONG Beep (LONG frequency, LONG duration)")
+    Win32::API->Import('kernel32', 'LONG Beep (LONG frequency, LONG duration)')
         or die "Failed to import Beep";
     
     Beep($frequency, $duration);
@@ -361,7 +364,7 @@ sub cmd {
     my ($command, $directory);
     
     my $envelope = pop;
-    CsaUtil::authenticate("cmd", $envelope);
+    CsaUtil::authenticate('cmd', $envelope);
     
     if (@_ > 1) {
         ($command, $directory) = @{$envelope->method}{qw(command directory)};
@@ -369,12 +372,12 @@ sub cmd {
 
     defined $command or die "No command specified";
     if (not defined $directory) {
-        $directory = ".";
+        $directory = '.';
     }
 
     my $output = qx/pushd $directory && $command/;
     
-    return SOAP::Data -> type('string') -> name('resultText' => $output);
+    return SOAP::Data -> type('string') -> name(resultText => $output);
 }
 #######################################################################
 
@@ -384,7 +387,7 @@ sub launch {
     my ($application, $arguments, $directory);
     
     my $envelope = pop;
-    CsaUtil::authenticate("launch", $envelope);
+    CsaUtil::authenticate('launch', $envelope);
     
     if (@_ > 1) {
         ($application, $arguments, $directory) =
@@ -393,7 +396,7 @@ sub launch {
 
     defined $application or die "No executable path specified";
 
-    (defined $directory) or ($directory = ".");
+    $directory = '.' if not defined $directory;
 
     Win32::Process::Create(my $ProcessObj,
                            $application,
@@ -413,20 +416,20 @@ sub launch {
 #           and 1 for reboot.
 sub shutdown {
     my $envelope = pop;
-    CsaUtil::authenticate("shutdown", $envelope);
+    CsaUtil::authenticate('shutdown', $envelope);
     
     (@_ > 1) or die "No action specified";   
     my ($action, $delay, $force, $message) =
 	@{envelope->method}{qw(action delay force message)};
     defined $action or die "No action specified";
     
-    Win32API::Registry::AllowPriv("SeShutdownPrivilege", 1) or
+    Win32API::Registry::AllowPriv('SeShutdownPrivilege', 1) or
 	die "Unable to set SeShutdownPrivilege";
 
-    my $localMachine = "";
-    defined $delay   or ($delay   = 0);
-    defined $force   or ($force   = 1);
-    defined $message or ($message = "");
+    my $localMachine = '';
+    $delay   = 0  if not defined $delay;
+    $force   = 1  if not defined $force;
+    $message = '' if not defined $message;
 
     Win32::InitiateSystemShutdown($localMachine,
 				  $message,
@@ -450,17 +453,17 @@ sub shutdown {
 #         same drive.
 sub drives {
     my $envelope = pop;
-    CsaUtil::authenticate("drives", $envelope);
+    CsaUtil::authenticate('drives', $envelope);
     
     my (@roots, @names, @serialNumbers, @fsTypes, @driveTypes);
     my ($volName, $volNameBufSize, $serialNum, $maxNameLen, $fsFlags, $fsType, $fsTypeBufSize);
-    my %driveDesc = (Win32API::File::DRIVE_UNKNOWN     => "Unknown",
-                     Win32API::File::DRIVE_NO_ROOT_DIR => "No Root",
-                     Win32API::File::DRIVE_REMOVABLE   => "Removable",
-                     Win32API::File::DRIVE_FIXED       => "Fixed",
-                     Win32API::File::DRIVE_REMOTE      => "Remote",
-                     Win32API::File::DRIVE_CDROM       => "CDROM",
-                     Win32API::File::DRIVE_RAMDISK     => "RAM Disk");
+    my %driveDesc = (Win32API::File::DRIVE_UNKNOWN     => 'Unknown',
+                     Win32API::File::DRIVE_NO_ROOT_DIR => 'No Root',
+                     Win32API::File::DRIVE_REMOVABLE   => 'Removable',
+                     Win32API::File::DRIVE_FIXED       => 'Fixed',
+                     Win32API::File::DRIVE_REMOTE      => 'Remote',
+                     Win32API::File::DRIVE_CDROM       => 'CDROM',
+                     Win32API::File::DRIVE_RAMDISK     => 'RAM Disk');
 
     @roots = Win32API::File::getLogicalDrives();
 
@@ -472,9 +475,9 @@ sub drives {
                     $maxNameLen,
                     $fsFlags,
                     $fsType, $fsTypeBufSize)) {
-	    $volName   = "";
+	    $volName   = '';
 	    $serialNum = undef;
-	    $fsType    = "";
+	    $fsType    = '';
 	}
 
         my $driveType = $driveDesc{Win32API::File::GetDriveType($rootPath)};
@@ -485,11 +488,11 @@ sub drives {
 	push @driveTypes,    $driveType;
     }
 
-    return SOAP::Data -> name('root'         => \@roots),
-	   SOAP::Data -> name('name'         => \@names),
-	   SOAP::Data -> name('serialNumber' => \@serialNumbers),
-	   SOAP::Data -> name('fsType'       => \@fsTypes),
-	   SOAP::Data -> name('driveType'    => \@driveTypes);
+    return SOAP::Data -> name(root         => \@roots),
+	   SOAP::Data -> name(name         => \@names),
+	   SOAP::Data -> name(serialNumber => \@serialNumbers),
+	   SOAP::Data -> name(fsType       => \@fsTypes),
+	   SOAP::Data -> name(driveType    => \@driveTypes);
 }
 #######################################################################
 
@@ -504,7 +507,7 @@ sub putFiles {
     my $resultText;
     
     my $envelope = pop;
-    CsaUtil::authenticate("putFiles", $envelope);
+    CsaUtil::authenticate('putFiles', $envelope);
     
     (@_ > 1) or die "No parameters specified";
     my ($login, $password, $server, $srcPath, $tgtPath) =
@@ -515,15 +518,15 @@ sub putFiles {
     defined $srcPath  or die "No source path on the server specified";
     defined $tgtPath  or die "No target path on the agent's machine specified";
 
-    my $ftp = Net::FTP->new("$server")
-        or die "Couldn't connect to $server: ", $@;
+    my $ftp = Net::FTP->new($server)
+        or die "Couldn't connect to $server: $@";
     $ftp->login($login,$password)
         or die "Can't login to FTP server: ", $ftp->message;
     $ftp->binary;
-    $resultText = CsaUtil::ftpPut($ftp, $srcPath, $tgtPath, "");
+    $resultText = CsaUtil::ftpPut($ftp, $srcPath, $tgtPath, '');
     $ftp->quit;
 
-    return SOAP::Data -> name('resultText' => $resultText);
+    return SOAP::Data -> name(resultText => $resultText);
 }
 #######################################################################
 
@@ -539,7 +542,7 @@ sub getFiles {
     my $resultText;
     
     my $envelope = pop;
-    CsaUtil::authenticate("getFiles", $envelope);
+    CsaUtil::authenticate('getFiles', $envelope);
     
     (@_ > 1) or die "No parameters specified";
     my ($login, $password, $server, $srcPath, $tgtPath) =
@@ -550,8 +553,8 @@ sub getFiles {
     defined $srcPath  or die "No source path on the agent's machine specified";
     defined $tgtPath  or die "No target path on the server specified";
 
-    my $ftp = Net::FTP->new("$server")
-        or die "Couldn't connect to $server: ", $@;;
+    my $ftp = Net::FTP->new($server)
+        or die "Couldn't connect to $server: $@";;
     $ftp->login($login,$password)
         or die "Can't login to FTP server: ", $ftp->message;
     $ftp->binary;
@@ -561,7 +564,7 @@ sub getFiles {
     }
     
     if (-d $srcPath) {
-        $resultText = CsaUtil::ftpGet($ftp, $srcPath, $tgtPath, "");
+        $resultText = CsaUtil::ftpGet($ftp, $srcPath, $tgtPath, '');
     }
     elsif (-f $srcPath) {
         $srcPath =~ /(.:)*(.*\/)*(.+)/; my $name = $3;
@@ -574,7 +577,7 @@ sub getFiles {
     
     $ftp->quit();
 
-    return SOAP::Data->name('resultText' => $resultText);
+    return SOAP::Data->name(resultText => $resultText);
 }
 #######################################################################
 # config: Read or change CsaAgent persistent configuration.  Regardless
@@ -592,16 +595,16 @@ sub config {
     my ($parameter, @parameters, $value, @values);
     
     my $envelope = pop;
-    CsaUtil::authenticate("config", $envelope);
+    CsaUtil::authenticate('config', $envelope);
 
     if (@_ > 1) {
         my $argshash = $envelope->method;
         
-        my $paramRef = $argshash->{'parameters'};
+        my $paramRef = $argshash->{parameters};
         if (defined $paramRef) {@parameters = @{$paramRef};}
         else {die "No configuration parameters specified";}
         
-        my $valRef   = $argshash->{'values'};
+        my $valRef   = $argshash->{values};
         if (defined $valRef) {@values = @{$valRef};}
         
         # If values specified, add/change settings
@@ -621,7 +624,7 @@ sub config {
         # If any changes made, save the modified configuration
         open CONFIG, ">".$main::configFile
             or die "Unable to update configuration file";
-        my $plainText = "";
+        my $plainText = '';
         while ( ($parameter, $value) = each(%main::config) ) {
             $plainText .= "$parameter = $value\n";
         }
@@ -638,8 +641,8 @@ sub config {
         push @parameters, $parameter;
         push @values,     $value;
     }
-    return SOAP::Data -> name('parameters' => \@parameters),
-           SOAP::Data -> name('values'     => \@values);
+    return SOAP::Data -> name(parameters => \@parameters),
+           SOAP::Data -> name(values     => \@values);
 }
 #######################################################################
 #######################################################################
@@ -722,7 +725,7 @@ sub ftpGet {
 # Utility subroutine to play an "alarm" sound on the PC built-in
 # speaker
 sub alarm {
-    Win32::API->Import("kernel32", "LONG Beep (LONG frequency, LONG duration)")
+    Win32::API->Import('kernel32', 'LONG Beep (LONG frequency, LONG duration)')
         or return 0;
     Beep(2000, 1000);
     Beep(1500,  500);
@@ -745,11 +748,11 @@ sub alarm {
     
     sub authenticate {
         my ($cmd, $envelope) = @_;
-        my $password = $main::config{'AuthPassword'};
+        my $password = $main::config{AuthPassword};
         
         my $headerHash = $envelope->header;
-        my $timeStamp = $headerHash->{'timeStamp'};
-        my $authToken = $headerHash->{'authToken'};
+        my $timeStamp = $headerHash->{timeStamp};
+        my $authToken = $headerHash->{authToken};
     
         return if not defined $password;       # Authentication disabled
     
@@ -765,7 +768,7 @@ sub alarm {
                             delete $tokenCache{$at} if abs ($tm - time) > $main::authWindow;
                         }
                     }
-                    return;  # Token has authenticated as good
+                    return;  # Token has properly authenticated
                 }
         }
         
@@ -783,12 +786,12 @@ sub alarm {
     my $syslogObj;
     
     sub syslog {
-        return if not defined $main::config{"Syslog"};
+        return if not defined $main::config{Syslog};
         
         my ($message, $priority) = @_;
         
         if (not defined $syslogObj) {
-            $syslogObj = new Net::Syslog(SyslogHost => $main::config{"Syslog"},
+            $syslogObj = new Net::Syslog(SyslogHost => $main::config{Syslog},
                                          Name       => "CsaAgent",
                                          Facility   => 'authpriv',
                                          Priority   => 'info');
