@@ -11,7 +11,6 @@
 # Development Notes:
 # - Vertically align process names in grid when a station has more than one running
 # - Periodically (at ShowGames scan rate) refresh the display, but keep all form settings
-# - Do an alert before executing if multiple stations are checked (safety measure)
 # - Try to make everything work with Mozilla, IE, and Opera (currently have a problem
 #   with font sizes and text box background colors)
 # - Need icons for machines in "inactive" and "no data" status
@@ -22,42 +21,6 @@
 #   time for things to clear up.
 # - Improve JavaScript quality
 # - General code review and clean-up
-
-# New CsaAgent Features / Improvements
-# - Consider adding a "killByName" feature to CsaAgent to kill processes by
-#   name or regex
-# - Consider adding a "poll" method to CsaAgent that returns processes,
-#   volume level, idle time, boot time, CD present, blockInput status, etc.
-#   "poll" would be used by ShowGames2 scans, instead of "ps"
-# - Make msgBox pop to front of all windows
-# - Screen capture
-# - Add processor and/or bandwidth utilization to some CsaMethod's returned data
-# - Figure out why CsaAgent.pm doesn't get correct local IP on Louie
-# - Why does volume command sometimes affect Counter-Strike, and sometimes not?
-
-# Features for Hog3:
-# - Integration with Librarian and Customer Database
-# - Consider integration with Totals
-# - Scripting: ability to define your own command scripts
-# - More flexibility on placing icons on status grid--not just a
-#   rigid table layout; also, ability to use a custom background, such
-#   as a floorplan.
-# - Keep a local cache of station status so that icons change
-#   immediately rather than waiting for next ShowGames scan
-# - Convert styling to full CSS
-# - Use an iconic way to display station volume levels and to allow volume to
-#   be changed in a GUI way?
-# - Make grid icons do something visual if PC is "in use" but has idle time
-#   over a certain threshold
-# - Nicer controls: choose sound to play from pull-down menu; set volume from
-#   a slider, etc.
-
-# Features for ShowGames2
-# - Record poll cycle time
-# - Multithreading
-# - Use new CsaAgent "poll" command, instead of "ps"
-# - Consider changing usage file format
-
 
 
 use strict;
@@ -256,7 +219,7 @@ my @hogCmds = (
     ['volume',       "Set/show current volume setting", "[New volume level]", "", ""],
     ['play',         "Play a sound", "[Sound file]", "", ""],
     ['say',          "Text-to-speech", "Message to speak", "", ""],
-    ['beep',         "Beep PC speaker", "Beep frequency", "Beep duration", ""],
+    ['beep',         "Beep PC speaker", "[Beep frequency (Hz)]", "[Beep duration (ms)]", ""],
     ['msgBox',       "Display message box", "Message", "Flags", "Window title"],
     ['cmd',          "Run an NT command", "Command", "[Directory to run in]", ""],
     ['launch',       "Launch an application", "Application path", "[Arguments]", "[Directory to run in]"],
@@ -508,7 +471,7 @@ if (param('Execute')) {
     
     # Turn off output buffering so we get real-time output from here on
     $| = 1;
-print javascript("SafetyCheck()");
+
     # Run the method on each requested station in different threads
     print "Working . . .";
     $totalStartTime = [gettimeofday];
