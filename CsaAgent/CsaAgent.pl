@@ -14,7 +14,7 @@
 
 use strict;
 
-our $VERSION = '2.0.3b1';
+our $VERSION = '2.1.0b1';
 
 
 #######################################################################
@@ -196,7 +196,7 @@ use File::Listing;                       # putFiles
 use FindBin qw( $Bin );                  # config, play
 use MIME::Base64;                        # config
 use Net::FTP;                            # putFiles, getFiles
-use Time::HiRes qw( time );              # authCheck
+use Time::HiRes qw( time usleep );       # authCheck, beep
 use Win32;                               # idle, msgBox
 use Win32::OLE;                          # say
 use Win32::Process;                      # launch
@@ -272,6 +272,19 @@ sub ps {
 #######################################################################
 
 #######################################################################
+# poll: Returns information about currently running processes in three
+#   - Add a "poll" method to CsaAgent that returns processes,
+#     volume level, idle time, boot time, CD present, blockInput status, etc.
+#     "poll" would be used by ShowGames2 scans, instead of "ps"
+sub poll {
+    my $envelope = pop;
+    CsaUtil::authenticate($envelope);
+
+    return;
+}
+#######################################################################
+
+#######################################################################
 # kill: Send kill signal to all processes in the "pidList" array
 #       argument.
 sub kill {
@@ -343,7 +356,6 @@ sub volume {
         }
 
     if (defined $newVolume and $newVolume >= 0 and $newVolume <= 255) {
-
         $newVolume <<= 8;
         my $leftRightVol = ($newVolume << 16) | $newVolume;
 
@@ -417,23 +429,28 @@ sub say {
 #######################################################################
 
 #######################################################################
-# beep: Play a tone on the PC's built-in speaker.
+# beep: Play a tone on the PC's built-in speaker.  Frequency is in Hertz,
+# and duration is in milliseconds.
 sub beep {
-    my ($frequency, $duration);
+    my ($frequency, $duration, $repeat);
     
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
     
     if (@_ > 1) {  
-        ($frequency, $duration) = @{$envelope->method}{qw(frequency duration)};
+        ($frequency, $duration, $repeat) = @{$envelope->method}{qw(frequency duration repeat)};
     }
     $frequency = 2000 if not defined $frequency;
     $duration  = 1000 if not defined $duration;
+    $repeat    =    1 if not defined $repeat;
 
     Win32::API->Import('kernel32', 'LONG Beep (LONG frequency, LONG duration)')
         or die "beep: Failed to import Beep";
     
-    Beep($frequency, $duration);
+    for (my $i=0; $i<$repeat; $i++) {
+        Beep($frequency, $duration);
+        usleep 500000;
+    }
     
     return;
 }
