@@ -534,13 +534,7 @@ print end_table, end_form;
 # Force initial display of help text
 #######################################################################
 
-print <<END;
-<script type="text/javascript">
-<!-- Begin
-updateHelp(document.cmdEntry.command)
-//  End -->
-</script>
-END
+print JavaScript( updateHelp(document.cmdEntry.command) );
 
 #######################################################################
 # And here's where we execute the commands that we've been given
@@ -557,12 +551,12 @@ if (param()) {
     $| = 1;
     
     # Run the method on each requested station in different threads
-    print "Starting threads";
+    print "Working . . .";
 
     #my @hogThreads;
     foreach my $stn (@actOn) {
         $stn =~ s/,$//;
-        my $pcName = sprintf("Cyber-%02d", $stn);
+        my $pcName = sprintf("Cyber-%02d", $stn);    # Maybe this should be a lookup, for more generality?
         push @hogThreads,
                 [$pcName,                                           # English station name
                   $stn,                                             # Station number
@@ -570,23 +564,18 @@ if (param()) {
                                $command, $arg1, $arg2, $arg3),      # Thread object
                   0];                                               # Thread finished flag
         SwitchIcon($stn, "icon0.gif");
-        ThreadCheck();
-        print ".";
-    }
-    print br, "All threads now running", br;
-    
-    # Wait until all threads have finished executing
-    print "Waiting for all threads to finish";
-    
-    while ( not ThreadCheck() ) {
-	print ".";
-        sleep 1;
+        ThreadsDone();
     }
     
-    print br, "All threads finished", br;
+    # Wait until all threads have finished executing    
+#    while ( not ThreadsDone() ) {
+#	print ".";
+#        sleep 1;
+#    }
+    sleep 1 until ThreadsDone();
     
     # Now collect and print results from each thread
-    print hr;
+    print br, hr;
     
     foreach my $thrRef (@hogThreads) {
 	print h1("Result from " . ${$thrRef}[0]);
@@ -594,9 +583,7 @@ if (param()) {
     }
 }
 
-print "<script type=\"text/javascript\"><!-- Begin\n";
-print "PlaySound('allDone')\n";
-print "//  End --></script>\n";
+print JavaScript( "PlaySound('allDone')" );
 
 print end_html;
 exit;
@@ -798,10 +785,8 @@ sub execMethod {
 sub SwitchIcon {
     my ($station, $newIcon) = @_;
     
-    print "<script type=\"text/javascript\"><!-- Begin\n";
-    print "document.images['icon$station'].src = '$rsrcDir/$newIcon'\n";
-    print "//  End --></script>\n";
-    
+    print JavaScript( "document.images['icon$station'].src = '$rsrcDir/$newIcon'" );
+
     return;
 }
 
@@ -811,7 +796,7 @@ sub SwitchIcon {
 # in status grid back to their normal icons as threads complete.
 # Returns true if all threads are done.
 #######################################################################
-sub ThreadCheck {
+sub ThreadsDone {
     our @hogThreads;
     my $allFinished = 1;
 
@@ -860,4 +845,16 @@ sub WakeUp {
     close S;
     
     return "Sent magic packet to $ipAddress:$port with MAC address $mac";
+}
+
+#######################################################################
+# Subroutine to print JavaScript code to the browser, used much the
+# same way that the CGI.pm library is used to generate HTML tags
+# (why hasn't someone added something like this to CGI.pm yet?)
+#######################################################################
+sub JavaScript {
+    my $output = "<script type=\"text/javascript\"><!-- Begin\n";
+    $output .= @_;
+    $output .= "\n//  End --></script>\n";
+    return $output;
 }
