@@ -11,7 +11,7 @@
 # Development Notes:
 # - Add (non-Csa) mode setting function
 # - Vertically align process names in grid when a station has more than one running
-# - Periodically (at ShowGames scan rate) refresh the display
+# - Periodically (at ShowGames scan rate) refresh the display, but keep all form settings
 # - Display time since last ShowGames scan
 # - Add a refresh button
 # - Refresh the grid after command execution?
@@ -20,7 +20,6 @@
 # - Figure out best way to reset (or not) multiple selected PCs after a
 #   command to avoid inadvertantly sending commands to unintended PCs;
 #   maybe just a confirmation dialog box if more than one PC checked?
-# - Modify code to use appropriate blinking icon, not always same one
 # - Is there an easy, simple, and consistent way to integrate the sound playlist into the
 #   user interface, so available sounds show up as a pull-down menu for arg1?
 # - Make status grid lines lighter
@@ -471,6 +470,7 @@ if (param()) {
     
     # Run the method on each requested station in different threads
     print "Working . . .";
+    my $totalStartTime = [gettimeofday];
 
     foreach my $stn (@actOn) {
         $stn =~ s/,$//;
@@ -496,6 +496,7 @@ if (param()) {
     }
 }
 
+print "Total execution time: ", tv_interval( $totalStartTime ), br;
 print javascript( "PlaySound('allDone')" );
 
 print end_html;
