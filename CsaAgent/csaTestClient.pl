@@ -232,6 +232,19 @@ elsif ($command eq 'putFiles') {
     print "*** Test of $command finished\n";
 }
 
+# Test drives function
+elsif ($command eq 'drives') {
+    print "*** Starting test of $command\n";
+    
+    $response = $soap->drives;
+    
+    if ($response->fault) {
+        print "$command failed: ", $response->faultstring, "\n";
+    }
+    
+    print "*** Test of $command finished\n";
+}
+
 
 # No more tests
 
