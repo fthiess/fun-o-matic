@@ -34,7 +34,7 @@
 #
 # To Be Done:
 # - Change how name changes, team changes, disc/reconn affect upid
-# - Handle banned players and banned names
+# - Handle banned players and banned names, as well as Cyber-XX names
 # - Command-line parameters
 # - Less than minTime handled correctly? We won't get ref to non-existent players?
 # - Read settings from a config file (Config::Properties ?)
@@ -47,7 +47,6 @@
 #   depending on map scale?
 # - Clan ranking
 # - Track heals and repairs
-# - Clan tags in names
 # - Consider doing something with team size data; maybe a bonus for
 #   being on an undersized team?
 # - Save whether player was on Team 1 or Team 2 in both round stats
@@ -238,7 +237,7 @@ my $logFile = shift @ARGV;
 die "Log file is (more or less) empty.\n" if (stat $logFile)[7] < 2500;
 
 die "Log file can't be read: $logFile" if not -r $logFile;
-if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\.(.+)$/ ) {
+if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\.(z?xml)$/ ) {
     print "Logfile stamped as:\n";
     print "  Server on port $1\n";
     print "  Log started $3/$4/$2 $5:$6\n\n";
