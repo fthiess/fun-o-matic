@@ -20,10 +20,12 @@ use Sys::Hostname;
 my $password = 'CHANGE_ME';  # Default authentication password
 my $csaPort  = 8013;                   # Default port csaAgent listens on
 
-$myIP = inet_ntoa( (gethostbyname( hostname() ))[4] );
+$myIP = inet_ntoa( scalar gethostbyname( hostname() ) );
 
-my $targetIP = shift;     # This really must be an IP address, since it's used for authentication
+my $targetIP = shift;
 my $command  = $ARGV[0];
+
+$targetIP = inet_ntoa( scalar gethostbyname($targetIP) ) if not ($targetIP =~ /\d+\.\d+\.\d+\.\d+/);
 
 my $response;
 
