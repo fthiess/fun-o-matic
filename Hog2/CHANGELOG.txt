@@ -1,0 +1,17 @@
+Hog Change Log:
+
+2.0.0 (TBD): Written by Forrest Thiessen (thiessen@cyberscapearena.com)
+ - Re-wrote to use SOAP instead of HTTP
+ - Integrated Hog v1.x functionality with ShowGames v1.x status display
+ - Changed display from text to graphical display using icons layed out
+   in a way approximating floor plan map
+ - Made multi-threaded; made thread status reflected in user interface
+   display (flashing icons indicate threads that haven't completed)
+ - Re-did user interface to allow commands to be sent to any combination
+   of game stations
+ - Added dynamic help text
+ - Added "identify" command with server-side logic
+ - Translated process names into plain English
+
+
+1.x (XXX): Written by Gregory Bloom (Gregory.Bloom@gmail.com)
