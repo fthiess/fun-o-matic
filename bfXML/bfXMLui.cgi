@@ -156,19 +156,8 @@ sub playerList {
     print "</table></font>\n";
     $sth1->finish;
   
-  
-    my $fullURL  = $myURL."?show=playerList";
-    $fullURL    .= "&sortBy=$sortBy" if $sortBy  ne 'skill';
-    $fullURL    .= "&sortDir=asc"    if $sortDir eq 'asc';
-    $fullURL    .= "&startAt=";
-    if ($startAt > 0) {
-        my $newStart = $startAt > $maxRows ? $startAt - $maxRows : 0;
-        print a({href=>$fullURL.$newStart}, 'Previous Page'), br, "\n";
-    }
-    if ($rowsFetched = $maxRows) {
-        print a({href=>$fullURL.($startAt+$maxRows)}, 'Next Page'), br, "\n";
-    }
-    
+    PrintArrows('playerList', $sortBy, $sortDir, $startAt, $rowsFetched);
+
     return;
 }
 
@@ -288,6 +277,8 @@ sub playerHistory {
     print "</table></font>\n";
     $sth1->finish;
     
+    PrintArrows("playerHistory&player=$ppid", $sortBy, $sortDir, $startAt, $rowsFetched);
+    
     return;
 }
 
@@ -320,6 +311,9 @@ sub roundInfo {
     my $sortDir = param('sortDir');
     $sortDir = 'desc' unless $sortDir eq 'asc';
 
+    my $startAt = param('startAt');
+    $startAt = 0 if not defined $startAt;
+    
     my $sth1;
     $sth1 = $dbh->prepare("SELECT
                                 logBaseTime, engine, roundStartTime, roundEndTime, chatLog,
@@ -396,7 +390,11 @@ sub roundInfo {
     print h1('Players in the Round:');
     PrintHeading("roundInfo&round=$roundID", \@columns, $sortBy, $sortDir);
     
+    my $rowsFetched = 0;
+    
     while ($sth2->fetch) {
+        $rowsFetched++;
+        
         my $color = $neutralColor;
         if (($alive1)/($alive1+$alive2) < 0.4) {
             $color = $team2Color;
@@ -416,6 +414,8 @@ sub roundInfo {
     }
     print "</table></font>\n";
     $sth2->finish;
+    
+    PrintArrows("roundInfo&round=$roundID", $sortBy, $sortDir, $startAt, $rowsFetched);
     
     print hr, h1('Round Chat Log:');
     print textarea({name=>'Chat Log', default=>$chatLog,
@@ -483,6 +483,31 @@ sub PrintHeading {
                  a({href=>$sortLink}, $colHead)), "\n";
     }
     print end_Tr;
+    
+    return;
+}
+
+#######################################################################
+# Subroutine to add "forward" and "backward" page links at bottom of page
+#######################################################################
+sub PrintArrows {
+    my $command = shift;
+    my $sortBy = shift;
+    my $sortDir = shift;
+    my $startAt = shift;
+    my $rowsFetched = shift;
+    
+    my $fullURL  = $myURL."?show=$command";
+    $fullURL    .= "&sortBy=$sortBy" if $sortBy  ne 'skill';
+    $fullURL    .= "&sortDir=asc"    if $sortDir eq 'asc';
+    $fullURL    .= "&startAt=";
+    if ($startAt > 0) {
+        my $newStart = $startAt > $maxRows ? $startAt - $maxRows : 0;
+        print a({href=>$fullURL.$newStart}, 'Previous Page'), br, "\n";
+    }
+    if ($rowsFetched = $maxRows) {
+        print a({href=>$fullURL.($startAt+$maxRows)}, 'Next Page'), br, "\n";
+    }
     
     return;
 }
