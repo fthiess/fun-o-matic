@@ -192,29 +192,11 @@ qx{/usr/bin/rrdtool graph traffic.png \\
     CDEF:cdefe=b,8,* \\
     AREA:cdefa#00CF00:"Inbound"  \\
     GPRINT:cdefa:LAST:" Current\\:%8.2lf %s"  \\
-    GPRINT:cdefa:AVERAGE:"Average\\:%8.2lf %s"  \\
-    GPRINT:cdefa:MAX:"Maximum\\:%8.2lf %s\\n"  \\
     LINE1:cdefe#002A97:"Outbound"  \\
-    GPRINT:cdefe:LAST:"Current\\:%8.2lf %s"  \\
-    GPRINT:cdefe:AVERAGE:"Average\\:%8.2lf %s"  \\
-    GPRINT:cdefe:MAX:"Maximum\\:%8.2lf %s"
+    GPRINT:cdefe:LAST:"Current\\:%8.2lf %s"
 };
 
-#print <<END;
-#<table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse" bordercolor="#111111" width="100%" id="AutoNumber1">
-#  <tr>
-#    <td width="50%">
-#    <img border="0" src="customers.png" width="441" height="162"></td>
-#    <td width="50%" rowspan="2">
-#    <img border="0" src="/webcam/video.jpg" width="352" height="240"></td>
-#  </tr>
-#  <tr>
-#    <td width="50%">
-#    <img border="0" src="traffic.png" width="441" height="162"></td>
-#  </tr>
-#</table>
-#END
-
+# Print the charts and webcam photo
 print table({id=>'charts'},
 	    Tr( td( img{src=>'customers.png',
 			alt=>'Graph of customers versus time',
@@ -240,11 +222,13 @@ for (my $row=0; $row < scalar @grid; $row++) {
         $station = $grid[$row][$col];
 	if ($station) {
             print td( div({class=>'stationName'},
-			  checkbox({name    => 'actOn',
-				    checked => 0,
-				    value   => "$station,",
-				    label   => $stationInfo[$station][0],
-				   }) ),
+			  $stationInfo[$station][0]
+			#  checkbox({name    => 'actOn',
+			#	    checked => 0,
+			#	    value   => "$station,",
+			#	    label   => $stationInfo[$station][0],
+			#	   })
+			  ),
 		      div({class => 'procList'}, $stationProc[$station]),
 		      img({name  => "icon".$station,
 			   class => 'stationIcon',
