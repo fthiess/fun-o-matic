@@ -63,34 +63,30 @@ sub new
     ###########################################################################
 
 
-    my $config =
-    {
-        "server root" => "/var/CsaSave",
+    my $config = {
+        # Server root: location on server where CsaSave data is stored.
+        # Note that because our FTP server chroots us to CsaSave's home
+        # directory ("/var/CsaSave"), we set the server root to "/".
+        #"server root" => "/var/CsaSave",
+        "server root" => "/",
 
-        "games" =>
-        {
-            "Battlefield 1942" =>
-            {
-                "manifest" =>
-                {
+        "games" => {
+            "Battlefield 1942" => {
+                "manifest" => {
                     "C:\\Program Files\\EA Games\\Battlefield 1942\\".
                         "Mods\\bf1942\\Settings" => 1,
                 },
             },
 
-            "Battlefield Vietnam" =>
-            {
-                "manifest" =>
-                {
+            "Battlefield Vietnam" => {
+                "manifest" => {
                     "C:\\Program Files\\EA Games\\Battlefield Vietnam\\".
                         "Mods\\BfVietnam\\Settings" => 1,
                 },
             },
 
-            "CNC Generals" =>
-            {
-                "manifest" =>
-                {
+            "CNC Generals" => {
+                "manifest" => {
                     # blocked item example
                     #"C:\\Documents and Settings\\PCUSER\\My Documents\\".
                     #     "Command and Conquer Generals Data\\MapPreviews" => 0,
@@ -100,44 +96,34 @@ sub new
                 },
             },
             
-            "CNC Generals Zero Hour" =>
-            {
-                "manifest" =>
-                {
+            "CNC Generals Zero Hour" => {
+                "manifest" => {
                     "C:\\Documents and Settings\\PCUSER\\My Documents\\".
                          "Command and Conquer Generals Zero Hour Data" => 1,
                 },
             },
 
-            "Doom3" =>
-            {
-                "manifest" =>
-                {
+            "Doom3" => {
+                "manifest" => {
                     "C:\\Program Files\\Doom 3\\base\\savegames" => 1,
                 },
             },
 
-            "Halo" =>
-            {
-                "manifest" =>
-                {
+            "Halo" => {
+                "manifest" => {
                     "C:\\Documents and Settings\\PCUSER\\My Documents\\".
                         "My Games\\Halo" => 1,
                 },
             },
 
-            "Starcraft" =>
-            {
-                "manifest" =>
-                {
+            "Starcraft" => {
+                "manifest" => {
                     "C:\\Program Files\\Starcraft\\characters" => 1,
                 },
             },
 
-            "Painkiller SP Demo 2" =>
-            {
-                "manifest" =>
-                {
+            "Painkiller SP Demo 2" => {
+                "manifest" => {
                     "C:\\Program Files\\DreamCatcher\\Painkiller SP Demo 2\\".
                         "Bin\\config.ini" => 1,
                     "C:\\Program Files\\DreamCatcher\\Painkiller SP Demo 2\\".
@@ -145,10 +131,8 @@ sub new
                 },
             },
 
-            "Painkiller" =>
-            {
-                "manifest" =>
-                {
+            "Painkiller" => {
+                "manifest" => {
                     "C:\\Program Files\\DreamCatcher\\Painkiller\\".
                         "Bin\\config.ini" => 1,
                     "C:\\Program Files\\DreamCatcher\\Painkiller\\".
@@ -156,121 +140,108 @@ sub new
                 },
             },
 
-            #"Steam" =>
-            #{
-            #    "manifest" =>
-            #    {
+            # This doesn't work--the real config files are saved in a different
+            # place, under a directory named for the license assigned by CAS.
+            # To get Steam to work will require a special mechanism, such
+            # as a STEAMLICENSE pseudo-directory
+            #"Steam" => {
+            #    "manifest" => {
             #        "C:\\Program Files\\Steam\\config" => 1,
             #    },
             #},
 
-            "UT 2003" =>
-            {
-                "manifest" =>
-                {
+            "UT 2003" => {
+                "manifest" => {
                     "C:\\Program Files\\UT2003\\Cache" => 1,
                     "C:\\Program Files\\UT2003\\System\\UT2003.ini" => 1,
                     "C:\\Program Files\\UT2003\\System\\User.ini" => 1,
                 },
             },
 
-            "Warcraft III" =>
-            {
-                "manifest" =>
-                {
+            "Warcraft III" => {
+                "manifest" => {
                     "C:\\Program Files\\Warcraft III\\bncache.dat" => 1,
                     "C:\\Program Files\\Warcraft III\\save" => 1,
                     "C:\\Program Files\\Warcraft III\\replay" => 1,
                 },
             },
             
-            "Diablo II" =>
-            {
-                "manifest" =>
-                {
+            "Diablo II" => {
+                "manifest" => {
                     "C:\\Program Files\\Diablo II\\save" => 1,
                 },
             },
             
-            "Sims 2" =>
-            {
-                "manifest" =>
-                {
-                    "C:\\Documents and Settings\\PCUSER\\My Documents\\EA Games\\The Sims 2" => 1,
+            "Sims 2" => {
+                "manifest" => {
+                    "C:\\Documents and Settings\\PCUSER\\My Documents\\".
+                        "EA Games\\The Sims 2" => 1,
                 },
             },
             
-            "Rise of Nations" =>
-            {
-                "manifest" =>
-                {
-                    "C:\\Documents and Settings\\PCUSER\\My Documents\\My Games\\Rise of Nations" => 1,
+            "Rise of Nations" => {
+                "manifest" => {
+                    "C:\\Documents and Settings\\PCUSER\\My Documents\\".
+                        "My Games\\Rise of Nations" => 1,
                 },
             },
             
-            "AVP2" =>
-            {
-                "manifest" =>
-                {
-                    "C:\\Program Files\\Fox\\Aliens vs. Predator 2\\Save" => 1,
-                    "C:\\Program Files\\Fox\\Aliens vs. Predator 2\\Profiles" => 1,
+            "AVP2" => {
+                "manifest" => {
+                    "C:\\Program Files\\Fox\\Aliens vs. Predator 2\\".
+                        "Save" => 1,
+                    "C:\\Program Files\\Fox\\Aliens vs. Predator 2\\".
+                        "Profiles" => 1,
                 },
             },
             
-            "Star Wars Battlefront" =>
-            {
-                "manifest" =>
-                {
-                    "C:\\Program Files\\Lucas Arts\\Star Wars Battlefront\\GameData\\SaveGames" => 1,
+            "Star Wars Battlefront" => {
+                "manifest" => {
+                    "C:\\Program Files\\Lucas Arts\\Star Wars Battlefront\\".
+                        "GameData\\SaveGames" => 1,
                 },
             },
             
-            "Full Spectrum Warrior" =>
-            {
-                "manifest" =>
-                {
-                    "C:\\Program Files\\THQ\\Pandemic Studios\\Full Spectrum Warrior\\Saves" => 1,
-                    "C:\\Program Files\\THQ\\Pandemic Studios\\Full Spectrum Warrior\\Profiles-Settings" => 1,
+            "Full Spectrum Warrior" => {
+                "manifest" => {
+                    "C:\\Program Files\\THQ\\Pandemic Studios\\".
+                        "Full Spectrum Warrior\\Saves" => 1,
+                    "C:\\Program Files\\THQ\\Pandemic Studios\\".
+                        "Full Spectrum Warrior\\Profiles-Settings" => 1,
                 },
             },
             
-            "Ventrilo" =>
-            {
-                "manifest" =>
-                {
-                    "C:\\Documents and Settings\\PCUSER\\Application Data\\Ventrilo" => 1,
+            "Ventrilo" => {
+                "manifest" => {
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\".
+                        "Ventrilo" => 1,
                 },
             },
             
-            "mIRC" =>
-            {
-                "manifest" =>
-                {
+            "mIRC" => {
+                "manifest" => {
                     "C:\\Program Files\\mIRC\\mirc.ini" => 1,
                 },
             },
             
-            "AIM" =>
-            {
-                "manifest" =>
-                {
-                    "C:\\Documents and Settings\\PCUSER\\Application Data\\Aim" => 1,
+            "AIM" => {
+                "manifest" => {
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\".
+                        "Aim" => 1,
                 },
             },
             
-            "MSN Messenger" =>
-            {
-                "manifest" =>
-                {
-                    "C:\\Documents and Settings\\PCUSER\\Application Data\\Microsoft\\Windows Messenger" => 1,
+            "MSN Messenger" => {
+                "manifest" => {
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\".
+                        "Microsoft\\Windows Messenger" => 1,
                 },
             },
             
-            "Gaim" =>
-            {
-                "manifest" =>
-                {
-                    "C:\\Documents and Settings\\PCUSER\\Application Data\\.gaim" => 1,
+            "Gaim" => {
+                "manifest" => {
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\".
+                        ".gaim" => 1,
                 },
             },
             

@@ -62,7 +62,7 @@ my $connString = "DBI:mysql:database=$db;$dbHost:$dbPort";
 
 # FTP server info
 my $ftpServer = "cyberscapearena.net";
-my $ftpUser = "gbloom";
+my $ftpUser = "csasave";
 my $ftpPass = "CHANGE_ME";
 my $INET;
 my $FTP;
@@ -197,7 +197,7 @@ sub getUserConfig
     # and the locations of their files
     my $soapResponse = 
         SOAP::Lite -> uri('http://cyberscapearena.net/CsaSaveServer')->
-            proxy('http://cyberscapearena.net/user/CsaSaveServer.cgi')->
+            proxy('http://cyberscapearena.net/CsaSave/CsaSaveServer.cgi')->
             getCurrentConfig($csaUser);
 
 
