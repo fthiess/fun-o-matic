@@ -20,15 +20,16 @@
 # - Display time since last ShowGames scan
 # - Add a refresh button
 # - Display RTT for authCheck, subtract it from deltaTime
-# - Make grid icons flash when a command is in progress (esp multithreaded)
 # - Make grid icons do something visual if PC is "in use" but has idle time
 #   over a certain threshold
 # - Figure out best way to reset (or not) multiple selected PCs after a
-#   command to avoid inadvertantly sending commands to unintended PCs
+#   command to avoid inadvertantly sending commands to unintended PCs;
+#   maybe just a confirmation dialog box if more than one PC checked?
 # - Play a sound upon command completion?
 # - Test for thread completion after starting each thread, so that we see when
 #   some stations complete before all threads have even been fired up?
 # - Programmatically generate JavaScript initialization from Perl data structures
+# - Create blinking icons; modify code to use appropriate blinking icon, not always same one
 
 # CsaAgent Features
 # - Consider adding a "killByName" feature to CsaAgent
@@ -52,6 +53,8 @@ use Thread::Running;
 use lib qw(.);          # Must have a copy of CsaAgent.pm in the same directory for now
 use CsaAgent;
 
+
+our @hogThreads;
 
 my $configFile = "$Bin/hog2.conf";   # Configuration file to be used by Hog2
 
@@ -485,7 +488,7 @@ if (param()) {
     # Run the method on each requested station in different threads
     print "Starting threads";
 
-    my @hogThreads;
+    #my @hogThreads;
     foreach my $stn (@actOn) {
         $stn =~ s/,$//;
         my $pcName = sprintf("Cyber-%02d", $stn);
@@ -495,6 +498,7 @@ if (param()) {
                   threads->new(\&execMethod, $stn, $command, $arg1, $arg2, $arg3),     # Thread object
                   0];                                                                  # Thread finished flag
         switchIcon($stn, "icon0.gif");
+        threadCheck();
         print ".";
     }
     print br, "All threads now running", br;
@@ -502,24 +506,10 @@ if (param()) {
     # Wait until all threads have finished executing
     print "Waiting for all threads to finish";
     
-    my $allFinished;
-    do {
+    while ( not threadCheck() ) {
 	print ".";
         sleep 1;
-        $allFinished = 1;
-	foreach my $thrRef (@hogThreads) {
-            if (${$thrRef}[2]->running) {
-                $allFinished = 0;
-                next;
-            }
-            else {
-                next if ${$thrRef}[3] == 1;
-                ${$thrRef}[3] = 1;
-                switchIcon( ${$thrRef}[1], $stationIcon[ ${$thrRef}[1] ] );
-            }
-        }
-    } until $allFinished;
-    
+    }
     
     print br, "All threads finished", br;
     
