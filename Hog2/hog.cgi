@@ -431,8 +431,7 @@ for (my $row=0; $row < scalar @grid; $row++) {
 	    print td( checkbox({ name    => 'actOn',
                                  checked => 0,
                                  value   => "$station,",
-                                 class   => 'stationName',
-                                 label   => $stationInfo[$station][0]}), br,
+                                 label   => span({class=>'stationName'}, $stationInfo[$station][0]}), br,
 		      img({ name => "icon".$station,
                             src  => "$rsrcDir/".$icons{$stationIcon[$station]}[0] }),
 		      span({class => 'procList'}, $stationProc[$station])
