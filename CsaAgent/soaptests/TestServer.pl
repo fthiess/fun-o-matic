@@ -2,25 +2,27 @@
 
 use SOAP::Transport::HTTP;
 
+
 my $daemon = SOAP::Transport::HTTP::Daemon
   -> new (LocalPort => 8012)
-  -> dispatch_to('Test')
+  -> dispatch_to('TestObject')
   -> handle;
 
 
 
-package Test;
+package TestObject;
 
 use vars qw(@ISA);
-@Test::ISA = qw(SOAP::Server::Parameters);
 
-use Data::Dumper;
+#@ISA = qw(SOAP::Server::Parameters);
+use base qw(SOAP::Server::Parameters);
+
+#use Data::Dumper;
 
 # Test 1: Receive several named parameters from client
 
 sub testMethod1 {
     print "testMethod1 invoked.\n";
-print "Dump of incoming:\n",Dumper(@_);
     my $envelope=pop;
     my $argshash = $envelope->method;
     my $one = $argshash->{'one'};
@@ -28,8 +30,8 @@ print "Dump of incoming:\n",Dumper(@_);
     my $three = $argshash->{'three'};
 #print Dumper($envelope);
 #    my($one, $two, $three) = @{pop->method}{qw(one two three)};
-#    print "one=$one, two=$two, three=$three\n";
-#    return 100;
+    print "one=$one, two=$two, three=$three\n";
+    return 100;
 }
 
 # Test 2: Send several named parameters to client
