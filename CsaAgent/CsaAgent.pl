@@ -75,14 +75,14 @@ package main;
 
 use SOAP::Transport::HTTP;
 
-use Crypt::CBCeasy qw(Rijndael);   # For config file encryption
-use Crypt::Rijndael;               # For config file encryption
-use Digest::SHA1 qw(sha1_base64);  # For config file integrity check
-use FindBin qw($Bin);              # To locate the directory CsaAgent lives in
-use MIME::Base64;                  # For config file integrity check
-use Net::Ping;                     # To determine if a default syslog server exists
-use Socket;                        # Has some functions needed to decode IP addresses
-use Sys::Hostname;                 # To determine hostname
+use Crypt::CBCeasy qw( Rijndael );   # For config file encryption
+use Crypt::Rijndael;                 # For config file encryption
+use Digest::SHA1 qw( sha1_base64 );  # For config file integrity check
+use FindBin qw( $Bin );              # To locate the directory CsaAgent lives in
+use MIME::Base64;                    # For config file integrity check
+use Net::Ping;                       # To determine if a default syslog server exists
+use Socket;                          # Has some functions needed to decode IP addresses
+use Sys::Hostname;                   # To determine hostname
 
 
 sub Init {
@@ -187,15 +187,16 @@ sub doCSA {
 
 package CsaAgent;
 
-use base qw(SOAP::Server::Parameters);
+use base qw( SOAP::Server::Parameters );
 
-use Crypt::CBCeasy qw(Rijndael);         # config
+use Crypt::CBCeasy qw( Rijndael );       # config
 use Crypt::Rijndael;                     # config
-use Digest::SHA1 qw(sha1_base64);        # config
+use Digest::SHA1 qw( sha1_base64 );      # config
 use File::Listing;                       # putFiles
-use FindBin qw($Bin);                    # config, play
+use FindBin qw( $Bin );                  # config, play
 use MIME::Base64;                        # config
 use Net::FTP;                            # putFiles, getFiles
+use Time::HiRes qw( time );              # authCheck
 use Win32;                               # idle, msgBox
 use Win32::OLE;                          # say
 use Win32::Process;                      # launch
@@ -672,26 +673,26 @@ sub getFiles {
     defined $tgtPath  or die "No target path on the server specified";
 
     my $ftp = Net::FTP->new($server)
-        or die "Couldn't connect to $server: $@";;
+        or die "Couldn't connect to $server: $@";
     $ftp->login($login,$password)
         or die "Can't login to FTP server: ", $ftp->message;
     $ftp->binary;
     
     if (not $ftp->cwd($tgtPath)) { # An unsatisfying way of testing if remote dir exists
-        $ftp->mkdir($tgtPath) or die "Couldn't mkdir $tgtPath";
+        $ftp->mkdir($tgtPath) or die "Couldn't mkdir target path '$tgtPath'";
     }
     
     if (-d $srcPath) {
         $resultText = CsaUtil::ftpGet($ftp, $srcPath, $tgtPath, '');
     }
     elsif (-f $srcPath) {
-        $srcPath =~ /(.:)*(.*\/)*(.+)/; my $name = $3;
+        $srcPath =~ /.:*.*\/*(.+)/; my $name = $1;
         $ftp->put($srcPath, "$tgtPath/$name")
             or die "FTP failed: ", $ftp->message;
         $resultText .= "Source file: $srcPath --> ".
                        "new target file: $tgtPath/$name\n";
     }
-    else {die "srcPath ($srcPath) must be a normal file or directory";}
+    else {die "srcPath '$srcPath' must be a normal file or directory";}
     
     $ftp->quit();
 
@@ -799,9 +800,9 @@ use Win32::API;
     sub authenticate {
         my ($envelope) = shift;
 
-        my ($pack, $file, $line, $subname, $hasargs, $wantarray,
+        my ($pack, $file, $line, $method, $hasargs, $wantarray,
             $evaltext, $is_require) = caller(1);
-        $subname =~ s/.*:://;
+        $method =~ s/.*:://;      # Name of method asking for authentication
 
         my $password = $main::config{authPassword};
 
@@ -828,7 +829,7 @@ use Win32::API;
         }
         
         CsaUtil::syslog(
-            "Authentication failure executing command '$subname' from $main::peerAddr",
+            "Authentication failure executing method '$method' from $main::peerAddr",
             "alert");
         CsaUtil::alarm();
         die "Authentication failure\n";
@@ -884,14 +885,14 @@ sub ftpPut {
     my ($ftp, $srcPath, $tgtPath, $resultText) = @_;
     
     if (not -e $tgtPath) {
-        mkdir ($tgtPath) or die "Couldn't mkdir $tgtPath";
+        mkdir($tgtPath) or die "Couldn't mkdir target path '$tgtPath'";
     }
 
     for (parse_dir($ftp->dir($srcPath))) {
         my ($name, $type, $size, $mtime, $mode) = @$_;
 
         if ($type eq 'd') {
-            mkdir ("$tgtPath/$name") or die "Couldn't mkdir $tgtPath/$name";
+            mkdir ("$tgtPath/$name") or die "Couldn't mkdir target path '$tgtPath/$name'";
             $resultText .= "Source directory: $srcPath/$name, ".
                            "new target directory: $tgtPath/$name\n";
             $resultText = ftpPut($ftp, "$srcPath/$name",
@@ -899,7 +900,7 @@ sub ftpPut {
         }
         elsif ($type eq 'f') {
             $ftp->get("$srcPath/$name", "$tgtPath/$name")
-                or die "FTP failed: ", $ftp->message;
+                or die "FTP transfer failed: ", $ftp->message;
             $resultText .= "Source file: $srcPath/$name --> ".
                            "new target file: $tgtPath/$name\n";
         }
@@ -915,20 +916,20 @@ sub ftpPut {
 sub ftpGet {
     my ($ftp, $srcPath, $tgtPath, $resultText) = @_;
 
-    opendir(my $handle, $srcPath) or die "Can't opendir $srcPath";
+    opendir(my $handle, $srcPath) or die "Can't opendir source path '$srcPath'";
     
     while ( defined (my $name = readdir($handle)) ) {
         next if $name =~ /^\.\.?$/;
         if (-d "$srcPath/$name") {
             $ftp->mkdir("$tgtPath/$name")
-                or die "FTP couldn't mkdir $tgtPath/$name: ", $ftp->message;
+                or die "FTP couldn't mkdir target path '$tgtPath/$name': ", $ftp->message;
             $resultText .= "Source directory: $srcPath/$name, ".
                            "new target directory: $tgtPath/$name\n";
             $resultText .= ftpGet($ftp, "$srcPath/$name", "$tgtPath/$name", $resultText);
         }
         elsif (-f "$srcPath/$name") {
             $ftp->put("$srcPath/$name", "$tgtPath/$name")
-                or die "FTP failed: ", $ftp->message;
+                or die "FTP transfer failed: ", $ftp->message;
             $resultText .= "Source file: $srcPath/$name --> ".
                            "new target file: $tgtPath/$name\n";
         }
