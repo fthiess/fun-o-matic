@@ -77,8 +77,10 @@ my %radioMessage = ( 1 => 'Roger',
                     37 => 'Fire',
                     38 => 'Hold your fire',
                     39 => 'Take cover',
-                    54 => 'Need a medic',
-                    52 => 'Reloading',
+                    40 => 'Need a medic', # BF Only
+                    54 => 'Need a medic', # DC Only
+                    41 => 'Take cover',   # BF Only
+                    52 => 'Reloading',    # DC Only
                     42 => 'Bail out',
                     43 => 'Cover me',
                     44 => 'Hold your position',
@@ -87,9 +89,7 @@ my %radioMessage = ( 1 => 'Roger',
                     47 => 'Stick together',
                     48 => 'Follow me',
                     49 => 'Go go go!',
-                    # The following are not regular F-Key messages
-                    40 => 'UNKNOWN RADIO MESSAGE #40',
-                    41 => 'UNKNOWN RADIO MESSAGE #41',
+                    # The following is not a regular F-Key messages
                     59 => 'Spotter calling for artillery',
                    );
 
