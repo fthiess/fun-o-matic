@@ -15,6 +15,7 @@ Minor Modifications Planned:
   IP address of client, and maybe bytes transferred?
 - Protocol version checking, so you can't try to use incompatible
   versions of client and server together.
+- Add names to parameters in SOAP call
 
 
 Major Modifications Planned:
@@ -29,6 +30,7 @@ Major Modifications Planned:
   - Compress transferred files (currently running around 11MB per user,
     probably too much for home use)
   - Have to read registry to see where games are installed on client
+- Change to OO-style code
 
   
   
@@ -37,6 +39,8 @@ Games to Add Check-In/Check-Out For:
 - WC3 Frozen Thrown (see if it's different than regular WC3)
 - America's Army
 - Joint Operations
+- Far Cry
+- EQ/EQ2 (macros? settings?)
 
 
 WHAT'S WRONG?

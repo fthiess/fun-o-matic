@@ -190,11 +190,130 @@ END
 $top->Label(-text => "CsaSave Version 0.2a1")
     ->pack(-anchor => 'e');
 
-$user->focus();
+$user->focus;
 
 MainLoop();
+exit;           # Just in case. . .
+
+#######################################################################
+#######################################################################
+# Methods called by user interface
+#######################################################################
+#######################################################################
 
 
+#######################################################################
+# Subroutine to transfer all files that are newer on the CLIENT into
+# the appropriate location on the SERVER
+#######################################################################
+sub checkIn {
+    # Clear help message from status display
+    clearStatus();
+
+    # Verify login and password
+    if (authenticateUser()) {
+        # get current save state for this user on server
+        getUserConfig();
+
+        # For each supported game, find files that are newer than server
+        # version and check them in
+        foreach $game (sort keys %{$configHash->{'games'}}) {
+            traverseIn($configHash->{'games'}->{$game}->{'client dir tree'},
+                       $configHash->{'games'}->{$game}->{'server dir tree'});
+        }
+        statusOut('***** Check In Complete *****');
+    }
+} 
+
+
+#######################################################################
+# Subroutine to transfer all files that are newer on the SERVER into
+# the appropriate location on the CLIENT
+#######################################################################
+sub checkOut {
+    # Clear help message from status display
+    clearStatus();
+
+    # Verify login and password
+    if (authenticateUser()) {
+        # Get current save state for this user on server
+        getUserConfig();
+
+        # For each supported game, find files that are newer on server
+        # and check them out
+        foreach $game (sort keys %{$configHash->{'games'}}) {
+            traverseOut($configHash->{'games'}->
+                            {$game}->{'client dir tree'},
+                        $configHash->{'games'}->
+                            {$game}->{'server dir tree'});
+        }
+        statusOut('***** Check Out Complete *****');
+    }
+} 
+
+
+#######################################################################
+#######################################################################
+# General subroutines
+#######################################################################
+#######################################################################
+
+#######################################################################
+# Subroutine to compare username and MD5 hash of password to DB entry
+#######################################################################
+sub authenticateUser {
+    # Disable buttons--no double submissions, please
+    $checkInButton ->configure(-state => 'disabled');
+    $checkOutButton->configure(-state => 'disabled');
+    $top->update;
+
+    # Get user/pass from GUI
+    $csaUser = $user->get;
+    $csaPass = $password->get;
+
+    # Make connection to database
+    my $dbh = DBI->connect($connString, $dbUser, $dbPass);
+
+    if (not $dbh) {
+        statusOut("Unable to connect to the Cyberscape database. Reason: $DBI::errstr");
+
+        # Re-enable buttons
+        $checkInButton ->configure(-state => 'normal');
+        $checkOutButton->configure(-state => 'normal');
+        $exitButton    ->configure(-state => 'active');
+        $top->update;
+
+        return;
+    }
+
+    # We're using a PHP-Nuke user database for authentication, so
+    # query for field user_password
+    my ($passHash) = $dbh->selectrow_array( 
+        "SELECT user_password FROM nuke_users WHERE username=\'$csaUser\'");
+
+    # Tidy up
+    $dbh->disconnect();
+
+    # Compare against MD5 hash of user-supplied password
+    if (defined $passHash and
+        defined $csaPass and
+        $passHash eq md5_hex($csaPass)) {
+            statusOut('User authentication successful');
+            return 1;
+    }
+    else {
+        statusOut('User Authentication failed!');
+
+        # Re-enable buttons
+        $checkInButton ->configure(-state => 'normal');
+        $checkOutButton->configure(-state => 'normal');
+        $user->focus;
+        $top->update;
+
+        return 0;
+    }
+
+}
 
 
 #######################################################################
@@ -221,8 +340,8 @@ sub getUserConfig {
         # Re-enable buttons
         $checkInButton->configure(-state => 'normal');
         $checkOutButton->configure(-state => 'normal');
-        $user->focus();
-        $top->update();
+        $user->focus;
+        $top->update;
 
         return;
     }
@@ -324,116 +443,6 @@ sub getTree
     }
 
     return(\%dirHash);
-}
-
-
-#######################################################################
-# Subroutine to transfer all files that are newer on the CLIENT into
-# the appropriate location on the SERVER
-#######################################################################
-sub checkIn {
-    # Clear help message from status display
-    clearStatus();
-
-    # Verify login and password
-    if (authenticateUser()) {
-        # get current save state for this user on server
-        getUserConfig();
-
-        # For each supported game, find files that are newer than server
-        # version and check them in
-        foreach $game (sort keys %{$configHash->{'games'}}) {
-            traverseIn($configHash->{'games'}->{$game}->{'client dir tree'},
-                       $configHash->{'games'}->{$game}->{'server dir tree'});
-        }
-        statusOut('***** Check In Complete *****');
-    }
-} 
-
-
-#######################################################################
-# Subroutine to transfer all files that are newer on the SERVER into
-# the appropriate location on the CLIENT
-#######################################################################
-sub checkOut {
-    # Clear help message from status display
-    clearStatus();
-
-    # Verify login and password
-    if (authenticateUser()) {
-        # Get current save state for this user on server
-        getUserConfig();
-
-        # For each supported game, find files that are newer on server
-        # and check them out
-        foreach $game (sort keys %{$configHash->{'games'}}) {
-            traverseOut($configHash->{'games'}->
-                            {$game}->{'client dir tree'},
-                        $configHash->{'games'}->
-                            {$game}->{'server dir tree'});
-        }
-        statusOut('***** Check Out Complete *****');
-    }
-} 
-
-
-#######################################################################
-# Subroutine to compare username and MD5 hash of password to DB entry
-#######################################################################
-sub authenticateUser {
-    # Disable buttons--no double submissions, please
-    $checkInButton->configure(-state => 'disabled');
-    $checkOutButton->configure(-state => 'disabled');
-    $top->update();
-
-    # Get user/pass from GUI
-    $csaUser = $user->get();
-    $csaPass = $password->get();
-
-    # Make connection to database
-    my $dbh = DBI->connect($connString, $dbUser, $dbPass);
-
-    if (not $dbh) {
-        statusOut("Unable to connect to the Cyberscape database. Reason: $DBI::errstr");
-
-        # Re-enable buttons
-        $checkInButton->configure(-state => 'normal');
-        $checkOutButton->configure(-state => 'normal');
-        $exitButton->configure(-state => 'active');
-        $top->update();
-
-        return;
-    }
-
-    # We're using a PHP-Nuke user database for authentication, so
-    # query for field user_password
-    my ($passHash) = $dbh->selectrow_array( 
-        "SELECT user_password FROM nuke_users WHERE username=\'$csaUser\'");
-
-    # Tidy up
-    $dbh->disconnect();
-
-    # Compare against MD5 hash of user-supplied password
-    my $userHash = md5_hex($csaPass);
-
-    if (defined $passHash and
-        defined $userHash and
-        $passHash eq $userHash) {
-            statusOut('User authentication successful');
-            return 1;
-    }
-    else {
-        statusOut("User Authentication failed!");
-
-        # Re-enable buttons
-        $checkInButton->configure(-state => 'normal');
-        $checkOutButton->configure(-state => 'normal');
-        $user->focus();
-        $top->update();
-
-        return 0;
-    }
-
 }
 
 
@@ -699,7 +708,7 @@ sub mkdirOnServer
 sub statusOut {
     $status->insert("end", join('\n', @_)."\n\n");
     $status->yviewMoveto(1);
-    $top->update();
+    $top->update;
 }
 
 
