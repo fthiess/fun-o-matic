@@ -1,4 +1,5 @@
-#!/usr/local/ActivePerl-5.8/bin/perl
+#!/usr/bin/perl
+#/usr/local/ActivePerl-5.8/bin/perl
 
 use strict;
 use FindBin;
