@@ -3,70 +3,124 @@ use strict;
 
 # Read the usage.csv file created by ShowGames and parse it
 
+my %gameSignatures = (
+    'system\armyops.exe'                                => "America's Army",
+    'battlefield 1942\bf1942.exe'                       => 'BF1942',
+    'battlefield vietnam\bfvietnam.exe'                 => 'BFV',
+    'command and conquer generals\generals.exe'         => 'C&C: Generals',
+    'command & conquer generals zero hour\generals.exe' => 'Generals: Zero Hour',
+    'command and conquer generals\blitzkrieg2.exe'      => 'Blitzkreig2',
+    'diablo ii\game.exe'                                => 'Diablo II',
+    'everquest\eqgame.exe'                              => 'EverQuest',
+    'everquest\_verquest.exe'                           => 'EverQuest',
+    'halo\halo.exe'                                     => 'Halo',
+    'halo custom edition\haloce.exe'                    => 'Halo',
+    'counter-strike\hl.exe'                             => 'Counter-Strike',
+    'counter-strike\cstrike.exe'                        => 'Counter-Strike',
+    'day of defeat\hl.exe'                              => 'Day of Defeat',
+    'deathmatch classic\hl.exe'                         => 'Deathmatch Classic',
+    'half-life\hl.exe'                                  => 'Half Life Engine',
+    'opposing force\hl.exe'                             => 'Opposing Force',
+    'ricochet\hl.exe'                                   => 'Ricochet',
+    'team fortress classic\hl.exe'                      => 'TFC',
+    'planetside\planetside.exe'                         => 'PlanetSide',
+    'starcraft\starcraft.exe'                           => 'StarCraft',
+    'starwarsgalaxies\swgclient_r.exe'                  => 'Star Wars Galaxies',
+    'launchpad\_aunchpad.exe'                           => 'SOE Launchpad',
+    'launchpad\launchpad.exe'                           => 'SOE Launchpad',
+    'system\ut2003.exe'                                 => 'UT2003',
+    'warcraft iii\war3.exe'                             => 'Warcraft III',
+    'warcraft iii\frozen throne.exe'                    => 'Warcraft III',
+    'bearshare\bearshare.exe'                           => 'BearShare',
+    'desktop\morpheus.exe'                              => 'Morepheus',
+    'kazaa k++\kazaa.kpp'                               => 'Kazaa',
+    'kazaa lite k++\kazaa.kpp'                          => 'Kazaa',
+    'kazaa lite k++\kazaalite.kpp'                      => 'Kazaa',
+    'kazaa\kazaa.exe'                                   => 'Kazaa',
+    'limeshop\limeshop.exe'                             => 'Limewire',
+    'morpheus\morpheus.exe'                             => 'Morepheus',
+    'winmx\winmx.exe'                                   => 'WinMX',
+    'aim\aimwdi~1.exe'                                  => 'AIM',
+    'aim\aim.exe'                                       => 'AIM',
+    'internet explorer\iexplore.exe'                    => 'Internet Explorer',
+    'system32\notepad.exe'                              => 'Notepad',
+    'accessories\wordpad.exe'                           => 'Wordpad',
+    'ventrilo\ventrilo.exe'                             => 'Ventrilo',
+    'teamspeak2_rc2\teamspeak.exe'                      => 'TeamSpeak',
+    'mirc\mirc.exe'                                     => 'MIRC',
+    'windows media player\wmplayer.exe'                 => 'Windows Media Player',
+    'quickt~1\quicktimeplayer.exe'                      => 'QuickTime Player',
+    'hyperbowl\hyperbowl.exe'                           => 'Hyperbowl',
+    'the labyrinth plus! edition\thelabyrinth.exe'      => 'Labyrinth',
+    'reader\acrord32.exe'                               => 'Acrobat Reader',
+);
 
+my %ignoreSignatures = (
+    'windows\explorer.exe'                => 1,
+    'system32\userinit.exe'               => 1,
+    'system32\ati2sgag.exe'               => 1,
+    'bin\cygrunsrv.exe'                   => 1,
+    'bin\pdkdebug.exe'                    => 1,
+    'sbin\inetd.exe'                      => 1,
+    'bin\cygrunsrv.exe'                   => 1,
+    'sbin\sshd.exe'                       => 1,
+    'battlefield 1942\blackscreen.exe'    => 1,
+    'battlefield vietnam\blackscreen.exe' => 1,
+    'steam\steam.exe'                     => 1,
+    'system32\rundll32.exe'               => 1,
+    'system32\defrag.exe'                 => 1,
+    'updater\wcmdmgr.exe'                 => 1,
+    'system32\taskmgr.exe'                => 1,
+    'bin\bash.exe'                        => 1,
+    'bin\ssh.exe'                         => 1,
+    'windows\sysupd.exe'                  => 1,
+    'system32\logonui.exe'                => 1,
+    'system32\dfrgntfs.exe'               => 1,
+    'system32\umgr32.exe'                 => 1,
+);
 
-my $sgFile = shift @ARGV;
+my (@items, $signature, $station, $state, $name);
 
-open USAGE, $sgFile;
+my $showGamesFile = shift @ARGV;
+
+open USAGE, $showGamesFile;
 
 while (<USAGE>) {
-    my @items = split /, /;
-    print $items[6], "\n";
-    next if $items[8] eq 'C:\WINDOWS\Explorer.EXE';
+    chomp;
+    @items = split /, /;
     
+    $signature = $items[7];
+    $signature =~ tr/A-Z/a-z/;
+    
+    my $station = $items[6];
+    $station =~ s/Station //;
+    
+    if ($signature eq 'off') {
+        $state = 0;
+    }
+    elsif ($signature eq 'maintenance') {
+        $state = 3;
+    }
+    elsif ($signature eq 'no charge') {
+        $state = 4;
+    }
+    elsif ($signature eq 'inactive') {
+        $state = 5;
+    }
+    else {
+        $state = 1;
+        next if $signature =~ /.*\.(tmp)|(dat)$/;
+        $signature =~ s/.*\\(.*\\.*$)/$1/;
+        next if $ignoreSignatures{$signature};
+        $state = 2;
+        if ($name = $gameSignatures{$signature}) {
+            #print "$station: $name\n";
+        }
+        else {
+            $name = $signature;
+        }
+    }
 }
 
 close USAGE;
 
-#    if ($_ !~ 
-#    m{Off|Inactive|Maintenance|No Charge|helpsvc|cygrunsrv|pdkdebug|mdm|sshd|inetd|UMGR32|ctfmon}i)
-#    
-#my %defaultProcesses = 
-#(
-#    'c:\windows\system32\smss.exe' => 1,
-#    'c:\windows\system32\csrss.exe' => 1,
-#    'c:\windows\system32\winlogon.exe' => 1,
-#    'c:\windows\system32\services.exe' => 1,
-#    'c:\windows\system32\lsass.exe' => 1,
-#    'c:\program files\hypertechnologies\deep freeze\dfservex.exe' => 1,
-#    'c:\windows\system32\svchost.exe' => 1,
-#    'c:\windows\system32\spoolsv.exe' => 1,
-#    'c:\windows\system32\ati2evxx.exe' => 1,
-#    'c:\program files\csa client\csaclient.exe' => 1,
-#    'c:\program files\csaagent\csaagent.exe' => 1,
-#    'c:\windows\system32\snmp.exe' => 1,
-#    'c:\program files\hypertechnologies\deep freeze\_$df\frzstate.exe' => 1,
-#    'c:\windows\soundman.exe' => 1,
-#    'c:\program files\motherboard monitor 5\mbm5.exe' => 1,
-#    'c:\program files\d-tools\daemon.exe' => 1,
-#    'c:\program files\messenger\msmsgs.exe' => 1,
-#    'c:\program files\openoffice.org1.0.3\program\soffice.exe' => 1,
-#    'c:\program files\openoffice.org1.1.0\program\soffice.exe' => 1,
-#    'c:\windows\system32\wbem\wmiprvse.exe' => 1,
-#    'c:\windows\system32\matrix~1.scr' => 1,
-#    'c:\windows\system32\cmd.exe' => 1,
-#    'c:\program files\steam\steam.exe' => 1,
-#    'c:\windows\system32\ati2evxx.exe' => 1,
-#    'c:\program files\ati technologies\ati control panel\atiptaxx.exe' => 1,
-#    'c:\windows\pchealth\helpctr\binaries\helpsvc.exe' => 1,
-#);
-
-        #    while ($content =~ m{\<tr\>\<td\>[0-9]*\</td\>\<td\>([^\<]*)}sg)
-        #    {
-        #        my $thisProcess = $1;
-        #        my $lowerCaseProcess = $thisProcess;
-        #        $lowerCaseProcess =~ tr/A-Z/a-z/;
-        #
-        #        if (!exists $defaultProcesses{$lowerCaseProcess})
-        #        {
-        #            if ($lowerCaseProcess !~ m{c:\\windows\\explorer.exe})
-        #            {
-        #                $output .= "$thisProcess<br>\n";
-        #            }
-        #            print LOG "$year, $yday, $mon, $mday, $hour, $min, ".
-        #                      "$labels{$targetStation}, $thisProcess\n";
-        #
-        #            $nothingWasLogged = 0;
-        #        }
-        #    }
-        #}
