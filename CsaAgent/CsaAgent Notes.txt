@@ -21,6 +21,11 @@
 # who knows the agent's internal authentication password.
 
 
+# Test in CsaAgent 2.1:
+# - Beep repetition
+# - Out of range volume levels (or text volume levels)
+
+
 # Immediate To-Do:
 #   - Check for memory leaks
 #   - See if authenticate method of bypassing null parameter problem will
@@ -38,8 +43,6 @@
 #   - Add a "poll" method to CsaAgent that returns processes,
 #     volume level, idle time, boot time, CD present, blockInput status, etc.
 #     "poll" would be used by ShowGames2 scans, instead of "ps"
-#   - Add a new argument for "beep" method: repetition (so you can beep several
-#     times in a row)
 
 
 # Development Notes:
@@ -84,3 +87,7 @@ http://support.microsoft.com/default.aspx?scid=kb;en-us;307897
 To force a resync:
    w32tm /resync
 
+----------------------------------------------------------------
+Other things we want to know how to do:
+ - How to make a window to a directory or share open
+ - How to open IE at a specific site
