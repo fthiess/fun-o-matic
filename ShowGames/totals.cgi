@@ -131,6 +131,7 @@ while (<INFILE>)
         # track process run time
         if (m{\\})
         {
+            $_ =~ s/.*://;
             my @input = split /\\/, $_;
             my $processName = "$input[@input - 2]\\$input[@input - 1]";
             $processName =~ tr [A-Z] [a-z];
