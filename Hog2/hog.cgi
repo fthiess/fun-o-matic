@@ -425,7 +425,7 @@ foreach my $infoRef (@hogCmds) {
     push @cmdList, ${$infoRef}[0];
 }
 
-print start_form({name=>'cmdEntry', onSubmit=>"return SafetyCheck"});
+print start_form({name=>'cmdEntry'});
 
 print start_table;
 
@@ -446,7 +446,7 @@ print end_Tr;
 print end_table;
 
 print p,
-      submit({name=>'Execute', value=>'Execute'}), " ",
+      submit({name=>'Execute', value=>'Execute', onClick=>"return SafetyCheck"}), " ",
       submit({name=>'Refresh', value=>'Refresh'}), " ",
       button({name=>'Check All', onClick=>'CheckAll(document.cmdEntry.actOn)'}), " ",
       button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'}), br, br, "\n";
