@@ -33,7 +33,7 @@
 #     work for other subs
 #   - Get consistent: is it csaAgent or CsaAgent?
 #   - Work out whether we need the duplicate "use" statements
-#   - Consider adding other parameters, like configKey, to config file
+#   - Work out if we really need all the namespace qualifications
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -58,6 +58,58 @@
 
 use strict;
 
+our $VERSION = '2.0a1';
+
+
+#######################################################################
+# Package containing the "plumbing" needed to implement a Windows service
+#######################################################################
+
+package PerlSvc;
+
+our %Config;
+
+sub Startup {
+    main::Init();
+    while ( ContinueRun(5) ) {
+        main::doCSA();
+    }
+}
+
+sub Interactive {
+    main::Init();
+    do { main::doCSA(); } while ( PerlSvc::Sleep(5) );
+}
+
+sub Install {
+    $Config{ServiceName} = 'CSA Agent';
+    $Config{DisplayName} = "CSA Agent $VERSION";
+    $Config{Interactive} = 'TRUE';
+    #$Config{StartType} = 'auto';
+    $Config{Description} =
+        'Provides remote management capabilities as part of Cyberscape Game '.
+        'Center Management System';
+}
+
+sub Remove {
+    $Config{ServiceName} = 'CSA Agent';
+}
+
+sub Help {
+    print <<END;
+\nThis service provide remote management capabilities as part of the Cyberscape
+Game Center Management System.
+\n
+END
+}
+
+
+######################################################################
+#
+#######################################################################
+
+package main;
+
 use SOAP::Transport::HTTP;
 
 use Crypt::CBCeasy qw(Rijndael);   # For config file encryption
@@ -67,95 +119,98 @@ use FindBin qw($Bin);
 use MIME::Base64;                  # For config file integrity check
 use Net::Ping;
 use Socket;                        # Has some functions needed to decode address of incoming SOAP commands
-#use Win32::Service;
-
-our $VERSION = '2.0a1';
-$main::configFile  = "$Bin/csaAgent.cfg";   # Name of config file used by CSA
-$main::configKey   = 'my key';              # Encryption key used on the config file
-$main::authWindow  =  20;                   # Authentication time window, seconds
-$main::authGCLimit =  50;                   # Max size of auth token cache before we garbage collect
-
-qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::myIP = $1;
 
 
-# Set up csaAgent's default configuration
-my %defaultConfig =
-    (authPassword => 'CHANGE_ME', # Default authentication password
-     listenPort   => 8013,                  # Default port csaAgent will listen on for commands
-    );
-
-# Read the config file, if there is one; if there isn't set up
-# the default configuration
-my ($rawText, $configText);
-my $useDefaults = 1;
-
-if (-e $main::configFile) {
-    if (open CONFIG, $main::configFile) {
-        my $hash = <CONFIG>;
-        chomp $hash;
-       
-        {local(undef $/);  #Setup to slurp the file
-         $rawText = <CONFIG>;}
-
-        if ( $hash eq sha1_base64($main::myIP, $rawText) ) {
-            my $rawCrypt = decode_base64($rawText);
-            $configText = Rijndael::decipher( $main::configKey, $rawCrypt );
-            foreach (split /\n/, $configText) {
-                s/#.*//; s/^\s+//; s/\s+$//;  # clear any whitespace & comments
-                next unless length;
-                my ($param, $value) = split(/\s*=\s*/, $_, 2);
-                $main::config{$param} = $value;
+sub Init {
+    $main::configFile  = "$Bin/csaAgent.cfg";   # Name of config file used by CSA
+    $main::configKey   = 'my key';              # Encryption key used on the config file
+    $main::authWindow  =  20;                   # Authentication time window, seconds
+    $main::authGCLimit =  50;                   # Max size of auth token cache before we garbage collect
+    
+    qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::myIP = $1;
+    
+    
+    # Set up csaAgent's default configuration
+    my %defaultConfig =
+        (authPassword => 'CHANGE_ME', # Default authentication password
+         listenPort   => 8013,                  # Default port csaAgent will listen on for commands
+        );
+    
+    # Read the config file, if there is one; if there isn't set up
+    # the default configuration
+    my ($rawText, $configText);
+    my $useDefaults = 1;
+    
+    if (-e $main::configFile) {
+        if (open CONFIG, $main::configFile) {
+            my $hash = <CONFIG>;
+            chomp $hash;
+           
+            {local(undef $/);  #Setup to slurp the file
+             $rawText = <CONFIG>;}
+    
+            if ( $hash eq sha1_base64($main::myIP, $rawText) ) {
+                my $rawCrypt = decode_base64($rawText);
+                $configText = Rijndael::decipher( $main::configKey, $rawCrypt );
+                foreach (split /\n/, $configText) {
+                    s/#.*//; s/^\s+//; s/\s+$//;  # clear any whitespace & comments
+                    next unless length;
+                    my ($param, $value) = split(/\s*=\s*/, $_, 2);
+                    $main::config{$param} = $value;
+                }
+                $useDefaults = 0;
             }
-            $useDefaults = 0;
+            else {
+                CsaUtil::syslog("Config file contents are invalid", 'warning');
+                CsaUtil::alarm();
+            }
+            close CONFIG;
         }
         else {
-            CsaUtil::syslog("Config file contents are invalid", 'warning');
+            CsaUtil::syslog("Config file can't be opened", 'warning');
             CsaUtil::alarm();
         }
-        close CONFIG;
     }
-    else {
-        CsaUtil::syslog("Config file can't be opened", 'warning');
-        CsaUtil::alarm();
-    }
-}
-
-# If there's no config file, or if we can't read it, use defaults
-if ($useDefaults) {
-    %main::config = %defaultConfig;
     
-    # Create a default syslog server if one named "syslog" responds to pings
-    my $p = Net::Ping->new('icmp');  # Danger: ICMP won't work if not running as Admin
-    $main::config{syslog} = 'syslog' if $p->ping('syslog');
-    $p->close();
-}
-
-
-# Create a SOAP daemon; in the actual application, we'll set
-# up as a Windows service, instead
-
-$main::daemon = SOAP::Transport::HTTP::Daemon
-  -> new(LocalPort => $main::config{listenPort})
-  -> dispatch_to('CsaAgent')
-  -> options( {compress_threshold => 5000} );
-
-print "csaAgent daemon now running at ", $main::daemon->url, "\n\n";
-
-#$main::daemon->handle;
-my ($c, $a, $r);
-while ( ($c, $a) = $main::daemon->accept ) {
-    my ($port, $packedAddr) = unpack_sockaddr_in($a);
-    $main::peerAddr = inet_ntoa($packedAddr);
-
-    while ($r = $c->get_request) {
-        $main::daemon->request($r);
-        $main::daemon->SOAP::Transport::HTTP::Server::handle;
-        $c->send_response($main::daemon->response);
+    # If there's no config file, or if we can't read it, use defaults
+    if ($useDefaults) {
+        %main::config = %defaultConfig;
+        
+        # Create a default syslog server if one named "syslog" responds to pings
+        my $p = Net::Ping->new('icmp');  # Danger: ICMP won't work if not running as Admin
+        $main::config{syslog} = 'syslog' if $p->ping('syslog');
+        $p->close();
     }
-    $c->close;
-    undef $c;
+    
+    
+    # Create a SOAP daemon; in the actual application, we'll set
+    # up as a Windows service, instead
+    
+    $main::daemon = SOAP::Transport::HTTP::Daemon
+      -> new(LocalPort => $main::config{listenPort})
+      -> dispatch_to('CsaAgent')
+      -> options( {compress_threshold => 5000} );
+    
+    #print "csaAgent daemon now running at ", $main::daemon->url, "\n\n";
 }
-exit;
+
+sub doCSA {
+    my ($c, $a, $r);
+    while ( PerlSvc::ContinueRun() && ( ($c, $a) = $main::daemon->accept ) ) {
+        my ($port, $packedAddr) = unpack_sockaddr_in($a);
+        $main::peerAddr = inet_ntoa($packedAddr);
+    
+        while ($r = $c->get_request) {
+            $main::daemon->request($r);
+            $main::daemon->SOAP::Transport::HTTP::Server::handle;
+            $c->send_response($main::daemon->response);
+        }
+        $c->close;
+        undef $c;
+    }
+    
+    return;
+}
 
 
 #######################################################################
