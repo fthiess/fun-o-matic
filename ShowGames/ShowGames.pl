@@ -111,6 +111,7 @@ my %defaultProcesses =
     'c:\windows\system32\aticav~1.scr' => 1,
     'c:\program files\java\j2re1.4.2_04\bin\jusched.exe' => 1,
     'c:\windows\system32\wisptis.exe' => 1,
+    'c:\program files\steam\lsclient.exe' => 1,
 );
 
 # read current station availability status
