@@ -67,8 +67,8 @@ sub new
         # Server root: location on server where CsaSave data is stored.
         # Note that because our FTP server chroots us to CsaSave's home
         # directory ("/var/CsaSave"), we set the server root to "/".
-        #"server root" => "/var/CsaSave",
-        "server root" => "/",
+        "server root" => "/var/CsaSave",
+        "ftp root" => ".",
 
         "games" => {
             "Battlefield 1942" => {

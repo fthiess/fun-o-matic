@@ -44,19 +44,20 @@
 
 
 use strict;
-
 use SOAP::Transport::HTTP;
-use CsaSaveConfig;
-
 
 SOAP::Transport::HTTP::CGI   
     -> dispatch_to('CsaSaveServer')     
     -> handle;
 
-# Debugging: Comment-out above SOAP::Transport statement, uncomment the following:
-# use Data::Dumper;
-# print Dumper(CsaSaveServer::getCurrentConfig("zzz", "woody"));
-# exit;
+### DEBUG ###
+#use Data::Dumper;
+#print Dumper(CsaSaveServer::getCurrentConfig("zzz", "woody"));
+
+
+
+
+use CsaSaveConfig;
 
 
 package CsaSaveServer;
@@ -66,20 +67,17 @@ our ($configHash, $game);
 
 #######################################################################
 # SOAP target method to return manifest and current file status for each
-# target in the manifest.
-#
-# The returned data is essentially a glorified "ls -lR" for the user's
-# directory on the server.
-# What's the point of the $progname parameter? Doesn't appear to be used!
+# target in the manifest
 #######################################################################
 sub getCurrentConfig {
     my ($progname, $user) = @_;
 
     $configHash = new CsaSaveConfig($user);
 
+    my $ftpRoot = $configHash->{'ftp root'}.'/'.$user;
     my $serverRoot = $configHash->{'server root'}.'/'.$user;
 
-    # Populate directory tree hash for all dirs and files in manifest
+    # populate directory tree hash for all dirs and files in manifest
     # for each game we support
     foreach $game (sort keys %{$configHash->{games}})
     {
@@ -93,20 +91,14 @@ sub getCurrentConfig {
 
             if (-d $serverTarget)
             {
-                $configHash->{'games'}
-                           ->{$game}
-                           ->{'server dir tree'}
-                           ->{$serverTarget}
-                           ->{'subdir'} = 
+                $configHash->{'games'}->{$game}->{'server dir tree'}->
+                    {$serverTarget}->{'subdir'} = 
                         CsaSaveUtil::getTree($serverTarget);
             }
             elsif (-f $serverTarget)
             {
-                $configHash->{'games'}
-                           ->{$game}
-                           ->{'server dir tree'}
-                           ->{$serverTarget} =
-                        CsaSaveUtil::getTree($serverTarget);
+                $configHash->{'games'}->{$game}->{'server dir tree'}->
+                    {$serverTarget} = CsaSaveUtil::getTree($serverTarget);
             }
         }
     }
@@ -134,7 +126,7 @@ sub mapClientToServer {
     $clientTarget =~ s/^C://;
     $clientTarget =~ s/\\/\//g;
 
-    return $serverRoot.$clientTarget;
+    return "$serverRoot$clientTarget";
 }
 
 
@@ -147,7 +139,7 @@ sub getTree {
 
     my %dirHash;
 
-    # If we're doing a directory, create hash for all entries in the dir
+    # if we're doing a directory, create hash for all entries in the dir
     # and recurse on any subdirs found
     if (-d $target) {
         opendir(DIRHANDLE, $target);
@@ -170,7 +162,7 @@ sub getTree {
         }
     }
 
-    # If we're doing a file, just store the stat
+    # if we're doing a file, just store the stat
     elsif (-f $target) {
         my %statHash;
         @statHash{('dev','ino','mode','nlink',
