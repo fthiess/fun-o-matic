@@ -456,7 +456,6 @@ sub authentication {
     return if $password eq "";
     
     my $timeStamp = time;
-    print "Timestamp=$timeStamp\n";
     my $authToken = sha1_base64($password, $timeStamp, $targetIP, $myIP).'=';
     return SOAP::Header->name(timeStamp => $timeStamp),
            SOAP::Header->name(authToken => $authToken);
