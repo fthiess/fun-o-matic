@@ -13,30 +13,31 @@
 # with a null value.  If a function is unable to perform as expected,
 # it will return a SOAP fault with a descriptive error message.
 
-# Development notes:
+# Immediate To-Do:
 #   - Why doesn't the stand-alone .exe work on a machine other than
 #     the development one?  Missing dependencies?  There are probably
 #     more "use" statements in the code now than are really needed, so
 #     clean up after finding .exe problem
-#   - tgtPath must already exist for putFiles and getFiles; we should
-#     create it if it doesn't.
-#   - Drives returns empty strings for null serial numbers; should
-#     return empty integers
-#   - Test shutdown
-#   - Add authentication based on secret password and MD5 hashes and
-#     an ACL
+#   - Test everything again, with vigor!
+#   - Add authentication based on secret password, SHA-1 hashes, and
+#     an ACL, with failures optionally sent to syslog.
 #   - Add an encrypted config file and the ability to remotely change
 #     its contents
 #   - Implement idle function
-#   - Function "play" looks in a hard-coded directory; could it look
-#     in a subdirectory of the directory containing the running
-#     CsaAgent instead?
+# Development Notes:
+#   - Drives returns empty untyped items for null serial numbers; is
+#     that what we really want?  Regular serial numbers are returned
+#     as integer items; a structure with both int and untyped items
+#     looks odd, and may have interoperability problems.  However,
+#     SOAP::Lite doesn't seem to be able to do the coercion we want
+#     on an inner part of a nested structure.
 # Long-Term Improvements:
-#   - Change to Kerberos for authentication
+#   - Consider changing to Kerberos for authentication
 #   - Remote upgrade capability
-#   - Test interoperability with PHP, Python, Java, and .net
+#   - Test interoperability with PHP, Python, Java, and .NET
 #   - Create WSDL description
-#   - Find a way to keep CsaAgent locked in memory and responsive
+#   - Find a way to keep CsaAgent locked in memory to make it
+#     more responsive
 
 use strict;
 use SOAP::Lite;
@@ -44,8 +45,6 @@ use SOAP::Transport::HTTP;
 #use Win32::Service;
 
 our $VERSION = '2.0a1';
-
-#$ENV{HTTP_proxy} = "http://localhost:5049/";  # SOAPscope proxy
 
 
 # Create a SOAP daemon; in the actual application, we'll set
@@ -333,7 +332,7 @@ sub drives {
                     $fsFlags,
                     $fsType, $fsTypeBufSize)) {
 	    $volName   = "";
-	    $serialNum = "";
+	    $serialNum = undef;
 	    $fsType    = "";
 	}
 
@@ -357,8 +356,8 @@ sub drives {
 # putFiles: FTP files from a remote server to the machine the agent
 #           resides on.  This function will recursively send all
 #           directories and files contained in "srcPath", creating
-#           new directories under "tgtPath" as needed.  Note that
-#           both paths must be specified using "/" as a delimiter,
+#           "tgtPath" and new directories under it as needed.  Note
+#           that both paths must be specified using "/" as a delimiter,
 #           and that, for putFiles, "srcPath" must be a directory.
 sub putFiles {
     my $resultText;
@@ -410,6 +409,10 @@ sub getFiles {
         or die "Can't login to FTP server: ", $ftp->message;
     $ftp->binary;
     
+    if (not $ftp->cwd($tgtPath)) { # An unsatisfying way of testing if remote dir exists
+        $ftp->mkdir($tgtPath) or die "Couldn't mkdir $tgtPath";
+    }
+    
     if (-d $srcPath) {
         $resultText = Utilities::ftpGet($ftp, $srcPath, $tgtPath, "");
     }
@@ -420,7 +423,7 @@ sub getFiles {
         $resultText .= "Source file: $srcPath --> ".
                        "new target file: $tgtPath/$name\n";
     }
-    else {die "$srcPath is neither file nor directory";}
+    else {die "srcPath ($srcPath) must be a normal file or directory";}
     
     $ftp->quit();
 
@@ -447,6 +450,10 @@ use Net::FTP;
 # target using an established ftp session
 sub ftpPut {
     my ($ftp, $srcPath, $tgtPath, $resultText) = @_;
+    
+    if (not -e $tgtPath) {
+        mkdir ($tgtPath) or die "Couldn't mkdir $tgtPath";
+    }
 
     for (parse_dir($ftp->dir($srcPath))) {
         my ($name, $type, $size, $mtime, $mode) = @$_;
@@ -455,7 +462,7 @@ sub ftpPut {
             mkdir ("$tgtPath/$name") or die "Couldn't mkdir $tgtPath/$name";
             $resultText .= "Source directory: $srcPath/$name, ".
                            "new target directory: $tgtPath/$name\n";
-            $resultText = ftpFetch($ftp, "$srcPath/$name",
+            $resultText = ftpPut($ftp, "$srcPath/$name",
                                 "$tgtPath/$name", $resultText);
         }
         elsif ($type eq 'f') {
