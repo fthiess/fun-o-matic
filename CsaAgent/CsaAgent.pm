@@ -9,7 +9,7 @@ use strict;
 use Data::Dumper;
 
 # Test code
-my $obj = CsaAgentAPI->new('67.154.136.227', 8013, 'CHANGE_ME');
+my $obj = CsaAgentAPI->new('192.168.1.103', 8013, 'CHANGE_ME');
 
 my ($success, $answer) = $obj->version;
 print "version: Success=$success, Reply=", $answer->{csaVersion}, "\n";
@@ -26,12 +26,11 @@ print "authCheck: Success=", $success,
       ", peerIP=",     $answer->{peerIP},
       "\n";
 
-($success, $answer) = $obj->play('timesUp.wav');
-print Dumper ($answer);
+($success, $answer) = $obj->play('ct_fireinhole.wav');
 if ($success) {
-    print "play succeeded!\nList of sounds returned:\n";
-    foreach my $sound ( $answer->{soundList} ) {
-                print "$sound\n";
+    print "play succeeded!\n  List of sounds returned:\n";
+    foreach my $sound ( @{$answer->{soundList}} ) {
+                print "    $sound\n";
     }
 }
 else {
@@ -138,6 +137,28 @@ sub play {
     return wantarray ? (1, $response->method) : 1;
 
 }
+
+
+#######################################################################
+sub launch {
+    my ($self, $sound) = @_;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->launch(
+                        Utilities::authentication($self),
+                        SOAP::Data->type('string')->name(application => $ARGV[1]),
+                        SOAP::Data->type('string')->name(arguments   => $ARGV[2]),
+                        SOAP::Data->type('string')->name(directory   => $ARGV[3])
+                                   );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method) : 1;
+
+}
+
 
 1;
 
