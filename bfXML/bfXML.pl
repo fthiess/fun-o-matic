@@ -1,4 +1,9 @@
 #!/usr/bin/perl -w
+
+# Program to parse BF1942 XML log file; only works with BF1942 v1.6
+# FJT, February 2004
+
+
 use strict;
 
 use XML::Parser::PerlSAX;
@@ -90,7 +95,7 @@ my %radioMessage = ( 1 => 'Roger',
                     47 => 'Stick together',
                     48 => 'Follow me',
                     49 => 'Go go go!',
-                    # The following is not a regular F-Key messages
+                    # The following are not regular F-Key messages
                     59 => 'Spotter calling for artillery',
                     51 => 'UNKNOWN RADIO MESSAGE #51',
                    );
@@ -114,9 +119,17 @@ $settings{baseTime} = $baseTime;
 $parser->parse(Source => {SystemId => $logFile});
 print "\nParse complete!\n\n";
 
-print "PLAYERS WE SAW IN GAME:\n";
+print "PLAYERS WE SAW IN GAME:\n\n";
+print "                           Sc Kil Dth TKs Flg\n";
 for (my $i=0; $i<@players; $i++) {
-    print "  * ", $players[$i]{name}, "\n";
+
+    printf "%25s %3d %3d %3d %3d %3d\n",
+        $players[$i]{name},
+        $players[$i]{score},
+        $players[$i]{kills},
+        $players[$i]{deaths},
+        $players[$i]{tks},
+        $players[$i]{flags};
 }
 
 print "\n\nVEHICLES WE SAW DESTROYED IN GAME:\n";
@@ -305,38 +318,52 @@ sub eventCreatePlayer {
     $newPlayerName = $parameters{name};
     $newPlayerTeam = $parameters{team};
     
-    $humansOnTeam[$newPlayerTeam]++;
-    
-    printTime($currentTime);
-    print "$newPlayerName created.\n";
-    
-    return;
-}
-#######################################################################
-sub eventPlayerKeyHash {
-    die "playerKeyHash out of sequence with createPlayer"
-        if $parameters{player_id} != $newPlayerID;
-        
     my $newPlayer = 1;
     
-    my $newPlayerKeyHash = $parameters{keyhash};
-    
     for (my $i=0; $i<@players; $i++) {
-        if ($players[$i]{name}    eq $newPlayerName or
-            $players[$i]{keyHash} eq $newPlayerKeyHash) {
+        if ($players[$i]{name} eq $newPlayerName) {
                 print "Saw ", $newPlayerName, " reenter the game.\n";
                 $newPlayer = 0;
-                $players[$i]{name}    = $newPlayerName;
-                $players[$i]{keyHash} = $newPlayerKeyHash;
+                $players[$i]{name} = $newPlayerName;
+                $players[$i]{team} = $newPlayerTeam;
                 $pid2upid{$newPlayerID} = $i;
                 last;
         }
     }
     if ($newPlayer) {
-        push @players, {keyHash => $newPlayerKeyHash,
-                        name    => $newPlayerName};
+        push @players, {name     => $newPlayerName,
+                        team     => $newPlayerTeam,
+                        score    => 0,  # Original BF1942 score
+                        kills    => 0,
+                        deaths   => 0,
+                        tks      => 0,  # Team kills
+                        flags    => 0,  # Flags captured
+                        points   => 0,  # Skill points earned
+                        liveTime => 0,  # Time played in game
+                        };
         $pid2upid{$newPlayerID} = @players - 1;
     }
+    
+    $humansOnTeam[$newPlayerTeam]++;
+    
+    printTime($currentTime);
+    print "$newPlayerName created. ($newPlayerID)\n";
+    
+    return;
+}
+#######################################################################
+# Note: This event needs work.  It should check to see whether the
+# keyHash received matches a previously seen player, and, if so,
+# it should change @players and %pid2upid to reflect that fact.
+sub eventPlayerKeyHash {
+    die "playerKeyHash out of sequence with createPlayer"
+        if $parameters{player_id} != $newPlayerID;
+
+    my $player = $parameters{player_id};
+    my $upid = $pid2upid{$player};
+    
+    $players[$upid]{keyHash} = $parameters{keyhash};
+    
     return;
 }
 #######################################################################
@@ -376,6 +403,35 @@ sub eventDestroyVehicle {
 }
 #######################################################################
 sub eventScoreEvent {
+    my $player = $pid2upid{ $parameters{player_id} };
+    my $victim = $pid2upid{ $parameters{victim_id} };
+    my $scoreType = $parameters{score_type};
+    
+    if ($scoreType eq 'Kill') {
+        $players[$player]{kills}++  if defined $player;
+        $players[$player]{score}++  if defined $player;
+        $players[$victim]{deaths}++ if defined $victim;
+    }
+    elsif ($scoreType eq 'TK') {
+        $players[$player]{kills}++    if defined $player;
+        $players[$player]{tks}++      if defined $player;
+        $players[$player]{score} -= 2 if defined $player;
+        $players[$victim]{deaths}++   if defined $victim;
+    }
+    elsif ($scoreType eq 'DeathNoMsg') {
+    }
+    elsif ($scoreType eq 'Death') {
+        $players[$player]{deaths}++ if defined $victim;
+    }
+    elsif ($scoreType eq 'Attack') {
+        $players[$player]{flags}++    if defined $player;
+        $players[$player]{score} += 2 if defined $player;
+    }
+    else {
+        print "UNRECOGNIZED SCORE TYPE: $scoreType\n";
+    }
+    
+    return;
 }
 #######################################################################
 sub eventSetTeam {
@@ -410,7 +466,7 @@ sub eventDestroyPlayer {
         $humansOnTeam[ $players[$upid]{team} ]--;
         
         printTime($currentTime);
-        print $players[$upid]{name}, " destroyed.\n";
+        print $players[$upid]{name}, " destroyed. ($pid)\n";
         delete $pid2upid{$pid};
     }
     else {  # Robot
@@ -462,6 +518,18 @@ sub eventRadioMessage {
 sub eventRestartMap {
     printTime($currentTime);
     print "*** RESTART MAP EVENT\n";
+    
+    for (my $i=0; $i<@players; $i++) {
+            my $href = $players[$i];
+            for my $key (keys %$href) {
+                if ($key ne "name" and
+                    $key ne "team" and
+                    $key ne "keyhash") {
+                        $players[$i]{$key} = 0;
+            }
+        }
+    }   
+    
     return;
 }
 #######################################################################
