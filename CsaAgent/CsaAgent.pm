@@ -6,15 +6,33 @@
 
 
 use strict;
+use Data::Dumper;
 
 # Test code
-my $obj = CsaAgentAPI->new('67.154.136.201', 8013, 'CHANGE_ME');
+my $obj = CsaAgentAPI->new('67.154.136.227', 8013, 'CHANGE_ME');
 
 my ($result, $reply) = $obj->version;
-print "Result=$result, Reply=$reply\n";
+print "version: Result=$result, Reply=$reply\n";
 
-($result, $reply) = $obj->volume;
-print "Result=$result, Reply=$reply\n";
+#my @answer = $obj->volume;
+#print "volume: Result=", shift @answer, ", Reply=", shift @answer, "\n";
+
+my ($success, $answer) = $obj->authCheck;
+print "authCheck: Success=", $success,
+      ", epochTime=",  $answer->{epochTime},
+      ", deltaTime=",  $answer->{deltaTime},
+      ", authWindow=", $answer->{authWindow},
+      ", agentIP=",    $answer->{agentIP},
+      ", peerIP=",     $answer->{peerIP},
+      "\n";
+
+if ($obj->authCheck) {
+  print "authCheck succeeded\n";
+}
+else {
+  print "authCheck failed\n";
+}
+
 
 exit;
 
@@ -37,7 +55,6 @@ sub new {
 
   
   # This should work on both Linux and Windows:
-  my $myHostName = hostname();
   my $myIP = inet_ntoa( (gethostbyname( hostname() ))[4] );
   
   my $soapObj = SOAP::Lite
@@ -54,8 +71,8 @@ sub new {
   
   return $self;
 }
-
-
+#######################################################################
+#######################################################################
 #######################################################################
 sub version {
     my $self = shift;
@@ -64,46 +81,66 @@ sub version {
     my $password = $self->{password};
     my $myIP     = $self->{myIP};
     my $targetIP = $self->{targetIP};
-    
-    my ($result, $reply);
-  
-    my $response = $soapObj->version( Utilities::authentication( $password, $myIP, $targetIP ) );
+
+    #my $response = $soapObj->version( Utilities::authentication( $password, $myIP, $targetIP ) );
+    my $response = $soapObj->version( Utilities::authentication( $self ) );
 
     if ($response->fault) {
-        $result = 0; $reply = $response->faultstring;
+        return 0, $response->faultstring;
         }
     else {
-        $result = 1; $reply = $response->method->{csaVersion};
+        return 1, $response->method->{csaVersion};
         }
     
-    return $result, $reply;
+    return;
 }
 
 #######################################################################
 sub volume {
-    my $self = shift;
-    #my $volume = shift;
+    my ($self, $volume) = @_;
     
     my $soapObj  = $self->{soapObj};
     my $password = $self->{password};
     my $myIP     = $self->{myIP};
     my $targetIP = $self->{targetIP};
-    
-    my ($result, $reply);
   
     my $response = $soapObj->volume( Utilities::authentication( $password, $myIP, $targetIP ) );
 
     if ($response->fault) {
-        $result = 0; $reply = $response->faultstring;
+        return 0, $response->faultstring;
         }
     else {
-        $result = 1; $reply = $response->method->{csaVersion};
+        my ($left, $right) = @{$response->method}{ qw(left right) };
+        return 1, $left, $right;
         }
-    
-    return $result, $reply;
+
 }
 
+#######################################################################
+sub authCheck {
+    my $self = shift;
+
+    my $soapObj  = $self->{soapObj};
+    my $password = $self->{password};
+    my $myIP     = $self->{myIP};
+    my $targetIP = $self->{targetIP};
+
+    #my $response = $soapObj->authCheck( Utilities::authentication( $password, $myIP, $targetIP ) );
+    my $response = $soapObj->authCheck( Utilities::authentication( $self ) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    else {
+        return wantarray ? (1, $response->method) : 1;
+        }
+    
+    return;
+}
+
+
 1;
+
 
 
 #######################################################################
@@ -117,9 +154,10 @@ use Digest::SHA1 qw(sha1_base64);
 #######################################################################
 # Returns a SOAP::Header object containing authentication information
 sub authentication {
-    my $password = shift;
-    my $myIP     = shift;
-    my $targetIP = shift;
+    my $self = shift;
+    my $password = $self->{password};
+    my $myIP     = $self->{myIP};
+    my $targetIP = $self->{targetIP};
     
     return if $password eq '';
     my $timeStamp = time;
