@@ -495,7 +495,6 @@ sub authentication {
     
     my $timeStamp = time;
     my $authToken = sha1_base64($password, $timeStamp, $targetIP, $myIP).'=';
-    print "Authenticating with  pw=$password, time=$timeStamp, tgt=$targetIP, peer=$myIP\n";
     return SOAP::Header->name(timeStamp => $timeStamp),
            SOAP::Header->name(authToken => $authToken);
 }
