@@ -21,9 +21,10 @@
 #   - Test everything again, with vigor!
 #   - Add authentication based on secret password, SHA-1 hashes, and
 #     an ACL, with failures optionally sent to syslog.
-#   - Add an encrypted config file and the ability to remotely change
-#     its contents
 #   - Implement idle function
+#   - Write API module that can be used by anyone without needing
+#     to know anything about SOAP
+#   - Put fault checking into config code
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -42,13 +43,50 @@
 use strict;
 use SOAP::Lite;
 use SOAP::Transport::HTTP;
+use FindBin qw($Bin);
+use Crypt::CBCeasy qw(Rijndael);         # config
+use Crypt::Rijndael;                     # config
+use MIME::Base64;                        # config
 #use Win32::Service;
 
 our $VERSION = '2.0a1';
+our $configFile = $Bin."/csa.cfg";  # Name of config file used by CSA
+our $key = "my key";                # Config file encryption key
 
+our %config;
 
+#######################################################################
+# Check for existence of encrypted CSA config file; if it exists,
+# load it; if it doesn't, establish default config parameters.
+my $configText;
 
+if (not -e $configFile) {
+    print "No configuration file exists; establishing default parameters.\n";
+    %config = ("param1" => "default1",
+               "param2" => "default2"
+              );
+}
 
+else {
+    open CONFIG, $configFile;
+    
+    {local(undef $/);  #Setup to slurp the file
+     $configText = Rijndael::decipher( $key, decode_base64(<CONFIG>) );}
+    
+    if (not $configText =~ s/CSA Configuration\n//) {
+        die "Invalid config file"
+    };
+    foreach (split /\n/, $configText) {
+        s/#.*//; s/^\s+//; s/\s+$//;  # clear any whitespace & comments
+        next unless length;
+        my ($param, $value) = split(/\s*=\s*/, $_, 2);
+        $config{$param} = $value;
+    }
+    
+    close CONFIG;
+    print "Configuration file loaded.\n";
+}
+#######################################################################
 # Create a SOAP daemon; in the actual application, we'll set
 # up as a Windows service, instead
 
@@ -56,6 +94,8 @@ $main::daemon = SOAP::Transport::HTTP::Daemon
   -> new (LocalPort => 8012)
   -> dispatch_to('CsaAgent')
   -> options({compress_threshold => 5000});
+
+print "csaTestServer daemon now running.\n";
 
 $main::daemon->handle;
 
@@ -79,7 +119,10 @@ use Win32::Sound;                        # play
 use Win32::API;                          # volume & idle
 use Win32API::File 0.08 qw( :ALL );      # drives
 use Win32API::Registry 0.21 qw( :ALL );  # shutdown
-
+use Crypt::CBCeasy qw(Rijndael);         # config
+use Crypt::Rijndael;                     # config
+use MIME::Base64;                        # config
+use FindBin qw($Bin);                    # config & play
 
 #######################################################################
 # version: Returns the version number of CsaAgent
@@ -197,7 +240,7 @@ sub play {
           }
 
      if (defined $soundFile) {
-          my $soundPath = "C:/Program Files/CSA/Sounds/".$soundFile;
+          my $soundPath = $Bin."/Sounds/".$soundFile;
 
           -f $soundPath or die "Soundfile $soundFile not found";
           
@@ -205,7 +248,7 @@ sub play {
      }
 
      my @soundList;
-     opendir(SOUNDS, "C:/Program Files/CSA/Sounds");
+     opendir(SOUNDS, $Bin."/Sounds");
      my @sounds = grep (/\.wav/, readdir(SOUNDS));
      foreach my $sound (@sounds) {
           push @soundList, $sound;
@@ -433,9 +476,57 @@ sub getFiles {
     return SOAP::Data->name('resultText' => $resultText);
 }
 #######################################################################
-# config: Remotely change CsaAgent configuration
+# config: Read or change CsaAgent configuration
 sub config {
-    die "config function not yet implemented";
+    my ($parameter, $value);
+    
+    if (@_ > 2) {
+        ($parameter, $value) =
+            @{pop->method}{qw(parameter value)};
+    }
+    
+    if (defined $parameter) {
+        if (defined $value) {
+            if ($value eq "") {
+                # Called as: config <parameter> null
+                # Delete parameter from configuration
+                delete $config{$parameter};
+            }
+            else {
+                # Called as: config <parameter> <value>
+                # Set parameter to value
+                $config{$parameter} = $value;
+            }
+        }
+        else {
+            # Called as: config <parameter>
+            # Return value of specified parameter
+            print "$parameter = $value\n";
+        }
+        
+        # Write the modified configuration file
+        open CONFIG, ">".$configFile;
+
+        my $plainText = "CSA Configuration\n";  # Config file header
+        while ( ($parameter, $value) = each(%config) ) {
+            $plainText .= "$parameter = $value\n";
+        }
+
+        print CONFIG encode_base64( Rijndael::encipher($key, $plainText) );
+
+        close CONFIG;
+
+        print "Modified config file written.\n";
+    }
+
+    else {
+        # Called as: config
+        # Return all parameter/value pairs in configuration
+        while ( ($parameter, $value) = each(%config) ) {
+            print "$parameter = $value\n";
+        }
+    }
+
 }
 #######################################################################
 #######################################################################
@@ -488,7 +579,7 @@ sub ftpGet {
 
     opendir(my $handle, $srcPath) or die "Can't opendir $srcPath";
     
-    while (defined (my $name = readdir($handle))) {
+    while ( defined (my $name = readdir($handle)) ) {
         next if $name =~ /^\.\.?$/;
         if (-d "$srcPath/$name") {
             $ftp->mkdir("$tgtPath/$name")
