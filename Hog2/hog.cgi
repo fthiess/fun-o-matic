@@ -319,7 +319,7 @@ print start_javascript(),
       "var arg3Desc = new Array()\n";
 
 for (my $i=1; $i <= @hogCmds; $i++) {
-    next if not scalar @{$hogCmds[$i]};
+    #next if not scalar @{$hogCmds[$i]};
     print "cmdDesc[$i]=\"$hogCmds[$i][1]\"\n";
     print "arg1Desc[$i]=\"$hogCmds[$i][2]\"\n";
     print "arg2Desc[$i]=\"$hogCmds[$i][3]\"\n";
@@ -762,7 +762,7 @@ sub WakeUp {
 # (why hasn't someone added something like this to CGI.pm yet?)
 #######################################################################
 sub start_javascript {
-    return '<script type="text/javascript"><!-- Begin' . "\n";
+    return "<script type=\"text/javascript\"><!-- Begin\n";
 }
 
 sub end_javascript {
