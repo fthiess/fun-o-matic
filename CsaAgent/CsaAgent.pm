@@ -11,13 +11,13 @@ use Data::Dumper;
 # Test code
 my $obj = CsaAgentAPI->new('67.154.136.227', 8013, 'CHANGE_ME');
 
-my ($result, $reply) = $obj->version;
-print "version: Result=$result, Reply=$reply\n";
+my ($success, $answer) = $obj->version;
+print "version: Success=$success, Reply=", $answer->{csaVersion}, "\n";
 
-#my @answer = $obj->volume;
-#print "volume: Result=", shift @answer, ", Reply=", shift @answer, "\n";
+#($success, $answer) = $obj->volume;
+#print "volume: Success=$success, Reply=", $answer->{left}, "/", $answer->{right}, "\n";
 
-my ($success, $answer) = $obj->authCheck;
+($success, $answer) = $obj->authCheck;
 print "authCheck: Success=", $success,
       ", epochTime=",  $answer->{epochTime},
       ", deltaTime=",  $answer->{deltaTime},
@@ -26,12 +26,18 @@ print "authCheck: Success=", $success,
       ", peerIP=",     $answer->{peerIP},
       "\n";
 
-if ($obj->authCheck) {
-  print "authCheck succeeded\n";
+($success, $answer) = $obj->play('timesUp.wav');
+print Dumper ($answer);
+if ($success) {
+    print "play succeeded!\nList of sounds returned:\n";
+    foreach my $sound ( $answer->{soundList} ) {
+                print "$sound\n";
+    }
 }
 else {
-  print "authCheck failed\n";
+    print "play failed: $answer\n";
 }
+
 
 
 exit;
@@ -77,42 +83,28 @@ sub new {
 sub version {
     my $self = shift;
     
-    my $soapObj  = $self->{soapObj};
-    my $password = $self->{password};
-    my $myIP     = $self->{myIP};
-    my $targetIP = $self->{targetIP};
+    my $soapObj = $self->{soapObj};
 
-    #my $response = $soapObj->version( Utilities::authentication( $password, $myIP, $targetIP ) );
-    my $response = $soapObj->version( Utilities::authentication( $self ) );
+    my $response = $soapObj->version( Utilities::authentication($self) );
 
     if ($response->fault) {
-        return 0, $response->faultstring;
+        return wantarray ? (0, $response->faultstring) : 0;
         }
-    else {
-        return 1, $response->method->{csaVersion};
-        }
-    
-    return;
+    return wantarray ? (1, $response->method) : 1;
 }
 
 #######################################################################
 sub volume {
     my ($self, $volume) = @_;
     
-    my $soapObj  = $self->{soapObj};
-    my $password = $self->{password};
-    my $myIP     = $self->{myIP};
-    my $targetIP = $self->{targetIP};
+    my $soapObj = $self->{soapObj};
   
-    my $response = $soapObj->volume( Utilities::authentication( $password, $myIP, $targetIP ) );
+    my $response = $soapObj->volume( Utilities::authentication($self) );
 
     if ($response->fault) {
-        return 0, $response->faultstring;
+        return wantarray ? (0, $response->faultstring) : 0;
         }
-    else {
-        my ($left, $right) = @{$response->method}{ qw(left right) };
-        return 1, $left, $right;
-        }
+    return wantarray ? (1, $response->method) : 1;
 
 }
 
@@ -120,24 +112,32 @@ sub volume {
 sub authCheck {
     my $self = shift;
 
-    my $soapObj  = $self->{soapObj};
-    my $password = $self->{password};
-    my $myIP     = $self->{myIP};
-    my $targetIP = $self->{targetIP};
+    my $soapObj = $self->{soapObj};
 
-    #my $response = $soapObj->authCheck( Utilities::authentication( $password, $myIP, $targetIP ) );
-    my $response = $soapObj->authCheck( Utilities::authentication( $self ) );
+    my $response = $soapObj->authCheck( Utilities::authentication($self) );
 
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;
         }
-    else {
-        return wantarray ? (1, $response->method) : 1;
-        }
-    
-    return;
+    return wantarray ? (1, $response->method) : 1;
+
 }
 
+#######################################################################
+sub play {
+    my ($self, $sound) = @_;
+
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->play( Utilities::authentication($self),
+                                   SOAP::Data->type('string')->name(soundFile => $sound) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method) : 1;
+
+}
 
 1;
 
@@ -155,6 +155,7 @@ use Digest::SHA1 qw(sha1_base64);
 # Returns a SOAP::Header object containing authentication information
 sub authentication {
     my $self = shift;
+    
     my $password = $self->{password};
     my $myIP     = $self->{myIP};
     my $targetIP = $self->{targetIP};
