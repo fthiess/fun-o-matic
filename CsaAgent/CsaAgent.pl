@@ -828,11 +828,11 @@ use Win32::API;
                 }
         }
         
-        #CsaUtil::syslog(
-        #    "Authentication failure executing '$subname' command from $main::peerAddr",
-        #    "alert");
-        #CsaUtil::alarm();
-        die "Authentication failure, received token=$authToken, token cache=\n", Dumper(%tokenCache);
+        CsaUtil::syslog(
+            "Authentication failure executing command '$subname' from $main::peerAddr",
+            "alert");
+        CsaUtil::alarm();
+        die "Authentication failure\n";
     }
 }
 #######################################################################
