@@ -174,15 +174,17 @@ my $rsrcDir    = 'resources';
 my $allDoneSnd = 'finished.wav';
 
 
-# Hash mapping machine states to icon files to display representing those states
+# Hash mapping machine states to icon files to display representing those states;
+# first entry for each type of status is the default icon; the second icon is for
+# use to indicate an action is in progress (e.g. flashing)
 my %icons = (
-    'off'                     => 'icon0.gif',
-    'inactive'                => 'icon0.gif',
-    'maintenance'             => 'icon3.gif',
-    'no charge'               => 'icon4.gif',
-    'c:\windows\explorer.exe' => 'icon1.gif',   # A hack: all active machines run this process
-    'in use'                  => 'icon2.gif',   # Another hack: this entry only used internally
-    'no data'                 => 'icon0.gif',   # Also only used internally
+    'off'                     => ['icon0.gif', 'icon0.gif'],
+    'inactive'                => ['icon0.gif', 'icon0.gif'],
+    'maintenance'             => ['icon3.gif', 'icon3.gif'],
+    'no charge'               => ['icon4.gif', 'icon4.gif'],
+    'c:\windows\explorer.exe' => ['icon1.gif', 'icon1.gif'],  # A hack: all active machines run this process
+    'in use'                  => ['icon2.gif', 'icon2.gif'],  # Another hack: this entry only used internally
+    'no data'                 => ['icon0.gif', 'icon0.gif'],  # Also only used internally
 );
 +
 # 2D array giving layout of game stations in the grid that will be displayed
@@ -268,7 +270,7 @@ my (@stationIcon, @stationProc);
 
 # Initialize the status arrays, because sometimes ShowGames misses stations
 for (my $i=1; $i<=@stationInfo; $i++) {
-    $stationIcon[$i] = $icons{'no data'};
+    $stationIcon[$i] = 'no data';
     $stationProc[$i] = '';
 }
 
@@ -283,14 +285,14 @@ while (<USAGE>) {
     my $station = $sgItems[6];
     $station =~ s/Station //;    # Gives us a numeric station number (1-27)
 
-    if ($icon = $icons{$signature}) {
-	$stationIcon[$station] = $icon;
+    if ($icons{$signature}[0]) {
+	$stationIcon[$station] = $signature;
     }
     else {
         next if $signature =~ /.*\.(tmp)|(dat)$/;      # Some general processes to ignore
         $signature =~ s/.*\\(.*\\.*$)/$1/;             # Convert process path to "signature"
         next if $ignoreSignatures{$signature};
-        $stationIcon[$station] = $icons{'in use'};
+        $stationIcon[$station] = 'in use';
         if ($name = $gameSignatures{$signature}) {
             $stationProc[$station] .= "$name".br;     # Append in case there's more than one game running
         }
@@ -378,10 +380,10 @@ print end_javascript();
 
 print h1("Hand o' God II");
 
-print embed({name=>'allDone',
-             src=>"$rsrcDir/$allDoneSnd",
-             autostart=>'false',
-             hidden=>'true'});
+print embed({name      => 'allDone',
+             src       => "$rsrcDir/$allDoneSnd",
+             autostart => 'false',
+             hidden    => 'true'});
 
 
 my @cmdList;
@@ -431,8 +433,8 @@ for (my $row=0; $row < scalar @grid; $row++) {
                                 checked => 0,
                                 value   => "$station,",
                                 label   => $stationInfo[$station][0]}), br,
-		      img({name => "icon".$station,
-                           src  => "$rsrcDir/".$stationIcon[$station]}),
+		      img({ name => "icon".$station,
+                            src  => "$rsrcDir/".$icons{$stationIcon[$station]}[0] }),
 		      span({style => 'vertical-align: top'},
                            font({size => '+1'},
                                 i($stationProc[$station])))
@@ -478,7 +480,7 @@ if (param()) {
                   threads->new(\&execMethod, $stn,
                                $command, $arg1, $arg2, $arg3),      # Thread object
                   0];                                               # Thread finished flag
-        SwitchIcon($stn, "icon0.gif");
+        SwitchIcon($stn, $icons{$stationIcon[$stn]}[1]);
         ThreadsDone();
     }
     
@@ -735,7 +737,7 @@ sub ThreadsDone {
         else {
             next if ${$thrRef}[3];    # Skip this thread if already shown as finished
             ${$thrRef}[3] = 1;
-            SwitchIcon( ${$thrRef}[1], $stationIcon[ ${$thrRef}[1] ] );
+            SwitchIcon( ${$thrRef}[1], $icons{$stationIcon[ ${$thrRef}[1] ]}[0] );
         }
     }
     
@@ -785,7 +787,7 @@ sub start_javascript {
 }
 
 sub end_javascript {
-    return '//  End --></script>' . "\n";
+    return '//  end --></script>' . "\n";
 }
 
 sub javascript {
