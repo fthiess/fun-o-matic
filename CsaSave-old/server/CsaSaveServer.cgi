@@ -44,16 +44,19 @@
 
 
 use strict;
+
 use SOAP::Transport::HTTP;
+use CsaSaveConfig;
+
 
 SOAP::Transport::HTTP::CGI   
     -> dispatch_to('CsaSaveServer')     
     -> handle;
 
-### DEBUG ###
-# CsaSaveServer::getCurrentConfig("zzz", "Sgt. Blister");
-
-use CsaSaveConfig;
+# Debugging: Comment-out above SOAP::Transport statement, uncomment the following:
+# use Data::Dumper;
+# print Dumper(CsaSaveServer::getCurrentConfig("zzz", "woody"));
+# exit;
 
 
 package CsaSaveServer;

@@ -45,16 +45,15 @@
 
 use strict;
 
-use DBI;
-#use Data::Dumper;
-use Digest::MD5 qw(md5_hex);
-use SOAP::Lite;
 use Tk;
+use SOAP::Lite;
+use DBI;
+use Digest::MD5 qw(md5_hex);
 use Win32::Internet;
 use Win32;
 
 
-#$ENV{HTTP_proxy} = "http://localhost:5049/";   # Un-comment if debugging with SOAPscope
+#$ENV{HTTP_proxy} = "http://localhost:5049/";   # Uncomment if debugging with SOAPscope
 
 
 # Authentication database parameters
@@ -242,10 +241,8 @@ sub checkOut {
         # For each supported game, find files that are newer on server
         # and check them out
         foreach $game (sort keys %{$configHash->{'games'}}) {
-            traverseOut($configHash->{'games'}->
-                            {$game}->{'client dir tree'},
-                        $configHash->{'games'}->
-                            {$game}->{'server dir tree'});
+            traverseOut($configHash->{'games'}->{$game}->{'client dir tree'},
+                        $configHash->{'games'}->{$game}->{'server dir tree'});
         }
         statusOut('***** Check Out Complete *****');
     }
