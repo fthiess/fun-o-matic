@@ -24,7 +24,9 @@
 # upid:  "Unique" player ID assigned by parser to track a specific
 #        player across disconnects/reconnects during one round.  While
 #        a player is connected, his pid can be mapped to his upid
-#        by looking it up in the pid2upid hash.
+#        by looking it up in the pid2upid hash.  Note that bots don't
+#        have a upid, but in structures that record information on all
+#        players, each bot's pid is used as their upid.
 # ppid:  "Permanent" player ID used in the bfXML database to refer
 #        to refer to data linked with a specific player name across
 #        multiple rounds.
@@ -46,6 +48,8 @@
 # - Objectives and ObjectiveTKs are not tracked, nor are they stored in the
 #   database; should they be, to save work later when DICE implements them?
 # - More general system for handling radio message encodings
+# - Need to make handling of player/bot upid more consistent; consider getting
+#   rid of %team and %bot and storing bot data in %players.
 
 # Long Term:
 # - Handicaping: make kills/deaths of better players worth more
@@ -113,6 +117,7 @@ my %bots;
 my @botsOnTeam   = (0,0,0);
 my @humansOnTeam = (0,0,0);
 my %spawnTime;
+my %team;
 
 my %partialKillData;
 my @killData;
@@ -349,7 +354,7 @@ my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
 
 my $logFile = shift @ARGV;
 
-die "Log file is (more or less) empty.\n" if (stat $logFile)[7] < 2500;
+die "Log file \'$logFile\' is (more or less) empty.\n" if (stat $logFile)[7] < 2500;
 
 die "Log file can't be read: $logFile" if not -r $logFile;
 if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\.(z?xml)$/ ) {
@@ -680,12 +685,12 @@ sub endStats {
         my $killer = $killData[$i][1];
         if ($killer < 150) { $killerName = $players[$killer]{name}; }
         else               { $killerName = "Robot " . $killer; }
-        my ($kx, $ky, $kz) = split /\//, $killData[$i][2];
+        my ($kx, $ky, $kz) = split /\//, $killData[$i][3];
         
-        my $victim = $killData[$i][4];
+        my $victim = $killData[$i][5];
         if ($victim < 150) { $victimName = $players[$victim]{name}; }
         else               { $victimName = "Robot " . $victim; }
-        my ($vx, $vy, $vz) = split /\//, $killData[$i][5];
+        my ($vx, $vy, $vz) = split /\//, $killData[$i][7];
         
         my $range = sqrt( ($kx-$vx)**2 + ($ky-$vy)**2 + ($kz-$vz)**2 );
         
@@ -693,7 +698,7 @@ sub endStats {
             $killData[$i][0],
             $killerName,
             $victimName,
-            $killData[$i][3],
+            $killData[$i][4],
             $range;
     }
     
@@ -830,14 +835,15 @@ sub eventPlayerKeyHash {
 sub eventSpawnEvent {
     my $player = $parameters{player_id};
     $spawnTime{$player} = $currentTime;
+    my $upid = $player < 150 ? $pid2upid{$player} : $player;
+    $team{$upid} = $parameters{team};
     
     if ($player < 150) {  # Human player
-        my $upid = $pid2upid{$player};
         $players[$upid]{team} = $parameters{team};
     }
     else {  # Robot player
         if (not defined $bots{$player}) {
-            $bots{$player} = $parameters{team};
+            $bots{$player} = $parameters{team};   # What's this for?  Now we use %team?
             $botsOnTeam[ $parameters{team} ]++;
         }
     }
@@ -847,6 +853,9 @@ sub eventSpawnEvent {
 sub eventReSpawnEvent {
     my $player = $parameters{player_id};
     $spawnTime{$player} = $currentTime;
+    my $upid = $player < 150 ? $pid2upid{$player} : $player;  # Just in case: humans shouldn't reSpawn
+    $team{$upid} = $parameters{team};
+    
     printTime($currentTime);
     print "<<Respawn event>> Bot $player, Time=$currentTime\n";
 }
@@ -896,6 +905,7 @@ sub eventScoreEvent {
         die "Old partial kill data never cleared" if defined $partialKillData{$victim};
         $partialKillData{$victim} = [ $currentTime,                    # Timestamp
                                       $player,                         # Killer
+                                      $team{$player},                  # Killer team
                                       $parameters{player_location},    # Killer coord
                                       $parameters{weapon},             # Weapon used
                                     ];
@@ -918,9 +928,11 @@ sub eventScoreEvent {
         die "DeathNoMsg with no matching Kill" if not defined $partialKillData{$player};
         push @killData, [ $partialKillData{$player}[0],    # Timestamp
                           $partialKillData{$player}[1],    # Killer
-                          $partialKillData{$player}[2],    # Killer coord
-                          $partialKillData{$player}[3],    # Weapon used
+                          $partialKillData{$player}[2],    # Killer team
+                          $partialKillData{$player}[3],    # Killer coord
+                          $partialKillData{$player}[4],    # Weapon used
                           $player,                         # Victim
+                          $team{$player},                  # Victim team
                           $parameters{player_location},    # Victim coord
                         ];
         delete $partialKillData{$player};
@@ -983,8 +995,10 @@ sub eventScoreEvent {
 #######################################################################
 sub eventSetTeam {
     my $player = $parameters{player_id};
+    my $upid = $player < 150 ? $pid2upid{$player} : $player;
+    $team{$upid} = $parameters{team};
+    
     return if $player > 150;
-    my $upid = $pid2upid{ $parameters{player_id} };
     my $newTeam = $parameters{team};
     
     $players[$upid]{team} = $parameters{team};
@@ -1190,10 +1204,10 @@ sub dbWrite {
                             WHERE clanID = ?');
     $sthA = $dbh->prepare('INSERT INTO kills
                                 (roundID, timestamp,
-                                 killerID, killerCoord,
-                                 victimID, victimCoord,
+                                 killerID, killerTeam, killerCoord,
+                                 victimID, victimTeam, victimCoord,
                                  weapon)
-                            VALUES (?, ?, ?, ?, ?, ?, ?)');
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
     
     
     # Create a new entry in the "rounds" table for this round, then copy
@@ -1415,15 +1429,17 @@ sub dbWrite {
     for (my $i=0; $i<@killData; $i++) {
         # This code finds the ppid for killer and victim, or -1 if they are bots
         my $killerID = $killData[$i][1] < 150 ? $players[$killData[$i][1]]{ppid} : -1;
-        my $victimID = $killData[$i][4] < 150 ? $players[$killData[$i][4]]{ppid} : -1;
-        
+        my $victimID = $killData[$i][5] < 150 ? $players[$killData[$i][5]]{ppid} : -1;
+
         $sthA->bind_param( 1, $roundID,         SQL_INTEGER);  # Round ID
         $sthA->bind_param( 2, $killData[$i][0], SQL_FLOAT);    # Timestamp
         $sthA->bind_param( 3, $killerID,        SQL_INTEGER);  # Killer ppid
-        $sthA->bind_param( 4, $killData[$i][2], SQL_VARCHAR);  # Killer coord
-        $sthA->bind_param( 5, $victimID,        SQL_INTEGER);  # Victim ppid
-        $sthA->bind_param( 6, $killData[$i][5], SQL_VARCHAR);  # Victim coord
-        $sthA->bind_param( 7, $killData[$i][3], SQL_VARCHAR);  # Weapon
+        $sthA->bind_param( 4, $killData[$i][2], SQL_INTEGER);  # Killer team
+        $sthA->bind_param( 5, $killData[$i][3], SQL_VARCHAR);  # Killer coord
+        $sthA->bind_param( 6, $victimID,        SQL_INTEGER);  # Victim ppid
+        $sthA->bind_param( 7, $killData[$i][6], SQL_INTEGER);  # Killer team
+        $sthA->bind_param( 8, $killData[$i][7], SQL_VARCHAR);  # Victim coord
+        $sthA->bind_param( 9, $killData[$i][4], SQL_VARCHAR);  # Weapon
         
         $sthA->execute;
     }

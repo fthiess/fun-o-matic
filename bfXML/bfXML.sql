@@ -3,7 +3,7 @@
 # http://www.phpmyadmin.net/ (download page)
 #
 # Host: www.cyberscapearena.net
-# Generation Time: Mar 25, 2004 at 05:16 PM
+# Generation Time: Apr 02, 2004 at 05:29 PM
 # Server version: 3.23.58
 # PHP Version: 4.2.2
 # Database : `bfXML`
@@ -29,8 +29,8 @@ CREATE TABLE aliases (
 #
 # Table structure for table `clans`
 #
-# Creation: Mar 23, 2004 at 09:37 PM
-# Last update: Mar 24, 2004 at 03:26 PM
+# Creation: Mar 27, 2004 at 02:17 PM
+# Last update: Mar 27, 2004 at 02:17 PM
 #
 
 CREATE TABLE clans (
@@ -53,14 +53,15 @@ CREATE TABLE clans (
   rounds int(11) NOT NULL default '0',
   PRIMARY KEY  (clanID),
   UNIQUE KEY name (name)
-) TYPE=MyISAM AUTO_INCREMENT=3 ;
+) TYPE=MyISAM AUTO_INCREMENT=1 ;
 # --------------------------------------------------------
 
 #
 # Table structure for table `kills`
 #
-# Creation: Mar 23, 2004 at 08:54 PM
-# Last update: Mar 24, 2004 at 03:26 PM
+# Creation: Apr 02, 2004 at 05:28 PM
+# Last update: Apr 02, 2004 at 05:28 PM
+# Last check: Apr 02, 2004 at 05:28 PM
 #
 
 CREATE TABLE kills (
@@ -68,22 +69,24 @@ CREATE TABLE kills (
   roundID int(11) NOT NULL default '0',
   timestamp float NOT NULL default '0',
   killerID int(11) NOT NULL default '0',
+  killerTeam tinyint(4) NOT NULL default '0',
   killerCoord varchar(50) NOT NULL default '',
   victimID int(11) NOT NULL default '0',
+  victimTeam tinyint(4) NOT NULL default '0',
   victimCoord varchar(50) NOT NULL default '',
   weapon varchar(50) NOT NULL default '',
   PRIMARY KEY  (SN),
   KEY roundID (roundID),
   KEY killerID (killerID),
   KEY victimID (victimID)
-) TYPE=MyISAM AUTO_INCREMENT=1831 ;
+) TYPE=MyISAM AUTO_INCREMENT=3352 ;
 # --------------------------------------------------------
 
 #
 # Table structure for table `players`
 #
-# Creation: Mar 23, 2004 at 09:34 PM
-# Last update: Mar 24, 2004 at 03:26 PM
+# Creation: Mar 27, 2004 at 02:17 PM
+# Last update: Mar 27, 2004 at 05:20 PM
 #
 
 CREATE TABLE players (
@@ -106,14 +109,14 @@ CREATE TABLE players (
   rounds int(11) NOT NULL default '0',
   PRIMARY KEY  (playerID),
   UNIQUE KEY name (name)
-) TYPE=MyISAM AUTO_INCREMENT=20 ;
+) TYPE=MyISAM AUTO_INCREMENT=113 ;
 # --------------------------------------------------------
 
 #
 # Table structure for table `results`
 #
-# Creation: Mar 23, 2004 at 08:54 PM
-# Last update: Mar 24, 2004 at 03:26 PM
+# Creation: Mar 27, 2004 at 02:17 PM
+# Last update: Mar 27, 2004 at 05:20 PM
 #
 
 CREATE TABLE results (
@@ -142,15 +145,15 @@ CREATE TABLE results (
   KEY playerID (playerID),
   KEY keyHash (keyHash),
   KEY pbGUID (pbGUID),
-  KEY gameID (roundID)
-) TYPE=MyISAM AUTO_INCREMENT=169 ;
+  KEY roundID (roundID)
+) TYPE=MyISAM AUTO_INCREMENT=216 ;
 # --------------------------------------------------------
 
 #
 # Table structure for table `rounds`
 #
-# Creation: Mar 23, 2004 at 08:54 PM
-# Last update: Mar 24, 2004 at 03:26 PM
+# Creation: Mar 27, 2004 at 02:17 PM
+# Last update: Mar 27, 2004 at 05:20 PM
 #
 
 CREATE TABLE rounds (
@@ -188,5 +191,5 @@ CREATE TABLE rounds (
   winningTeam int(11) NOT NULL default '0',
   victoryType int(11) NOT NULL default '0',
   PRIMARY KEY  (roundID)
-) TYPE=MyISAM AUTO_INCREMENT=15 ;
+) TYPE=MyISAM AUTO_INCREMENT=19 ;
 
