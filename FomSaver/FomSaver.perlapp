@@ -1,0 +1,32 @@
+#!C:\Program Files\ActiveState Perl Dev Kit 6.0\bin\lib\pai.exe
+PAP-Version: 1.0
+Packer: C:\Program Files\ActiveState Perl Dev Kit 6.0\bin\perlapp.exe
+Clean: 
+Cwd: C:/Documents and Settings/Management/Desktop/sandbox/CsaSave
+Date: 2004-11-17 14:37:38
+Debug: 
+Dependent: 
+Dyndll: 
+Exe: CsaSave.exe
+Force: 1
+Gui: 1
+Hostname: CYBER-00
+Icon: recycle.ico
+No-Compress: 
+No-Logo: 
+Runlib: 
+Script: CsaSave.pl
+Shared: none
+Tmpdir: 
+Verbose: 
+Version-Comments: 
+Version-CompanyName: 
+Version-FileDescription: 
+Version-FileVersion: 
+Version-InternalName: 
+Version-LegalCopyright: 
+Version-LegalTrademarks: 
+Version-OriginalFilename: 
+Version-ProductName: 
+Version-ProductVersion: 
+Xclude: 

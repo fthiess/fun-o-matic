@@ -95,7 +95,7 @@ $SIG{ALRM} = \&catchAlrm;
 ###########################
 # construct and launch GUI
 
-$top = new MainWindow( -title => "Cyberscape Saver" );
+$top = new MainWindow( -title => "Cyberscape Game Saver" );
 
 my $image=$top->Photo(-data => recycle_gif(), -format => 'gif');
 $top->Icon(-image => $image);
@@ -106,7 +106,7 @@ $buttonFrame = $top->Frame();
 $statusFrame = $top->Frame();
 
 
-$ulabel = $loginFrame->Label(-text => "      Login");
+$ulabel = $loginFrame->Label(-text => "   Username");
 $plabel = $loginFrame->Label(-text => "Password");
 $user = $loginFrame->Entry(-width => 10);
 $password = $loginFrame->Entry(-width => 10, -show => '*');
@@ -137,8 +137,8 @@ $exitButton = $buttonFrame->Button(qw/-text Exit -width 82/,
 my $exitIcon = $exitButton->Photo(-data => exit_gif(), -format => 'gif');
 $exitButton->configure(-image => $exitIcon);
 
-$checkInButton->pack(qw/-side left  -padx 10 -pady 10/ );
 $checkOutButton->pack(qw/-side left  -padx 10 -pady 10/ );
+$checkInButton->pack(qw/-side left  -padx 10 -pady 10/ );
 $exitButton->pack( qw/-side right -padx 10 -pady 10/ );
 
 $buttonFrame->pack();
@@ -160,15 +160,22 @@ $status->pack(qw/-side bottom -padx 10 -pady 10/);
 $statusFrame->pack();
 
 statusOut(<<EOF
-Enter your CyberscapeArena.com website login and password,
-then press either the "Check In" button or the "Check Out" button.
+Enter your cyberscapearena.com website username and password,
+then press either the "Check Out" button or the "Check In" button.
 
-The "Check In" button will save all the latest game
-state files from this computer to the Cyberscape server.
+The "Check Out" button will fetch any saved games and
+settings from the Cyberscape server that are newer than
+ones on this computer.
 
-The "Check Out" button will fetch any game state files
-from the Cyberscape server that are newer than ones already
-on this computer.
+The "Check In" button will save all the latest saved games and
+settings from this computer to the Cyberscape server.
+
+Normally, you will "Check Out" before you start playing, and
+"Check In" when you are done.
+
+If you don't have a username and password, sign up at
+cyberscapearena.com.  It's free!
+
 EOF
 );
           
@@ -781,6 +788,7 @@ EOD
 ##################################################################
 # button images generated at 
 #  http://www.coolarchive.com/buttons.cfm?parameter=show&style=24
+# Resize to 60%, 19pt font
 sub checkin_gif 
 {
 	# FILENAME: C:/cygwin/home/gr138491/dev/arena/sg/CheckIn.gif
@@ -789,34 +797,19 @@ sub checkin_gif
 	# SUITABLE FOR USE BY THE -data PROPERTY.
 	# OF A Perl/Tk PHOTO.
 	my $binary_data = <<EOD;
-R0lGODlhUgAVAOcAABUBAQkMMykCBCEhKQAFVAAIYwAIczI0US81dkVFWkpTY1NTaAALhUpThAAL
-lQANqAAHrQAMuQAIvRMarRQhuRAYvSEonCUupScwuAUWxhMhxiU2zjRByRAg1ikwziQx1jU8zjBB
-3lNViUJKvWJrjHN7vUpTxkNLzkZW1kFK3lZe1llh3ldl52513m546HuD74OD3o+X55qa6aqv76y0
-962t97q777fA97y++cbG78nR98vM+Nra9+vt/v7+/////9vh+dPZ+O7x/M7V99jZ9urq+snN86ux
-7aer65KY5pid5rm87nuB34GH4HWB4IaQ5FFg2F1r28fL8n2J4mh13Zeg6HuA32ht2k5U1GFm2MLE
-8Ftg10FI0VRa1Z+i56uu6khO0nF23I6S44WJ4Vxp2jlI0k5b13F834WP40BP1FRi2KWs6pef53uF
-4TJC0b3C8GZy3DhDzmVu2be77T9K0CEuyXuD3zA8zU9Z1I+V40ZR0ik1y52j53B43Fpk14iQ47O4
-7Sw6zhwry5if50RR1CQzzTtJ0jRB0Fxn2Why3HN93wBTUwAAAwAeAAAAAAB4AAAA1AAA8QAv8QAA
-UwAAoQAAOAAAFwAACAAoOwAqAACVAAA5AAAo7gAqOACVFwA5CADwfgA1LAB0ewA7AACwiABmbQAh
-jQA7AAAA1AAA8QAA8QAAUwDw8AA18QB08QA7UwCsAgDsAADxAABTAACIGAA2XQB0+QA7d6ywAOvs
-DPHx+lNTfwBFfgAAAAAAAAAAAGRUAJkqAPj5AHd3AAAAAAAADC8T+gAAfyB4fioTAJUTgDkAAABF
-dwAAwgAA+AAAd4jAcOth8fEW/FMAd4iIOAbsHC/x+QBTdzwAHuwCHPEA+VMAd5FECIHuAvnxAHdT
-AKCRGpmBAvj5AHd3AP+YwP8qYf/5Fv93AEz/Aez/APH/AFP/AIJUAMjuAPzxAHdTALhcPAnD7S/8
-8QB3Uyh4BCoTAJUTADkAACgKASoC7pUA8TkAUygaPyoCAJUAADkAACH+JVBvd2VyZWQgYnkgQ29s
-ZCBGdXNpb24gYW5kIENGWF9JTUFHRQoAIfkEAQAAPwAsAAAAAFIAFQAACP4AfwBIsKCgwYMIEypc
-yLBhQQULFEhMQLGixYoHDgQQKINHDx8+eogcSbJkDx4oU6pcyXKHy5c6duiYSTMIzZk3ct6wwbOn
-TxszZLgIcMAGyKNITSo1ybJpS5gygQi5STXHz59BW4gQwSOkjhlBZYgdS7asjBho06pdy7bt2h9H
-3MpF26KFihMkROqwq6Kv379/lzQBTLiw4cOIE6tAgcIECR47ZrRgTLky5SeMf/ywzLmz58+gQzM+
-MUKEDhsxUIBYzZq1Fc2ar2huTbu27duts/zAgrv3ag4YRACdfDuLFtqat2iBzXrLD+M/WC/X3GX2
-ai/Ra+8G8cOLcua+Qf4AFy75NhctW5BrFiP7R5fV27FkB6OFtxcu1rl7sb29u5cu+P1whW/AXdDA
-DDG0AMIGDDa4ARs/OMigZg5S2EaEG7ixxoQSUrgBhhJOWMaHIKbhYYgOYmDBAgi2wAGKJzYYI4Ue
-tjHihx1GaMYZKHJIYoUg9rgBBg4sgJYKG2ig5JIaaBYHk03+wOQPcmgwB2yw0fFDHVNieQeUS0rZ
-pB1T4gEmmBQ4gECCKJypgR6aLXllnEraISacXE5JppJy0KmZH2eK+cOeGtjpJpMVTKBmXW26mccP
-X/rxg5ZiRqkBlz/MsaQfd2hWpR12ihlqoEr+kEeYmh6qZAUPMICAXcAgaJDBrLTSiohmhMz6AyCz
-3vqDIrQOgiutf2hWSAaaBfvDILXqqiuvGQhSLLPN1ipBBK0isNgGGUjg7bfghivuuOSWa+6540YQ
-gQMGGMAYt+jGK++89H6rLrsGMKjBter26++/AAcs8MAEFxwwBK0aQICs6j7g8MMQRwyxAxRXbPHF
-GGes8cYbM9AuAQBk0DDHJGvMwMkop6yyx+227PLLMMfc8kYEnCxzzAXkrPPOPBPg889ABy300EQX
-TcBGAQEAOw==
+R0lGODlhUgAVANUAAG5pcNjU2pqa6VNTaMbG79ra90xMVhQUFb29xlNVicvM+AAIvQAHrQAFVBAY
+vRMarScwuCEonDU8zkNLzgAMuQANqAALlQALhQAIcwAIYxMhxhQhuQkMMyUupUJKvUpTxi81dlZe
+1m546G513jI0UbS48fDx/gUWxiU2zjRByY+X50ZW1kpThGhuisnR90pTY////////wAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACH5BAEAADEALAAAAABSABUAAAb/QNPB
+MCgaj8ikcslsFl+Dl9RArVqrJBIncBAUTOCweCwumM/otFrBbrsUrrh8Hi/Z7/h8SSDikEpkgYKB
+aoVrbnB0igR6eQIjCQlfJi52ApeYmZqXKp2en6ChoqOkpCMjIRMtYC6oIa+wsbKztLW2t7i0Kysf
+LQUKJSO7w8TFxsfIycrLyhMeCZUqKxLU1dYSMNkw1dnX3t/W3eDi4OUSKRAJdsLm2trU5Obl8df0
+8tbo6sHt2/D93fHc1evnDxtBbv+22fOGrgOLEipGSEBBsWLFbBcvuoNBESMKjhq1deTo0aLHjSAt
+qkQBIcIAiCNSrNQ48yRImyNzfhS5EufO+ZkqIVgY0CkECg1IkybNtnQpDKRMNaCE+lSpVHdWr1Ld
+mtXqBgsgIq7o6rRq1LNmqypFS1VbVrZaySJ18ADsqbFyr2KNCzeqXrZu16blKtdBhQsgUEnQcKKx
+48cntD3O1phyZcmTLUeGURny5sugPTteQOEwiBArUJxYwLq169ewY8ueTbt2bAoULGDAsEu17d/A
+gwtvjVs3BooaSONezry58+fQo0uf/pzBYQwNGOOuwL279+/eLYgfT768+fPo06e/sLvBgRPb1ctH
+f6G+/fv42e/ez7+////7cYBAA/UB+F8GCCao4IINNOjggxBGKOGEFDbAAQBBAAA7
 EOD
 	return($binary_data);
 } # END checkin_gif...
@@ -832,35 +825,20 @@ sub checkout_gif
 	# SUITABLE FOR USE BY THE -data PROPERTY.
 	# OF A Perl/Tk PHOTO.
 	my $binary_data = <<EOD;
-R0lGODlhUgAVAOcAABUBAQkMMykCBCEhKQAFVAAIYwAIczI0US81dkVFWkpTY1NTaAALhUpThAAL
-lQANqAAHrQAMuQAIvRMarRQhuRAYvSEonCUupScwuAUWxhMhxiU2zjRByRAg1ikwziQx1jU8zjBB
-3lNViUJKvWJrjHN7vUpTxkNLzkZW1kFK3lZe1llh3ldl52513m546HuD74OD3o+X55qa6aqv76y0
-962t97q777fA97y++cbG78nR98vM+Nra9+vt/v7+/////5id5rm87nuB34GH4HWB4IaQ5FFg2Keu
-64+Y5l1r28fL8n2J4mh13bK57peg6HuA32ht2k5U1HF23J+i51tg18LE8EFI0VRa1WFm2Kuu6khO
-0oWJ4Y6S41xp2jlI0k5b13F834WP40BP1FRi2KWs6pef50dV1XuF4TJC0b3C8GZy3DhDzmVu2be7
-7T9K0CEuyXuD3zA8zXB43I+V409Z1J2j50ZR0ik1y1pk14iQ47O47Sw6zhwry5if50RR1CQzzTtJ
-0jRB0Fxn2Why3HN93xQkyVBc1wD/AACUAADsAACRkQBTUwAAAwAeAAAAAAB4AAAA1AAA8QAvkQAA
-UwAAoQAAOAAAFwAACADQOwA8AAApAAA5AADQ7gA8OAApFwA5CAAIfgDwLAChewA5AAAoiAABbQAT
-jQA7AAAA1AAA8QAAkQAAUwAI8ADw8QChkQA5UwCsAgDsAACRAABTAACgGADwXQCh+QA5d6ywAOvs
-/JGR91NTfwBFgAAAAAAAAAAAAGRUAJkqAPj5AHd3AAAAAAAA/C8T9wAAf8h4gDwTACkTgjkAAABF
-dwAAwgAA+AAAd4g4cOto8ZEW/FMAd4iIOAbsHC+R+QBTdzwAHuwCHJEA+VMAd5FECIHuAvmRAHdT
-AKCRGpmBAvj5AHd3AP+YOP8qaP/5Fv93AEz/Aez/AJH/AFP/AIJUAMjuAPyRAHdTABhcPArD7S/8
-kQB3U9B4BDwTACkTADkAANAKATwC7ikAkTkAU9AaQDwCACkAADkAACH+JVBvd2VyZWQgYnkgQ29s
-ZCBGdXNpb24gYW5kIENGWF9JTUFHRQoAIfkEAQAAPwAsAAAAAFIAFQAACP4AfwBIsKCgwYMIEypc
-yLBhQQULFEhMQLGixYoHDgQQKINHDx8+eogcSbJkDx4oU6pcyXKHy5c6duiYSbPmzBs4b9jYybOn
-jRkyXAQ4YAOk0aMmk5pkybQlTJk2o+bw6RNoCxEieITUMQOojK9gw4qVEaOs2bNo06pdy5ZtixYq
-TpAQqQOuirt4VQARkrev37+AAwsenBcFChMkeOyY0cKwYyJGUBT54biy5cuYM1cucuQHkiSaQ1c+
-MUKEDhsxUIBY/aP1DyhRfqyeTbu27du4Qchm/WNK7tpVntjmgEHEz8astdSWTcW18NVVoGD58VyL
-6yxXXs/ubXv37C0/rP6AgEJ99ZPWU1y7pkKbuHHGq614394cSpbWq5vzhh4FBJUp8kFhnm/d1Saf
-cPLNRt4P96mXRXsYXNDADDG0AMIGZfywwYYc/gAGhxtoeIaGG/7gxQZjkNihGCiGASKIKnaoYRpf
-cIhGaxumQcaLHGJgwQIUtsBBiDGWiAaMRHKYxoYZvvgDi0Ui6aSLReIY4hg8boiBAwuUpcIGGrSm
-wZhk/kDmmGa2od6aZ4YJR2tttFnmHG3+4EaYdZoZZhxyjkmBAwhUiMKYdvzwxphxmKnnmHDYoUGh
-dbQpx6JxsGGoBpbi0eebbJDphp4/yEHmHGKGqemYdJBZwQSAvjUomv1z8GknnoT+sMahdcw6Jh53
-/NBpom+W+QOfbb7RGhyP6lrqp6W2dqgcp2pQwQMMIAAXCBpkoK0eP+ihLSA/aJuBa39o60dr3mr7
-R2uDaPtDINry0Zof4tZLSB95wFvvID/kUe4PhIhLSLeFiCtBBNQioAIKG2QgwcMQRyzxxBRXbPHF
-GFMcQQQOGGCAYQ1nLPLIJJcM8cYdG7ChBgdv7PLLMMcs88w012yzzBBQawAB2W78wM9ABy100A4U
-bfTRSCet9NJMM82AxwQAkIHPTVe9NANYZ6311k977PXXYIctttcbEYD12GIXoPbabLdNwNtwxy33
-3HTXbTcBGwUEADs=
+R0lGODlhUgAVANUAAG5pcNjU2pqa6VNTaMbG79ra90xMVhQUFb29xlNVicvM+AAIvQAHrQAFVBAY
+vRMarScwuCEonDU8zkNLzgAMuQANqAALlQALhQAIcwAIYxMhxhQhuQkMMyUupUJKvUpTxi81dlZe
+1m546G513jI0UbS48fDx/gUWxiU2zjRByY+X50ZW1kpThGhuisnR90pTY////////wAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACH5BAEAADEALAAAAABSABUAAAb/QNPB
+MCgaj8ikcslsFl+Dl9RArVqrJBIncBAUTOCweCwumM/otFrBbrsUrrh8Hi/Z7/h8SSDikEpkgYKB
+aoVrbnB0igR6eQIjCQlfJi52ApeYmZqXKp2en6ChoqOkpCMjIRMtYC6oIa+wsbKztLW2t7i0Kysf
+LQUKJSO7w8TFxsfIycrLyhMeCZUqKxLU1TDXMNbZ1dzd3trf3Njb4dTX3ykQCXbC3ePnEvDl8/Hk
+3+/29/nU6evB7uTgnZNXj2A9cdkMFjQncNtAbN3SdWBRQsUICSgyorimEUbHdxk5btS4cVxIjyJJ
+pix5siVLkhkhRBhQcUQKlR5hvhTJM2fP/5MrP+J0+VMnBAsDOoVAoaGphmtOYUSV+pQqvqZQnWId
+p3Wr1qxgrVLtusECCIsrumLzWpVt1q9it65VGzZu27taHTwweyotXa53w7KtOhfqXLiACRd+29RB
+hQsgUEnQcKKyZWyWT1yrvJkz5syfNcPgnBl0aM+iL4+2vIDCYxAhVqA4saC27du4c+vezbu3b90U
+KFjAgGHX7N/Ikytfbjv4cAwZNbQOTr269evYs2vfzh07g8cYGlAOXqG8+fPoz1tYz769+/fw48uX
+f4F4gwMnyM/fH/+C//8ABlgfcQQWaOCBCBLIAQIN+JcgghlEKOGEFDZg4YUYZqjhhhx22AUABwAE
+AQA7
 EOD
 	return($binary_data);
 } # END checkout_gif...
@@ -876,32 +854,19 @@ sub exit_gif
 	# SUITABLE FOR USE BY THE -data PROPERTY.
 	# OF A Perl/Tk PHOTO.
 	my $binary_data = <<EOD;
-R0lGODlhUgAVAOcAAAIVATMJDQQpAikhIVQACGMADHMAC1EyNXYvN1pFRWNKU2hTU4UAD4RKVJUA
-EKgAEq0ADbkAE70ADq0TILkUJ70QHZwhLaUlMrgnNcYFHMYTJs4lO8k0RdYQJs4pNtYkNs41Qt4w
-RolTVr1CToxibL1zfcZKV85DT9ZGWt5BT9ZWYt5ZZudXad5ueehufO97ht6Dh+ePmumane+qsfes
-tvetr++6vPe3wvm8wO/Gx/fJ0vjLzffa2v7r7f/+/v///+yutOF7heigp/LLz9llcNhRZOSGk+6y
-u+aPm9lXad1oefLHzeunsN9uft97g/DCxddbZdxxe+qrsdpoctJIU9ROWeOOleGFjNFBTdhha+ef
-pdVUX99xf+eXodEyR/C9w9dOX+F7iNRAU+OFkdVHWeqlrthUZtpcbNI5Tdxmdt97htllcc44SM0w
-QdJGVe23veedpeOPmMkhM9A/TsspOtdaZ9RPXdxwe9A0Ru2zutlca9REVeOIk+eYoc4sP99zgMsc
-MckUKtxodc0kONI7TddQYAD/AAD/AACU8ADs8QC2tgBSUgAAAwAeAAAAAAB4AAAA1AAA8QAvtgAA
-UgAAoQAAOAAAFwAACABoOwBvAACZAAA6AABo7gBvOACZFwA6CADIfgBdLAAfewA5AACYiAAjbQDU
-jQA5AAAA1AAA8QAAtgAAUgDI8ABd8QAftgA5UgCsAgDsAAC2AABSAABgGABeXQAf+QA5d6ywAOvs
-rLa2+VJSfwBFfgAAAAAAAAAAAGRUAJkqAPj5AHd3AAAAAAAArC8T+QAAf2B4fm8TAJkTgDoAAABF
-dwAAwgAA+AAAd4gQcOtm8bYW/FIAd4iIOAbsHC+2+QBSdzwAHuwCHLYA+VIAd5FECIHuAvm2AHdS
-AKCRGpmBAvj5AHd3AP+YEP8qZv/5Fv93AEz/Aez/ALb/AFL/AIJUAMjuAPy2AHdSALhcPAnD7S/8
-tgB3Umh4BG8TAJkTADoAAGgKAW8C7pkAtjoAUmgaP28CAJkAADoAACH+JVBvd2VyZWQgYnkgQ29s
-ZCBGdXNpb24gYW5kIENGWF9JTUFHRQoAIfkEAQAAPwAsAAAAAFIAFQAACP4AfwBIsKCgwYMIEypc
-yLBhQQULFEhMQLGixYoHDgQQKINHDx8+eogcSbJkDx4oU6pcyXKHy5c6duiYSbPmzBs4b9jYybOn
-jRkyXAQ4YAOk0aMmk5pkybQlTJk2o+bw6RNoCxEieITUMQOojK9gw4qVEaOs2bNo06pdy5ZtixYq
-TpAQqQOuirt48+rdy7fvXSFDiPgdTPguChQmSPDYMaPF4ceQI0uObOTHDySTHyv5sSSz58+ST4wQ
-ocNGDBQgUqtezbp1aic/oICwLMW1bRBPbuu+zQGDiJ+Od++u8iNLais/tKTWYnn5jymWmVueLlu4
-8N6/G1vXfeWHaiw/qP6obj4byhba02lv3937QoMZMVqA2EC/vv37+DdYpk+mixj7ZPzwxQ/17bfB
-F2Xkp+CC92FgwQLwtcABgxTq94MZYaSHRn1j/JBGgQSecWGFJNqHgQMLlKXCBhq06OKLMMaogRo/
-qCFji2tY5qKONLZx449AtkiBAwjEh0KQSGqgo4ty7PiGkmu0qGOOdbhoR5JBVjABkW8dieWPlsXh
-4pMazPEGHUr+MEeaZVomhxx3VPnljRU8wAACcIGgQQZ89unnn4D2GcgfPwiCB59+5NEnIJZl0Cif
-hBYSSKCUVipBBHYioAIKG2QgwaeghirqqKSWauqpqJIaQQQOGGDAYXGdpirrrLTWCuqqrRpAnwaX
-rurrr8AGK+ywxBZrrLAQ2GkAAXuu+sCz0EYrbbQOVGvttdhmq+223HLLgKsEAJCBs92Wuy0D6Kar
-7rrfuuruu/DGK6+7GxGA7rzyFqDvvvz2S8C/AAcs8MAEF2wwARsFBAA7
+R0lGODlhUgAVANUAAOmanfjLze/Gx4lTVr0ADq0ADb0QHa0TIM41Qs5DT/7w8bkAE6gAEpUAEIUA
+D3MAC1QACMYTJrkUJzMJDbgnNZwhLaUlMsk0Rb1CTsZKV3YvN9ZWYuhufN5ueVEyNfG0umMADMYF
+HM4lO9ZGWuePmoRKVIpob/fJ0mNKU3BtadrX1GhTU/fa2lZMTBUUFMa9vf///////wAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACH5BAEAADEALAAAAABSABUAAAb/QIWr
+tSoaj8ikcslsFlErlLRFrVqrHs9E5QKwFOCweCxmmc/otDrAbp8Cp7h8Hv/Y7/j8B8CZeD5kgYKB
+aoVrbnB0igJ6eQAdAwNfCid2AJeYmZqXJJ2en6ChoqOkpB0dGwkmYCeoG6+wsbKztLW2t7i0IyMZ
+JiwBHx27w8TFxsfIycrLygkYA5UkIwjU1dbX2NUw29zZ1NvfMN7j5NUXFAN2wuXsCNzd3uDu4u31
+1Ofpwfbk8tf0/+Le7WN3zkKJDyQ6IBDBsKHDhxAbboP4buJEERcjatzokEKFFQg7XOBIUuI7hycx
+wmCYsaRLhhQarOi0QUSEmzhz6tyJsyKMz57cbm4T+pOn0aM6JTTQkHAE0qc5h+58R7Qq1Ks4DRxY
+esopVqQ+iVKVGvQrVAMMHGhAhSBCiLdw48qdC9fn2213YYTAm5eu379wCSxIq2HDCBEhCChezLix
+48eQI0ue/HjBggYPHuxCTLmz58+gF1vG/IBhBMGWU6tezbq169ewY7cukPYBBLeWGejezbs37wbA
+gwsfTry48ePHHWSG4CJEbuTQjTuYTr26deWZs2vfzr179gkvIEz33h2E+fPo00NYz769+/fw48uH
+MCFFEAA7
 EOD
 	return($binary_data);
 } # END exit_gif...
