@@ -132,33 +132,33 @@ my %radioMessage = ( 1 => 'Roger',
                    );
 
 # These are the key hashes of PCs that are to be treated specially
-my %localKeys = ('410c65c10cf6e2f9b3e9b2f4a94a7f66' =>  1,
-                 '5796a18a84e13db813ec1ad24fefa877' =>  2,
-                 'd09fcbe060c322f0b26cda91dd710504' =>  3,
-                 '368203249f8e72be7e6828acc160c378' =>  4,
-                 '3e361e3d9e014dfe3917f32f68289e53' =>  5,
-                 'a4ade8a0dca5cec31dace4ba3f7f0ec6' =>  6,
-                 '159b227fecbf510a3ebb0fc878e15fc1' =>  7,
-                 '463775dc334cfa60b5ed7c4fe33554c1' =>  8,
-                 'f510586247c31eb9054f4222107ba1e2' =>  9,
-                 '8378a75600cffe01139587a6c420f74a' => 10,
-                 'b32164f4d74bde557e9bdf11f377a236' => 11,
-                 '12f3c0449358c3a90007cd65ddcbf776' => 12,
-                 '6e31c18ead5c22b722848a139100bfae' => 13,
-                 '1dc21f13bb2f2c9798a4899adfa3f13c' => 14,
-                 '3f735b5c359b4f7d71e0c68cf3301732' => 15,
-                 'd0e304166327f9d078a93cf853291a3d' => 16,
-                 '7277b86b31ccd3afcefed6810785eef0' => 17,
-                 '1fca7e58ceb24f40dfd5a43dca70b31c' => 18,
-                 'd0f154569ecf413aa24862f36ee299dc' => 19,
-                 '419f92960eb769a81f8da379357b1bed' => 20,
-                 '15fef5e5729c8cd73befa71b206c29b2' => 21,
-                 '2aeed2b9eed3dbc12332f809d06c4f19' => 22,
-                 '5295a62465926ea43c5a6d0b71127abc' => 23,
-                 '528a97e0461ead0be3540386941056c9' => 24,
-                 'e8f2de82ad0e230fe3d2db53ceb36c76' => 25,
-                 '10e6e4e3ae01fcd2436e8f9853b74b39' => 26,
-                 '20e8a3bd4c22576657e94d878d9c1e7d' => 27,
+my %localKeys = ('6e0b633ab8040bf78465d13bc0e5f362' =>  1,
+                 'ba60c4c87c34a4dadebce24a22ad1da9' =>  2,
+                 '803965d8445324a0690cf701aa10a190' =>  3,
+                 '1f48bdbcacfdf4a10ba3bd3d9bba0205' =>  4,
+                 '91723bcd8ddf4b5517ca93c1b7fe5fa6' =>  5,
+                 'd31c34bbd81345bde9ea1023c3bb84dd' =>  6,
+                 'dd86ec98f0c9863499b2376d8d437477' =>  7,
+                 '75c79529dd326d29ecd61f6fb3197725' =>  8,
+                 '9c8a6cff5481226eede08811e01a02eb' =>  9,
+                 '2c5fb6ec9ceeaad974ea3c3aa130c8c0' => 10,
+                 '3cfd9072cef32cf91bb85d0f4ae9342d' => 11,
+                 'e301b2148ab72ac944e2832e7b20765e' => 12,
+                 '46a86d7bf5b1085a3e3dee462817526f' => 13,
+                 '5bcf220cdecab819d381bd996c82793f' => 14,
+                 '33dc9696baf246e03653206a773f2161' => 15,
+                 'a42d3d70e5a062f20b90c2a5de257a3d' => 16,
+                 '9c2ac29fbc5d256fd8bf97b7c19bb484' => 17,
+                 '0fe64237eb9f78859c8e94be5109ce0c' => 18,
+                 'b326998babf5a7abcc720cfc0060d702' => 19,
+                 'd3610e89108001cb2f9084d1bb150af2' => 20,
+                 '121af1e6bca038e6d40d5e599ea6c53a' => 21,
+                 'c4cee1c151c830e700d0ce6c6d1de15a' => 22,
+                 'c728f5db7b5ec1f6d33b27a86cf42326' => 23,
+                 'ada361e66a964486d5f8476d96de0c15' => 24,
+                 'da92e5de144a663c18e82d559e6722f0' => 25,
+                 'd4f73f8909a5062bce4f760c74c9d743' => 26,
+                 '0c1f7f7fce7716b481870b5986ef6968' => 27,
                  );
 
 # Parameters used to translate game events into skill
@@ -217,7 +217,7 @@ for (my $i=0; $i<@players; $i++) {
                     $fa * $players[$i]{flags}      +
                     $fc * $players[$i]{CTF} )
                   * $mf / $alive;
-        $points *= $lb if defined $localPC;
+        $points *= $lb if defined $localPC and $points > 0;
     }
 
     printf "%23s %3d %3d %3d %3d %3d %3d %3d %3d %3d:%02d  %2s %8.2f\n",
@@ -610,7 +610,7 @@ sub eventScoreEvent {
     my $victim     = $parameters{victim_id};
     my $victimUpid = $pid2upid{$victim};
     my $scoreType  = $parameters{score_type};
-    
+
     if ($scoreType eq 'Kill') {
         $players[$victimUpid]{deaths}++ if defined $victimUpid;
         if (defined $playerUpid) {
@@ -656,7 +656,7 @@ sub eventScoreEvent {
         $players[$playerUpid]{score} += 10 if defined $playerUpid;
     }
     else {
-        print "*** UNRECOGNIZED SCORE TYPE: $scoreType ***\n";
+        print "*** UNRECOGNIZED SCORE TYPE: $scoreType  at Time $currentTime ***\n";
     }
 
     return;
