@@ -19,8 +19,7 @@
 #   - Is there anything that can be done to fix Win32::Sound::Volume?
 #   - Add call to return mounted drives and drive information
 #   - Implement getFiles (see notes under that sub)
-#   - Decide whether or not to merge reboot and shutdown, and to make
-#     extra parameters accessible as optional arguments
+#   - Test shutdown
 #   - Check out performance results of turning on wire compression,
 #     particularly on ps responses
 #   - Add TLS (or other) authentication
@@ -62,6 +61,7 @@ use Win32::OLE;
 use Win32::Process;
 use Win32::Process::Info;
 use Win32::Sound;
+use Win32API::File 0.08 qw( :ALL );
 use Win32API::Registry 0.21 qw( :ALL );
 
 
@@ -246,48 +246,69 @@ sub launch {
 #######################################################################
 
 #######################################################################
-# reboot: Reboot the machine.
-sub reboot {
-     Win32API::Registry::AllowPriv("SeShutdownPrivilege", 1) ||
-          die "Unable to set SeShutdownPrivilege";
+# shutdown: Shutdown or reboot the machine. "action" is 0 for shutdown,
+#           and 1 for reboot.
+sub shutdown {
+    (scalar(@_) > 2) || die "No action specified";   
+    my ($action, $delay, $force, $message) =
+	@{pop->method}{qw(action delay force message)};
+    defined $action || die "No action specified";
+    
+    Win32API::Registry::AllowPriv("SeShutdownPrivilege", 1) ||
+	die "Unable to set SeShutdownPrivilege";
 
-     my $localMachine = "";
-     my $delay = 0;
-     my $force = 1;
-     my $message = "";
-     my $reboot = 1;
-                
-     Win32::InitiateSystemShutdown($localMachine,
-                                   $message,
-                                   $delay,
-                                   $force,
-                                   $reboot) ||
-          die "Reboot failed: $^E";
-     
-     return;
+    my $localMachine = "";
+    defined $delay   || ($delay   = 0);
+    defined $force   || ($force   = 1);
+    defined $message || ($message = "");
+
+    Win32::InitiateSystemShutdown($localMachine,
+				  $message,
+				  $delay,
+				  $force,
+				  $action) ||
+          die "Shutdown failed: $^E";
+
+    return;
 }
 #######################################################################
 
 #######################################################################
-# shutdown: Shutdown the machine.
-sub shutdown {
-     Win32API::Registry::AllowPriv("SeShutdownPrivilege", 1) ||
-          die "Unable to set SeShutdownPrivilege";
+# drives: Return information about all current drives
+sub drives {
+use Data::Dumper;
+    my (@roots, @names, @serialNumbers, @fsTypes, @driveTypes);
+    my $type;
+    
+    @roots= Win32API::File::getLogicalDrives();
+#@roots = ('D:\\'); print "roots=",$roots[0],"\n";
+    foreach my $rootPath (@roots) {
+Win32API::File::GetVolumeInformation(
+	    $rootPath,
+	    my $volName,
+	    my $volNameBufSize,
+	    my $serialNum,
+	    my $maxNameLen,
+	    my $fsFlags,
+	    my $fsType,
+	    my $fsTypeBufSize ) ;#|| die "Failed to get drive information: $^E";
+print "rootpath=",$rootPath,"\n";
+	my $driveType = Win32API::File::GetDriveType($rootPath);
+	if    ($driveType == DRIVE_UNKNOWN)     {$type = "Unknown";}
+	elsif ($driveType == DRIVE_NO_ROOT_DIR) {$type = "No Root Directory";}
+	elsif ($driveType == DRIVE_REMOVABLE)   {$type = "Removable media";}
+	elsif ($driveType == DRIVE_FIXED)       {$type = "Fixed media";}
+	elsif ($driveType == DRIVE_REMOTE)      {$type = "Remote network share";}
+	elsif ($driveType == DRIVE_CDROM)       {$type = "CDROM";}
+	elsif ($driveType == DRIVE_RAMDISK)     {$type = "RAM Disk";}
 
-     my $localMachine = "";
-     my $delay = 0;
-     my $force = 1;
-     my $message = "";
-     my $reboot = 0;
-                
-     Win32::InitiateSystemShutdown($localMachine,
-                                   $message,
-                                   $delay,
-                                   $force,
-                                   $reboot) ||
-          die "Shutdown failed: $^E";
-     
-     return;
+print $rootPath, " ", $type, " ", $volName, " ", $serialNum, " ", $fsType, "\n";
+
+
+	
+    }
+
+    return;
 }
 #######################################################################
 
