@@ -7,7 +7,11 @@ use vars qw($VERSION $opt_v $opt_h $opt_i $opt_p $opt_f);
 use URI::Escape;
 use CGI qw/:standard/;
 use LWP::UserAgent;
+use Net::Ping;
 use Config::Properties;
+
+# set autoflush to watch progress via output files
+$|++;
 
 my $clientPort = 8012;
 
@@ -112,6 +116,19 @@ close(PROPS);
 my $availHash = $statAvail->{'properties'};
 
 
+# try to contact CsaClient port 8012 on each station to determine up/down status
+my %isUp;
+my $p = Net::Ping->new("tcp");
+$p->{port_num} = 8012;
+foreach my $host (@$stationIpList)
+{
+    if ($p->ping($host, 1))
+    {
+        $isUp{$host}++;
+    }
+}
+$p->close();
+
 
 chdir ("/var/www/html/ShowGames");
 open (INDEX, ">index.html.$$");
@@ -166,66 +183,81 @@ print INDEX "<tr><td><table border=0 cellspacing=6><tr><td class=coltop><h2>Stat
 
 my $nothingWasLogged = 1;
 
+# poll all powered-up stations (where CsaClient ping was successful)
+# else log as "Off"
 foreach my $targetStation (@$stationIpList)
 {
     my $output = "";
 
-    # only bother to query stations that are designated as "Available"
-    if ($availHash->{$targetStation} eq "Available")
+    if (exists $isUp{$targetStation})
     {
-        my $url = "http://$targetStation:".$clientPort."/ps";
-        my $req = HTTP::Request->new(GET => $url);
-        my $res = $ua->request($req);
-        my $content = $res->content();
-
-
-
-        while ($content =~ m{\<tr\>\<td\>[0-9]*\</td\>\<td\>([^\<]*)}sg)
+        # only bother to query stations that are designated as "Available"
+        if ($availHash->{$targetStation} eq "Available")
         {
-            my $thisProcess = $1;
-            my $lowerCaseProcess = $thisProcess;
-            $lowerCaseProcess =~ tr/A-Z/a-z/;
+            my $url = "http://$targetStation:".$clientPort."/ps";
+            my $req = HTTP::Request->new(GET => $url);
+            my $res = $ua->request($req);
+            my $content = $res->content();
 
-            if (!exists $defaultProcesses{$lowerCaseProcess})
+
+
+            while ($content =~ m{\<tr\>\<td\>[0-9]*\</td\>\<td\>([^\<]*)}sg)
             {
-                if ($lowerCaseProcess !~ m{c:\\windows\\explorer.exe})
-                {
-                    $output .= "$thisProcess<br>\n";
-                }
-                print LOG "$year, $yday, $mon, $mday, $hour, $min, ".
-                          "$labels{$targetStation}, $thisProcess\n";
+                my $thisProcess = $1;
+                my $lowerCaseProcess = $thisProcess;
+                $lowerCaseProcess =~ tr/A-Z/a-z/;
 
-                $nothingWasLogged = 0;
+                if (!exists $defaultProcesses{$lowerCaseProcess})
+                {
+                    if ($lowerCaseProcess !~ m{c:\\windows\\explorer.exe})
+                    {
+                        $output .= "$thisProcess<br>\n";
+                    }
+                    print LOG "$year, $yday, $mon, $mday, $hour, $min, ".
+                              "$labels{$targetStation}, $thisProcess\n";
+
+                    $nothingWasLogged = 0;
+                }
             }
+        }
+
+        # if targetStation is marked as being in Maintenance or No Charge mode, 
+        # log only that
+        else
+        {
+            print LOG "$year, $yday, $mon, $mday, $hour, $min, ".
+                      "$labels{$targetStation}, $availHash->{$targetStation}\n";
+
+        }
+            
+
+        if ($output ne "")
+        {
+           print INDEX "<tr><td class=heading><h3>$labels{$targetStation}</h3>".
+                        "</td><td class=active>$output</td></tr>\n";
+        }
+        elsif ($availHash->{$targetStation} eq "Maintenance")
+        {
+            print INDEX "<tr><td class=heading><h3>".
+                            "$labels{$targetStation}</h3>".
+                           "</td><td class=maintenance>Maintenance</td></tr>\n";
+        }
+        elsif ($availHash->{$targetStation} eq "No Charge")
+        {
+            print INDEX "<tr><td class=heading><h3>".
+                            "$labels{$targetStation}</h3>".
+                            "</td><td class=nocharge>No Charge</td></tr>\n";
         }
     }
 
-    # if targetStation is marked as being in Maintenance or No Charge mode, 
-    # log only that
+    # else log as powered-down
     else
     {
         print LOG "$year, $yday, $mon, $mday, $hour, $min, ".
-                  "$labels{$targetStation}, $availHash->{$targetStation}\n";
-
-    }
-        
-
-    if ($output ne "")
-    {
-       print INDEX "<tr><td class=heading><h3>$labels{$targetStation}</h3>".
-                    "</td><td class=active>$output</td></tr>\n";
-    }
-    elsif ($availHash->{$targetStation} eq "Maintenance")
-    {
-        print INDEX "<tr><td class=heading><h3>$labels{$targetStation}</h3>".
-                        "</td><td class=maintenance>Maintenance</td></tr>\n";
-    }
-    elsif ($availHash->{$targetStation} eq "No Charge")
-    {
-        print INDEX "<tr><td class=heading><h3>$labels{$targetStation}</h3>".
-                        "</td><td class=nocharge>No Charge</td></tr>\n";
+                  "$labels{$targetStation}, Off\n";
     }
 }
+
 
 print INDEX "</table></td></tr>".
             "<tr><td><hr width=66%></td></tr></body></html>\n";

@@ -167,7 +167,8 @@ while (<INFILE>)
         {
             if ($lastDate)
             {
-                $dayUse{$lastDate} = [$minutesUsedToday, $minutesAvailableToday];
+                $dayUse{$lastDate} = 
+                    [$minutesUsedToday, $minutesAvailableToday];
             }
 
             $minutesUsedToday = 0;
@@ -176,7 +177,8 @@ while (<INFILE>)
         }
 
         # exclude stations down for maintenance and the usual non-standard apps
-        if ($_ !~ m{Maintenance|helpsvc|cygrunsrv|pdkdebug|inetd|UMGR32|ctfmon}i)
+        if ($_ !~ 
+            m{Off|Maintenance|helpsvc|cygrunsrv|pdkdebug|inetd|UMGR32|ctfmon}i)
         {
             if ($_ =~ m{explorer.exe}i)
             {
