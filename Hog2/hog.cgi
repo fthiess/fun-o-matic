@@ -141,6 +141,7 @@ my %ignoreSignatures = (
     'system32\ntvdm.exe'                  => 1,
     'system32\dpnsvr.exe'                 => 1,
     'system32\aticav~1.scr'               => 1,
+    'bin\jusched.exe'                     => 1,
 );
 
 my $rsrcDir    = 'resources';      # Where Hog2 icons and sounds are kept
