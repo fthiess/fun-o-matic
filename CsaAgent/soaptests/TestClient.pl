@@ -80,6 +80,23 @@ elsif ($ARGV[0]==3) {
     print "*** Test Group 3 finished\n";
 }
 
+# Test 6: Receive a hash as a named list from the server, with the keys being
+# the names of elements in the list
+
+elsif ($ARGV[0]==4) {
+    print "*** Starting Test Group 4\n";
+
+    $response = $soap->testMethod4($ARGV[1]);
+
+    if ($response->fault) {
+        print "Received SOAP Fault from server: ", $response->faultstring, "\n";
+    }
+    else {print "No SOAP fault received.\n";}
+
+    print "*** Test Group 4 finished\n";
+}
+
+# No more tests
 
 else {
     print "Didn't recognize number of Test Group to execute.\n";

@@ -74,22 +74,23 @@ sub testMethod2 {
 sub testMethod3 {
     print "*** testMethod3 invoked.\n";
     my %testHash = (
-		    "key1" => "value1",
-		    "key2" => "value2",
-		    "key3" => "value3"
+		    "myKey1" => "value1",
+		    "myKey2" => "value2",
+		    "myKey3" => "value3"
 		    );
 
-    return %testHash;
+    return SOAP::Data->name('myNamedHash' => \%testHash);
+#    return \%testHash;
 }
 
 
-  sub f2c {
-      my ($class, $f) = @_;
-      return 5 / 9 * ($f - 32);
-  }
+# Test 6: Return a SOAP fault to the client
 
-  sub c2f {
-      my ($class, $c) = @_;
-      return 32 + $c * 9 / 5;
-  }
+sub testMethod4 {
+    print "*** testMethod4 invoked.\n";
+
+    my ($class, $action) =@_;
+    if ($action) {die "Custom SOAP Fault";}
+    return 1;
+}
 
