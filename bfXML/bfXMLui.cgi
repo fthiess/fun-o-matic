@@ -5,7 +5,7 @@
 #######################################################################
 use strict;
 
-use CGI qw/:standard *table/;
+use CGI qw/:standard *table *Tr/;
 use DBI;
 use GD;
 
@@ -26,8 +26,8 @@ my $neutralColor = '#eeeeee';
 #######################################################################
 
 
-my $sortDes = '<font>&#9650;</font>';  # Up-triangle character
-my $sortAsc = '<font>&#9660;</font>';  # Down-triangle character
+my $sortAsc = '<font>&#9650;</font>';  # Up-triangle character
+my $sortDes = '<font>&#9660;</font>';  # Down-triangle character
 
 my $myURL = url;
 
@@ -102,50 +102,44 @@ sub playerList {
     $sth1->bind_col(17, \$rounds);
     
     print h1('Players in Cyberscape Desert Combat / Battlefield: Vietnam Database');
-    
-#    print <<HEADER;
-#    <font face ="sans-serif" size="1">
-#    <table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse" bordercolor="#111111" width="100%">
-#      <tr>
-#        <font size ="2">
-#        <td width="17%" align="center">Player</td>
-#        <td width="5%" align="center">Skill$sortAsc</td>
-#        <td width="5%" align="center">Score</td>
-#        <td width="5%" align="center">Rounds</td>
-#        <td width="5%" align="center">HK</td>
-#        <td width="5%" align="center">BK</td>
-#        <td width="5%" align="center">SK</td>
-#        <td width="5%" align="center">TK</td>
-#        <td width="5%" align="center">Deaths</td>
-#        <td width="5%" align="center">FC</td>
-#        <td width="5%" align="center">FD</td>
-#        <td width="5%" align="center">CTF</td>
-#        <td width="8%" align="center">Alive 1</td>
-#        <td width="8%" align="center">Alive 2</td>
-#        <td width="11%" align="center">Last Seen</td>
-#        </font>
-#      </tr>
-#HEADER
+       
+    my @headers = ([17, 'name',       'Player'],
+                   [ 5, 'skill',      'Skill'],
+                   [ 5, 'score',      'Score'],
+                   [ 5, 'rounds',     'Rounds'],
+                   [ 5, 'hk',         'HK'],
+                   [ 5, 'bk',         'BK'],
+                   [ 5, 'sk',         'SK'],
+                   [ 5, 'tk',         'TK'],
+                   [ 5, 'deaths',     'Deaths'],
+                   [ 5, 'fc',         'FC'],
+                   [ 5, 'fd',         'FD'],
+                   [ 5, 'ctf',        'CTF'],
+                   [ 8, 'aliveTeam1', 'Alive 1'],
+                   [ 8, 'aliveTeam2', 'Alive 2'],
+                   [11, 'lastSeen',   'Last Seen'],
+                  );
 
     print '<font face ="sans-serif" size="1">';
     print start_table({border=>1, cellpadding=>0, style=>'border-collapse: collapse',
                        bordercolor=>'#111111', width=>'100%'});
-    print Tr( td({width=>'17%', align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=name"},       "Player") ),
-              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=skill"},      "Skill$sortAsc") ),
-              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=score"},      "Score") ),
-              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=rounds"},     "Rounds") ),
-              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=hk"},         "HK") ),
-              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=bk"},         "BK") ),
-              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=sk"},         "SK") ),
-              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=tk"},         "TK") ),
-              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=deaths"},     "Deaths") ),
-              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=fc"},         "FC") ),
-              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=fd"},         "FD") ),
-              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=ctf"},        "CTF") ),
-              td({width=>'8%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=aliveTeam1"}, "Alive 1") ),
-              td({width=>'8%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=aliveTeam2"}, "Alive 2") ),
-              td({width=>'11%', align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=lastSeen"},   "Last Seen") )
-            );
+    print start_Tr;
+    foreach my $headRef (@headers) {
+        my $sortLink = "$myURL?show=playerList&sortBy=".$headRef->[1];
+        my $colHead = $headRef->[2];
+        if ($sortBy eq $headRef->[1]) {
+            if ($sortDir eq 'ASC') {
+                $colHead  .= $sortAsc;
+            }
+            else {
+                $colHead  .= $sortDes;
+                $sortLink .= '&sortDir=ASC';
+            }
+        }
+        print td({width=>$headRef->[0].'%', align=>'center'},
+                 a({href=>$sortLink}, $colHead));
+    }
+    print end_Tr;
     
     while ($sth1->fetch) {
         print "<tr onMouseOver=\"this.style.backgroundColor=\'#eeeeee\';\" onMouseOut=\"this.style.backgroundColor=\'\';\">";
@@ -155,7 +149,7 @@ sub playerList {
                  [$score, $rounds, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, Hms($alive1), Hms($alive2)]
                  );
         my ($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $isdst) = localtime($lastSeen);
-        printf "<td align=\"center\">%2d-%2d-%4d %2d:%02d</td>", $mon, $mday, $year+1900, $hour, $min;
+        printf "<td align=\"center\">%4d-%2d-%2d %2d:%02d</td>", $year+1900, $mon, $mday, $hour, $min;
         print "</tr>\n";
     }
     print "</table></font>\n";
