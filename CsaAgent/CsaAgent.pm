@@ -11,26 +11,14 @@ use Data::Dumper;
 # Test code
 my $obj = CsaAgentAPI->new('67.154.136.227', 8013, 'CHANGE_ME');
 
-my ($success, $answer) = $obj->version1;
-print "version1: Success=$success, Reply=", $answer->{csaVersion}, "\n";
+my ($success, $answer) = $obj->version;
+print "version: Success=$success, Reply=$answer\n";
 
-($success, $answer) = $obj->version2;
-print "version2: Success=$success, Reply=$answer\n";
+($success, my $left, my $right) = $obj->volume;
+print "volume: Success=$success, Reply=$left/$right\n";
 
-#($success, $answer) = $obj->volume;
-#print "volume: Success=$success, Reply=", $answer->{left}, "/", $answer->{right}, "\n";
-
-($success, $answer) = $obj->authCheck1;
-print "authCheck1: Success=", $success,
-      ", epochTime=",  $answer->{epochTime},
-      ", deltaTime=",  $answer->{deltaTime},
-      ", authWindow=", $answer->{authWindow},
-      ", agentIP=",    $answer->{agentIP},
-      ", peerIP=",     $answer->{peerIP},
-      "\n";
-
-my ($s, $epochTime, $deltaTime, $authWindow, $agentIP, $peerIP) = $obj->authCheck2;
-print "authCheck2: Success=", $s,
+my ($s, $epochTime, $deltaTime, $authWindow, $agentIP, $peerIP) = $obj->authCheck;
+print "authCheck: Success=", $s,
       ", epochTime=",  $epochTime,
       ", deltaTime=",  $deltaTime,
       ", authWindow=", $authWindow,
@@ -42,7 +30,7 @@ print "authCheck2: Success=", $s,
 ($success, $answer) = $obj->play('');
 if ($success) {
     print "play succeeded!\n  List of sounds returned:\n";
-    foreach my $sound ( @{$answer->{soundList}} ) {
+    foreach my $sound ( @$answer ) {
                 print "    $sound\n";
     }
 }
@@ -92,20 +80,7 @@ sub new {
 #######################################################################
 #######################################################################
 #######################################################################
-sub version1 {
-    my $self = shift;
-    
-    my $soapObj = $self->{soapObj};
-
-    my $response = $soapObj->version( Utilities::authentication($self) );
-
-    if ($response->fault) {
-        return wantarray ? (0, $response->faultstring) : 0;
-        }
-    return wantarray ? (1, $response->method) : 1;
-}
-
-sub version2 {
+sub version {
     my $self = shift;
     
     my $soapObj = $self->{soapObj};
@@ -119,35 +94,22 @@ sub version2 {
 }
 #######################################################################
 sub volume {
-    my ($self, $volume) = @_;
+    my ($self, $newVol) = @_;
     
     my $soapObj = $self->{soapObj};
   
-    my $response = $soapObj->volume( Utilities::authentication($self) );
+    my $response = $soapObj->volume( Utilities::authentication($self),
+                                     SOAP::Data->type('int')->name(newVolume => $newVol));
 
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;
         }
-    return wantarray ? (1, $response->method) : 1;
+    return wantarray ? (1, $response->method->{left}, $response->method->{right}) : 1;
 
 }
 
 #######################################################################
-sub authCheck1 {
-    my $self = shift;
-
-    my $soapObj = $self->{soapObj};
-
-    my $response = $soapObj->authCheck( Utilities::authentication($self) );
-
-    if ($response->fault) {
-        return wantarray ? (0, $response->faultstring) : 0;
-        }
-    return wantarray ? (1, $response->method) : 1;
-
-}
-
-sub authCheck2 {
+sub authCheck {
     my $self = shift;
 
     my $soapObj = $self->{soapObj};
@@ -174,7 +136,7 @@ sub play {
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;
         }
-    return wantarray ? (1, $response->method) : 1;
+    return wantarray ? (1, $response->method->{soundList}) : 1;
 
 }
 
