@@ -12,6 +12,18 @@
 # Written by Greg Bloom (original HTTP-based version) and
 # Forrest Thiessen (SOAP-based version with expanded capabilities)
 
+# In progress for version 2.1:
+# - Beep repetition
+# - Out of range volume level checks
+# - killName
+# - Add a "reportAll" method to CsaAgent that returns processes,
+#   volume level, idle time, boot time, CD present, blockInput status, etc.
+# - See if authenticate method of bypassing null parameter problem will
+#   work for other subs
+# - drives command shows some serial numbers as negative; maybe it
+#   should be displayed as an unsigned integer instead of signed?
+
+
 use strict;
 
 our $VERSION = '2.1.0b1';
@@ -272,11 +284,16 @@ sub ps {
 #######################################################################
 
 #######################################################################
-# poll: Returns information about currently running processes in three
-#   - Add a "poll" method to CsaAgent that returns processes,
-#     volume level, idle time, boot time, CD present, blockInput status, etc.
-#     "poll" would be used by ShowGames2 scans, instead of "ps"
-sub poll {
+# reportAll: Returns lots of information about what's going on on the
+#            PC running CsaAgent.  This is intended primarily for use
+#            by a management program that periodically polls all
+#            CsaAgents.
+#   - processes
+#   - volume level
+#   - idle time
+#   - boot time
+#   - blockInput status
+sub reportAll {
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
 
@@ -285,9 +302,30 @@ sub poll {
 #######################################################################
 
 #######################################################################
-# kill: Send kill signal to all processes in the "pidList" array
-#       argument.
-sub kill {
+# killPID: Send kill signal to all processes with Process IDs (PIDs) in
+#          the "pidList" array argument.
+sub killPID {
+    my $failed = 0;
+    my @pidList;
+    
+    my $envelope = pop;
+    CsaUtil::authenticate($envelope);
+    
+    (@_ > 1) or die "kill: No processes specified to kill"; 
+    my $pidListRef = $envelope->method->{pidList};
+    if (defined $pidListRef) {@pidList = @{$pidListRef};}
+    else {die "No processes specified to kill";}
+
+    die "kill: Some specified processes could not be killed"
+        if kill(9, @pidList) < @pidList;
+    return;
+}
+#######################################################################
+
+#######################################################################
+# killName: Send kill signal to all processes whose names are given
+#           in the "procNames" array argument.
+sub killName {
     my $failed = 0;
     my @pidList;
     
@@ -335,8 +373,9 @@ sub idle {
 #######################################################################
 # volume: Set volume level.  Regardless of whether or not a new volume
 #         level is specified, the left/right volume levels will be
-#         returned. Volume levels are in the range 0..255.  (Uses
-#         Win32::API method because Win32::Sound is broken).
+#         returned. Volume levels are in the range 0..255; makes no
+#         change if new volume is out of range.  (Uses Win32::API
+#         method because Win32::Sound is broken).
 sub volume {
     my $envelope = pop;
     CsaUtil::authenticate($envelope);
