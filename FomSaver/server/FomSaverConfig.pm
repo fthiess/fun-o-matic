@@ -99,6 +99,15 @@ sub new
                          "Command and Conquer Generals Data" => 1,
                 },
             },
+            
+            "CNC Generals Zero Hour" =>
+            {
+                "manifest" =>
+                {
+                    "C:\\Documents and Settings\\PCUSER\\My Documents\\".
+                         "Command and Conquer Generals Zero Hour Data" => 1,
+                },
+            },
 
             "Doom3" =>
             {
@@ -147,13 +156,13 @@ sub new
                 },
             },
 
-            "Steam" =>
-            {
-                "manifest" =>
-                {
-                    "C:\\Program Files\\Steam\\config" => 1,
-                },
-            },
+            #"Steam" =>
+            #{
+            #    "manifest" =>
+            #    {
+            #        "C:\\Program Files\\Steam\\config" => 1,
+            #    },
+            #},
 
             "UT 2003" =>
             {
@@ -174,6 +183,97 @@ sub new
                     "C:\\Program Files\\Warcraft III\\replay" => 1,
                 },
             },
+            
+            "Diablo II" =>
+            {
+                "manifest" =>
+                {
+                    "C:\\Program Files\\Diablo II\\save" => 1,
+                },
+            },
+            
+            "Sims 2" =>
+            {
+                "manifest" =>
+                {
+                    "C:\\Documents and Settings\\PCUSER\\My Documents\\EA Games\\The Sims 2" => 1,
+                },
+            },
+            
+            "Rise of Nations" =>
+            {
+                "manifest" =>
+                {
+                    "C:\\Documents and Settings\\PCUSER\\My Documents\\My Games\\Rise of Nations" => 1,
+                },
+            },
+            
+            "AVP2" =>
+            {
+                "manifest" =>
+                {
+                    "C:\\Program Files\\Fox\\Aliens vs. Predator 2\\Save" => 1,
+                    "C:\\Program Files\\Fox\\Aliens vs. Predator 2\\Profiles" => 1,
+                },
+            },
+            
+            "Star Wars Battlefront" =>
+            {
+                "manifest" =>
+                {
+                    "C:\\Program Files\\Lucas Arts\\Star Wars Battlefront\\GameData\\SaveGames" => 1,
+                },
+            },
+            
+            "Full Spectrum Warrior" =>
+            {
+                "manifest" =>
+                {
+                    "C:\\Program Files\\THQ\\Pandemic Studios\\Full Spectrum Warrior\\Saves" => 1,
+                    "C:\\Program Files\\THQ\\Pandemic Studios\\Full Spectrum Warrior\\Profiles-Settings" => 1,
+                },
+            },
+            
+            "Ventrilo" =>
+            {
+                "manifest" =>
+                {
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\Ventrilo" => 1,
+                },
+            },
+            
+            "mIRC" =>
+            {
+                "manifest" =>
+                {
+                    "C:\\Program Files\\mIRC\\mirc.ini" => 1,
+                },
+            },
+            
+            "AIM" =>
+            {
+                "manifest" =>
+                {
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\Aim" => 1,
+                },
+            },
+            
+            "MSN Messenger" =>
+            {
+                "manifest" =>
+                {
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\Microsoft\\Windows Messenger" => 1,
+                },
+            },
+            
+            "Gaim" =>
+            {
+                "manifest" =>
+                {
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\.gaim" => 1,
+                },
+            },
+            
         },
     };
 
