@@ -472,18 +472,51 @@ if (param('Execute')) {
     print "Working . . .";
     $totalStartTime = [gettimeofday];
 
+    print start_div({class=>'results'});
+
     # Some commands that don't interact with CsaAgent run slower
     # if multithreaded (like 'wakeUp') or are dangerous because they
     # use shared data structures (like 'setMode'); so, we catch those
     # here and run them in a single thread, instead
-    if ($command eq 'wakeUp' or
-        $command eq 'setMode') {
-            print br, hr;
-            foreach my $stn (@actOn) {
-                $stn =~ s/,$//;
-                print h1("Result from " . $stationInfo[$stn][0]);
-                print execMethod($stn, $command, $arg1, $arg2, $arg3);
-            }
+    if ($command eq 'wakeUp') {
+        print br, hr, h1("Results:");
+        foreach my $stn (@actOn) {
+            $stn =~ s/,$//;
+            print WakeUp( $stationInfo[$stn][2] ), br;
+        }
+    }
+    elsif ($command eq 'setMode') {
+        print br, hr;
+        
+        my $newMode;
+        if ($arg1 eq 'M') {
+            $newMode = 'Maintenance';
+        }
+        elsif ($arg1 eq 'N') {
+            $newMode = 'No Charge';
+        }
+        else {
+            $newMode = 'Available';
+        }
+
+        my $pcMode = new Config::Properties();
+        
+        open MODES, "< $showGamesDir/$modeFile"
+            or die "unable to open mode file $showGamesDir/$modeFile for writing";
+        $pcMode->load(*MODES);
+        close MODES;
+        
+        foreach my $stn (@actOn) {
+            $stn =~ s/,$//;
+            $pcMode->setProperty(lc($stationInfo[$stn][0]), $newMode);
+        }
+        
+        open MODES, "> $showGamesDir/$modeFile"
+            or die "unable to open mode file $showGamesDir/$modeFile for writing";
+        $pcMode->store(*MODES, "Station availability as set by Hog");
+        close MODES;
+        
+        print "Selected stations now set to $newMode", br;
     }
     
     # Run everything else multi-threaded
@@ -512,6 +545,7 @@ if (param('Execute')) {
         }
     }
     
+    print end_div;
     print i("Total execution time: ", tv_interval( $totalStartTime ), " seconds"), br;
     # For some reason we're getting error "xxx.play is not a function, on SOME browsers
     #print javascript( "PlaySound('allDone')" ) if defined $allDoneSnd;
@@ -709,10 +743,6 @@ sub execMethod {
     elsif ($command eq 'identify') {
         my $success = $csa->say($pcName);
         $output = $success ? "identify succeeded" : "identify FAILED";
-    }
-    ###########################################################
-    elsif ($command eq 'wakeUp') {
-        $output = WakeUp( $stationInfo[$stn][2] );
     }
     ###########################################################
     elsif ($command eq 'ping') {
