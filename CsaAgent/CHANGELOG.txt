@@ -1,0 +1,49 @@
+CsaAgent Change Log:
+
+2.1.0 (TBD):
+ - Added argument to beep method to specify repetitions
+ - Changed name of "kill" method to "killPID"
+ - Added the following methods: killName, reportAll
+ - Got rid of msgBox method: philosophy of CsaAgent isn't
+   compatible with doing user interface things
+ - Make volume method take to action if new volume is out of range,
+   rather than just setting volume to 0 or 255 (to be more resilient
+   in the face of a Hog user inadvertently leaving an argument
+   in place from a previous command).
+ - Made authentication subroutine bypass all processing (instead of
+   most processing) if authentication is disabled.
+
+
+2.0.2 (18 May 2004):
+ - Changed "ps" method so it now returns process name and memory usage
+   in addition to everything else.
+ - Changed some error messages to it was more clear where they were coming
+   from.
+ - Changed "play" method so that a null argument is treated the same
+   as no argument.
+ - Fixed bug involving writing updated config file when there are no
+   config parameters.
+ - Changed authentication subroutine to use high resolution time, since
+   it turned out to be possible to receive more than one command per
+   second.
+
+
+2.0.1 (6 May 2004):
+ - Fixed problem with how local IP address determined that was
+   causing authentication failures
+ - Expanded default authWindow to 5 minutes
+ - Added "authCheck" method to aid troubleshooting
+
+
+2.0.0 (3 May 2004): Written by Forrest Thiessen (thiessen@cyberscapearena.com)
+ - Renamed from "CsaClient" to "CsaAgent"
+ - Changed interface from HTTP to SOAP
+ - Persistent, remotely changable, and encrypted, agent configuration
+ - Cryptographic authentication of commands
+ - Security warnings logged to a remote syslog server
+ - New functions: idle, beep, drives, getFiles, blockInput, msgBox
+ - Fixed volume function so that it works correctly
+ - Added compression on large agent responses
+ - More error checking, so that failures will be both graceful and reported
+
+1.x (XXX - 26 Dec 2003): Written by Gregory Bloom (Gregory.Bloom@gmail.com)
