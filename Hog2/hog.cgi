@@ -297,7 +297,7 @@ close USAGE;
 #######################################################################
 
 print header,
-      start_html({title=>'Hand o' God II', bgcolor=>"\#B8B4DE"}),
+      start_html({title=>"Hand o' God II", bgcolor=>"\#B8B4DE"}),
       start_div({align=>center}),
       img({src=>"$rsrcDir/title.jpg"}),
       p;
