@@ -19,7 +19,8 @@ my ($newPlayerID, $newPlayerName, $newPlayerTeam);
 my (@players, %pid2upid);
 
 my %bots;
-my @botsOnTeam = (0,0,0);
+my @botsOnTeam   = (0,0,0);
+my @humansOnTeam = (0,0,0);
 
 my %vehicles;
 
@@ -91,6 +92,7 @@ my %radioMessage = ( 1 => 'Roger',
                     49 => 'Go go go!',
                     # The following is not a regular F-Key messages
                     59 => 'Spotter calling for artillery',
+                    51 => 'UNKNOWN RADIO MESSAGE #51',
                    );
 
 
@@ -303,6 +305,8 @@ sub eventCreatePlayer {
     $newPlayerName = $parameters{name};
     $newPlayerTeam = $parameters{team};
     
+    $humansOnTeam[$newPlayerTeam]++;
+    
     printTime($currentTime);
     print "$newPlayerName created.\n";
     
@@ -379,6 +383,11 @@ sub eventSetTeam {
     return if $player > 150;
     my $upid = $pid2upid{ $parameters{player_id} };
     $players[$upid]{team} = $parameters{team};
+    
+    my $newTeam = $parameters{team};
+    $humansOnTeam[$newTeam]++;
+    $humansOnTeam[ 3 - $newTeam ]--;
+    
     printTime($currentTime);
     print "Player ", $players[$upid]{name}," changed teams.\n";
     return;
@@ -396,8 +405,11 @@ sub eventChangePlayerName {
 sub eventDestroyPlayer {
     my $pid = $parameters{player_id};
     if ($pid < 150) {  # Human
-        printTime($currentTime);
         my $upid = $pid2upid{$pid};
+        
+        $humansOnTeam[ $players[$upid]{team} ]--;
+        
+        printTime($currentTime);
         print $players[$upid]{name}, " destroyed.\n";
         delete $pid2upid{$pid};
     }
@@ -468,6 +480,8 @@ sub printTime {
     my $min  = int($now / 60);
     my $sec  = int($now - 60*$min);
     my $frac = int(100*($now - 60*$min - $sec));
-    printf '%3d:%02d.%02d - ', $min, $sec, $frac;
+    #printf '%3d:%02d.%02d - ', $min, $sec, $frac;
+    printf '%3d:%02d.%02d (%2d/%2d %2d/%2d) - ',
+        $min, $sec, $frac, $humansOnTeam[1], $botsOnTeam[1], $humansOnTeam[2], $botsOnTeam[2];
     return;
 }
