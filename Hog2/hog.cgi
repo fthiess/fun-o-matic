@@ -854,7 +854,7 @@ sub WakeUp {
 #######################################################################
 sub JavaScript {
     my $output = "<script type=\"text/javascript\"><!-- Begin\n";
-    $output .= @_;
-    $output .= "\n//  End --></script>\n";
+    map {$output .= "$_\n"} @_;
+    $output .= "//  End --></script>\n";
     return $output;
 }
