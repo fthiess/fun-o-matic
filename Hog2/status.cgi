@@ -189,7 +189,7 @@ qx{/usr/bin/rrdtool graph customers.png \\
     --vertical-label="Stations" \\
     DEF:a="/var/www/html/cacti/rra/louie_currentlyactive_31.rrd":CurrentlyActive:AVERAGE \\
     AREA:a#0000FF:"Stations"  \\
-    GPRINT:a:LAST:\"Current\\:%8.2lf %s\"
+    GPRINT:a:LAST:"Current\\:%8.2lf %s"
 };
 
 # Create graph showing router traffic versus time
@@ -234,14 +234,14 @@ qx{/usr/bin/rrdtool graph traffic.png \\
     DEF:b="/var/www/html/cacti/rra/router_traffic_in_15.rrd":traffic_out:AVERAGE \\
     CDEF:cdefa=a,8,* \\
     CDEF:cdefe=b,8,* \\
-    AREA:cdefa#00CF00:\"Inbound\"  \\
-    GPRINT:cdefa:LAST:\" Current\\:%8.2lf %s\"  \\
-    GPRINT:cdefa:AVERAGE:\"Average\\:%8.2lf %s\"  \\
-    GPRINT:cdefa:MAX:\"Maximum\\:%8.2lf %s\\n\"  \\
-    LINE1:cdefe#002A97:\"Outbound\"  \\
-    GPRINT:cdefe:LAST:\"Current\\:%8.2lf %s\"  \\
-    GPRINT:cdefe:AVERAGE:\"Average\\:%8.2lf %s\"  \\
-    GPRINT:cdefe:MAX:\"Maximum\\:%8.2lf %s\"
+    AREA:cdefa#00CF00:"Inbound"  \\
+    GPRINT:cdefa:LAST:" Current\\:%8.2lf %s"  \\
+    GPRINT:cdefa:AVERAGE:"Average\\:%8.2lf %s"  \\
+    GPRINT:cdefa:MAX:"Maximum\\:%8.2lf %s\\n"  \\
+    LINE1:cdefe#002A97:"Outbound"  \\
+    GPRINT:cdefe:LAST:"Current\\:%8.2lf %s"  \\
+    GPRINT:cdefe:AVERAGE:"Average\\:%8.2lf %s"  \\
+    GPRINT:cdefe:MAX:"Maximum\\:%8.2lf %s"
 };
 
 print <<END;
