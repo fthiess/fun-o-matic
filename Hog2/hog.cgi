@@ -9,11 +9,8 @@
 # Note: Because this program uses threading, it's unlikely to work correctly on Windows
 
 # Development Notes:
-# - Add (non-Csa) mode setting function
 # - Vertically align process names in grid when a station has more than one running
 # - Periodically (at ShowGames scan rate) refresh the display, but keep all form settings
-# - Display time since last ShowGames scan
-# - Add a refresh button
 # - Do an alert before executing if multiple stations are checked (safety measure)
 # - Is there an easy, simple, and consistent way to integrate the sound playlist into the
 #   user interface, so available sounds show up as a pull-down menu for arg1?
@@ -434,7 +431,8 @@ print end_Tr;
 print end_table;
 
 print p,
-      submit(name=>'Execute'), " ",
+      submit({name=>'Execute', value=>'Execute'}), " ",
+      submit({name=>'Refresh', value=>'Refresh'}), " ",
       button({name=>'Check All', onClick=>'CheckAll(document.cmdEntry.actOn)'}), " ",
       button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'}), br, br, "\n";
 
@@ -485,7 +483,7 @@ print javascript( 'UpdateHelp(document.cmdEntry.command)' );
 # And here's where we execute the commands the user has selected
 #######################################################################
 
-if (param()) {
+if (param('Execute')) {
     my @actOn   = sort { $a <=> $b } param('actOn');
     my $command = param('command');
     my $arg1    = param('arg1');  undef $arg1 if $arg1 eq '';
@@ -494,7 +492,7 @@ if (param()) {
     
     # Turn off output buffering so we get real-time output from here on
     $| = 1;
-    
+
     # Run the method on each requested station in different threads
     print "Working . . .";
     $totalStartTime = [gettimeofday];
