@@ -318,7 +318,7 @@ print start_javascript(),
       "var arg2Desc = new Array()\n",
       "var arg3Desc = new Array()\n";
 
-for (my $i=1; $i <= @hogCmds; $i++) {
+for (my $i=1; $i <= scalar @hogCmds; $i++) {
     #next if not scalar @{$hogCmds[$i]};
     print "cmdDesc[$i]=\"$hogCmds[$i][1]\"\n";
     print "arg1Desc[$i]=\"$hogCmds[$i][2]\"\n";
