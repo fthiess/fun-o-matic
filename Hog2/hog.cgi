@@ -447,7 +447,7 @@ print end_Tr;
 print end_table;
 
 print p,
-      submit({name=>'Execute', value=>'Execute', onClick=>"javascript: return SafetyCheck"}), " ",
+      submit({name=>'Execute', value=>'Execute', onClick=>"return SafetyCheck()"}), " ",
       submit({name=>'Refresh', value=>'Refresh'}), " ",
       button({name=>'Check All', onClick=>'CheckAll(document.cmdEntry.actOn)'}), " ",
       button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'}), br, br, "\n";
