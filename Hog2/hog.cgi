@@ -404,7 +404,7 @@ print td( {width=>'200'},
 print td( textfield('arg1') ), td( textfield('arg2') ), td( textfield('arg3') ), "\n";
 print end_Tr;
 
-print start_Tr({class='helpText'});
+print start_Tr({class=>'helpText'});
 print td( span({id=>'cmdHelp',  align=>'left'}, '') ),
       td( span({id=>'arg1Help', align=>'left'}, '') ),
       td( span({id=>'arg2Help', align=>'left'}, '') ),
