@@ -1,0 +1,45 @@
+CsaSave Development Notes
+
+Bugs to Fix:
+- It doesn't work!!! (See below for more info)
+
+
+
+Minor Modifications Planned:
+- Change progress/completion messages to be more user friendly.
+- Change scrolling text during checkout/in to a progress bar?
+- Status widget should not be editable.
+- Check to see if user has ever checked-in with CsaSave before
+  (add field to auth database?); if not, disable Check-Out button.
+- Logging of check-ins and check-outs on the server, along with
+  IP address of client, and maybe bytes transferred?
+
+
+Major Modifications Planned:
+- Add support for Steam games; probably requires looking at timestamps to
+  on check-in to figure out which license was assigned by CAS.
+- Make it work from home: Requires. . .
+  - Move authentication to server, execute via SOAP, and make the transaction
+    secure (no need for file copies to be secure).
+  - Compress transferred files (currently running around 11MB per user,
+    probably too much for home use)
+  - Have to read registry to see where games are installed on client
+
+  
+  
+Games to Add Check-In/Check-Out For:
+- Yahoo Messenger (doesn't seem to store config in files?)
+- WC3 Frozen Thrown (see if it's different than regular WC3)
+- America's Army
+- Joint Operations
+
+
+WHAT'S WRONG?
+
+On initial check-in of a new user, EVERYTHING gets checked in.  That may be ok,
+but if you then make some changes and check-in again, EVERYTHING gets checked
+in a second time.
+
+If you then move to a different PC and try to check out, CsaSave authenticates
+but then nothing is checkout out, and it reports check-out is complete.
+
