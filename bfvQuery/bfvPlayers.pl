@@ -28,8 +28,6 @@ print "Query sent\n";
 my $buffer;
 my $result;
 
-#$socket->recv($buffer, 8192);
-
 eval {
    local $SIG{ALRM} = sub { die "timeout\n" };
    print "In Eval/Receive cycle\n";
