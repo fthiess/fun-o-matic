@@ -216,11 +216,17 @@ qx{/usr/bin/rrdtool graph traffic.png \\
 #END
 
 print table({id=>'charts'},
-	    Tr(td(img{src=>'customers.png'}),
-	       td({rowspan=>2}, img{src=>'/webcam/video.jpg'}),
+	    Tr( td( img{src=>'customers.png',
+			alt=>'Graph of customers versus time',
+			width=>441, height=>162} ),
+	        td( {rowspan=>2}, img{src=>'/webcam/video.jpg',
+				      alt=>'Webcam photo',
+				      width=>352, height=>240} ),
 	      ),
-	    Tr(td(img{src=>'traffing.png'})),
-	   );
+	    Tr( td( img{src=>'traffing.png',
+			alt=>'Router traffic graph',
+			width=>442, height=>162} ) ),
+	   ), "\n";
 
 #######################################################################
 # Now print the game station grid
