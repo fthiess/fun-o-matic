@@ -4,26 +4,35 @@
 #######################################################################
 # CGI User interface for bfXML
 #######################################################################
-
-
 use strict;
 
 use CGI qw/:standard/;
 use DBI;
+use GD;
 
-my $myURL = url;
-
+#######################################################################
+# Installation-Specific Parameters
+#######################################################################
 my $dbServer = 'louie.cyberscapearena.net';
 my $db       = 'bfXML';
 my $dbUser   = 'bfXML';
 my $dbPass   = 'CHANGE_ME';
 
+my $mapDir = 'mapImages/';       # Directory containing map images for kill maps
+my $resultFile = 'killMap.png';  # File kill maps will be saved into
+
 my $team1Color   = '#ffeeee';
 my $team2Color   = '#eeeeff';
 my $neutralColor = '#eeeeee';
+#######################################################################
+
 
 my $sortDes = '<font>&#9650;</font>';  # Up-triangle character
 my $sortAsc = '<font>&#9660;</font>';  # Down-triangle character
+
+my $myURL = url;
+
+my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass, {RaiseError => 1});
 
 print header, start_html('bfXML Game Statistics');
 print h5('NOTICE: This is pre-alpha software; it is still missing planned features');
@@ -48,13 +57,14 @@ else {
     print h1('Don\'t recognize command');
 }
 
+$dbh->disconnect;
+
 print end_html;
+
 exit;
 
 #######################################################################
 sub playerList {
-    
-    my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass, {RaiseError => 1});
     
     my $sth1;
     $sth1 = $dbh->prepare('SELECT playerID, name, clanID, lastSeen, score, hk, bk, sk, tk,
@@ -124,7 +134,6 @@ HEADER
     print "</table></font>\n";
     $sth1->finish;
     
-    $dbh->disconnect;
     return;
 }
 
@@ -384,7 +393,11 @@ HEADER
     print hr, h1('Round Chat Log:');
     print textarea({name=>'Chat Log', default=>$chatLog, rows=>20, cols=>80});
     
-    print hr, h1('More cool stuff will go here later');
+    print hr, h1('Kill Map:');
+    killMap($roundID);
+    print img{src=>$resultFile};
+    
+    print hr, h1('More cool stuff will go here later (like a cross-kill grid and range chart');
     return;
 }
 
@@ -397,4 +410,104 @@ sub Hms {
     my $min = $time % 60;
     my $hrs = int($time/60);
     return (sprintf "%3d:%02d:%02d", $hrs, $min, $sec);
+}
+
+#######################################################################
+# Subroutine to plot a kill map
+#######################################################################
+sub killMap { 
+    my ($vx, $vy, $vz);
+    my $victimColor;
+    my ($px, $pz);
+
+    my $roundID = shift @ARGV;
+    
+    my $sth1;
+    
+    $sth1 = $dbh->prepare("SELECT map
+                           FROM rounds
+                           WHERE roundID = $roundID");
+    $sth1->execute;
+    
+    my $mapName = $sth1->fetchrow_array;
+    $sth1->finish;
+    
+    my $sth2;
+    $sth2 = $dbh->prepare("SELECT mapPicFile, xzScale, xOffset, zOffset
+                           FROM maps
+                           WHERE map = \'$mapName\'");
+    $sth2->execute;
+    
+    my ($mapPicFile, $xzScale, $xOffset, $zOffset) = $sth2->fetchrow_array;
+    $sth2->finish;
+    
+    # Load the map file
+    GD::Image->trueColor(1);
+    my $map = new GD::Image($mapDir.$mapPicFile) or die;
+    
+    my ($mapSizeX, $mapSizeZ) = $map->getBounds;
+    
+    # Set up some colors to use
+    
+    my $black = $map->colorAllocate(0,0,0);    # background color
+    my $red   = $map->colorAllocate(255,0,0);
+    my $blue  = $map->colorAllocate(0,0,255);
+    
+    # Set up the icon to be used to plot victim locations
+    # (use "X" for any pixel to be plotted, and use any
+    # other non-whitespace (e.g. "-") for any pixels not to plot;
+    # note that the icon must be square!)
+    my $icon = 'XXX
+                XXX
+                XXX';
+    
+    $icon =~ s/\s//g;    # Remove whitespace from icon code
+    my $iconSide = sqrt( length($icon) );
+    
+    my $sth3;
+    
+    $sth3 = $dbh->prepare("SELECT victimTeam, victimCoord
+                           FROM kills
+                           WHERE roundID = $roundID");
+    
+    my ($killerID, $killerTeam, $killerCoord, $victimID, $victimTeam, $victimCoord);
+    
+    $sth3->execute;
+    
+    $sth3->bind_col( 1, \$victimTeam);
+    $sth3->bind_col( 2, \$victimCoord);
+    
+    while ($sth3->fetch) {
+        ($vx, $vy, $vz) = split /\//, $victimCoord;
+    
+        # Calculate centerpoint of icon on map
+        $px = int(($vx - $xOffset) * $mapSizeX / $xzScale + 0.5);
+        $pz = int(($xzScale + $zOffset - $vz) * $mapSizeZ / $xzScale + 0.5);
+        $victimColor = ($victimTeam eq 1 ? $red : $blue);
+    
+        # Plot the icon ; see if there's a more elegant way to do this
+        my $iconIndex = -1;
+        for (my $iz = $pz - int($iconSide/2); $iz < $pz + int($iconSide/2) + 1; $iz++) {
+            last if $iz >= $mapSizeZ;
+            if ($iz >= 0) {
+                for (my $ix = $px - int($iconSide/2); $ix < $px + int($iconSide/2) + 1; $ix++) {
+                    $iconIndex++;
+                    next if $ix < 0;
+                    next if $ix >= $mapSizeX;  # We could do 'last', but iconIndex would be screwed up
+                    $map->setPixel($ix, $iz, $victimColor) if (substr $icon, $iconIndex, 1) eq 'X';
+                }
+            }
+        }
+    }
+    
+    $sth3->finish;
+    
+    # Write the manipulated image back out to a file
+    print "Ready to output map to $resultFile\n";
+    open OUTPUT, ">$resultFile";
+    binmode OUTPUT;
+    print OUTPUT $map->png;
+    close OUTPUT;
+    
+    return;
 }
