@@ -33,7 +33,12 @@
 # Development Notes:
 #
 # To Be Done:
-# - Write parse results to MySQL
+# - Fix absolute vs. relative dates
+# - Build chatlog and save to database
+# - Score decay
+# - Handle banned players and banned names
+# - Command-line parameters
+# - Less than minTime handled correctly? We won't get ref to non-existent players?
 # - Read settings from a config file (Config::Properties ?)
 # - Monitor a folder for new completed log files
 # - Handicaping: make kills/deaths of better players worth more
@@ -905,7 +910,7 @@ sub printTime {
 #######################################################################
 # Utility to dump round data to the database
 sub dbWrite {
-    my ($sth1, $sth2, $sth3, $sth4, $sth5, $sth6);
+    my ($sth1, $sth2, $sth3, $sth5, $sth4, $sth6);
     my ($ppid, $pLastSeen, $pScore, $pHK, $pBK, $pSK, $pTK, $pDeaths, $pFC, $pCTF, $pAlive, $pSkill, $pRounds);
     my $skill;
     
@@ -928,15 +933,15 @@ sub dbWrite {
                                 deaths, fc, ctf, alive, skill, rounds
                             FROM players WHERE UPPER(name) = UPPER(?)');
     $sth3 = $dbh->prepare('INSERT INTO players (name) VALUES (?)');
-    $sth4 = $dbh->prepare('INSERT INTO stats
+    $sth4 = $dbh->prepare('UPDATE players
+                            SET lastSeen=?, score=?, hk=?, bk=?, sk=?, tk=?,
+                                deaths=?, fc=?, ctf=?, alive=?, skill=?, rounds=?
+                            WHERE playerID = ?');
+    $sth5 = $dbh->prepare('INSERT INTO stats
                                 (roundID, playerID, keyHash,
                                  score, hk, bk, sk, tk, deaths, fc, ctf,
                                  alive, skill, station)
                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-    $sth5 = $dbh->prepare('UPDATE players SET
-                                lastSeen=?, score=?, hk=?, bk=?, sk=?, tk=?,
-                                deaths=?, fc=?, ctf=?, alive=?, skill=?, rounds=?
-                            WHERE playerID = ?');
     $sth6 = $dbh->prepare('INSERT INTO kills
                                 (roundID, timestamp,
                                  killerID, killerCoord,
@@ -1000,9 +1005,9 @@ sub dbWrite {
             $sth2->bind_col(10, \$pCTF);
             $sth2->bind_col(11, \$pAlive);
             $sth2->bind_col(12, \$pSkill);
-            $sth2->bind_col(12, \$pRounds);
+            $sth2->bind_col(13, \$pRounds);
             $sth2->fetch;
-            $players[$i]{ppid} = $ppid;
+            $players[$i]{ppid} = $ppid;  # This is used later when writing the "kills" table
             print "Found Player ", $players[$i]{name}, " in database, ppid=$ppid\n";
         }
         else {
@@ -1028,51 +1033,54 @@ sub dbWrite {
                  * $mf / $alive;
         $skill *= $lb if defined $localPC and $skill > 0;
         
-        # Copy player stats from this round into the "stats" table
-        $sth4->bind_param( 1, $roundID,                            SQL_INTEGER);
-        $sth4->bind_param( 2, $ppid,                               SQL_INTEGER);
-        $sth4->bind_param( 3, $players[$i]{keyHash},               SQL_VARCHAR);
-        $sth4->bind_param( 4, $players[$i]{score},                 SQL_INTEGER);
-        $sth4->bind_param( 5, $players[$i]{humanKills},            SQL_INTEGER);
-        $sth4->bind_param( 6, $players[$i]{botKills},              SQL_INTEGER);
-        $sth4->bind_param( 7, $players[$i]{sks},                   SQL_INTEGER);
-        $sth4->bind_param( 8, $players[$i]{tks},                   SQL_INTEGER);
-        $sth4->bind_param( 9, $players[$i]{deaths},                SQL_INTEGER);
-        $sth4->bind_param(10, $players[$i]{flags},                 SQL_INTEGER);
-        $sth4->bind_param(11, $players[$i]{CTF},                   SQL_INTEGER);
-        $sth4->bind_param(12, $players[$i]{aliveTime},             SQL_INTEGER);
-        $sth4->bind_param(13, $skill,                              SQL_FLOAT);
-        $sth4->bind_param(14, $localKeys{ $players[$i]{keyHash} }, SQL_VARCHAR);
+        
+        # Update the player's cumulative stats (Note: the cumulative stats stored
+        # in the "players" table are there for performance reasons only--so we
+        # don't need to do lots of queries and calculations every time someone
+        # wants to display stats.  The cumulative stats need to be updated
+        # periodically to account for the declining value of past games toward
+        # skill level and to correct for any "data rot" that may creep in.
+        $pLastSeen = $pLastSeen > $settings{logStartTime} ? $pLastSeen : $settings{logStartTime};
+        $sth4->bind_param( 1, $pLastSeen,                          SQL_INTEGER);
+        $sth4->bind_param( 2, $pScore  + $players[$i]{score},      SQL_INTEGER);
+        $sth4->bind_param( 3, $pHK     + $players[$i]{humanKills}, SQL_INTEGER);
+        $sth4->bind_param( 4, $pBK     + $players[$i]{botKills},   SQL_INTEGER);
+        $sth4->bind_param( 5, $pSK     + $players[$i]{sks},        SQL_INTEGER);
+        $sth4->bind_param( 6, $pTK     + $players[$i]{tks},        SQL_INTEGER);
+        $sth4->bind_param( 7, $pDeaths + $players[$i]{deaths},     SQL_INTEGER);
+        $sth4->bind_param( 8, $pFC     + $players[$i]{flags},      SQL_INTEGER);
+        $sth4->bind_param( 9, $pCTF    + $players[$i]{CTF},        SQL_INTEGER);
+        $sth4->bind_param(10, $pAlive  + $alive,                   SQL_FLOAT);
+        $sth4->bind_param(11, $pSkill  + $skill,                   SQL_FLOAT);
+        $sth4->bind_param(12, $pRounds + 1,                        SQL_INTEGER);
+        $sth4->bind_param(13, $ppid,                               SQL_INTEGER);
         
         $sth4->execute;
+        
+        # Copy player stats from this round into the "stats" table
+        $sth5->bind_param( 1, $roundID,                            SQL_INTEGER);
+        $sth5->bind_param( 2, $ppid,                               SQL_INTEGER);
+        $sth5->bind_param( 3, $players[$i]{keyHash},               SQL_VARCHAR);
+        $sth5->bind_param( 4, $players[$i]{score},                 SQL_INTEGER);
+        $sth5->bind_param( 5, $players[$i]{humanKills},            SQL_INTEGER);
+        $sth5->bind_param( 6, $players[$i]{botKills},              SQL_INTEGER);
+        $sth5->bind_param( 7, $players[$i]{sks},                   SQL_INTEGER);
+        $sth5->bind_param( 8, $players[$i]{tks},                   SQL_INTEGER);
+        $sth5->bind_param( 9, $players[$i]{deaths},                SQL_INTEGER);
+        $sth5->bind_param(10, $players[$i]{flags},                 SQL_INTEGER);
+        $sth5->bind_param(11, $players[$i]{CTF},                   SQL_INTEGER);
+        $sth5->bind_param(12, $players[$i]{aliveTime},             SQL_INTEGER);
+        $sth5->bind_param(13, $skill,                              SQL_FLOAT);
+        $sth5->bind_param(14, $localKeys{ $players[$i]{keyHash} }, SQL_VARCHAR);
+        
+        $sth5->execute;
     }
-    $sth2->finish;  $sth3->finish;  $sth4->finish;
+    $sth2->finish;  $sth3->finish;  $sth5->finish;  $sth4->finish;
     
-    # Update the player's cumulative stats (Note: the cumulative stats stored
-    # in the players table are there for performance reasons only--so we
-    # don't need to do lots of queries and calculations every time someone
-    # wants to display stats.  The cumulative stats need to be updated
-    # periodically to account for the declining value of past games toward
-    # skill level and to correct for any "data rot" that may creep in.
-
-    
-    
-    
+ 
     # Copy all the relevent kill data into the "kills" table
     #my ($killerName, $victimName);
     for (my $i=0; $i<@killData; $i++) {
-        #my $killer = $killData[$i][1];
-        #if ($killer < 150) { $killerName = $players[$killer]{name}; }
-        #else               { $killerName = "Robot " . $killer; }
-        #my ($kx, $ky, $kz) = split /\//, $killData[$i][2];
-        #        
-        #my $victim = $killData[$i][4];
-        #if ($victim < 150) { $victimName = $players[$victim]{name}; }
-        #else               { $victimName = "Robot " . $victim; }
-        #my ($vx, $vy, $vz) = split /\//, $killData[$i][5];
-        #
-        #my $range = sqrt( ($kx-$vx)**2 + ($ky-$vy)**2 + ($kz-$vz)**2 );
-        
         # This code finds the ppid for killer and victim, or -1 if they are bots
         my $killerID = $killData[$i][1] < 150 ? $players[$killData[$i][1]]{ppid} : -1;
         my $victimID = $killData[$i][4] < 150 ? $players[$killData[$i][4]]{ppid} : -1;
