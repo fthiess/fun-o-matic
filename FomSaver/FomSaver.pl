@@ -26,6 +26,7 @@
 #
 # Contributor(s):
 #   Gregory Bloom (Gregory.Bloom@gmail.com)
+#   Forrest Thiessen (thiessen@cyberscapearena.com)
 #
 # Alternatively, the contents of this file may be used under the terms of
 # either the GNU General Public License Version 2 or later (the "GPL"), or
@@ -56,7 +57,7 @@ use Win32;
 #$ENV{HTTP_proxy} = "http://localhost:5049/";   # Un-comment if debugging with SOAPscope
 
 
-# authentication db info
+# Authentication database parameters
 my $db = 'cyberscape';
 my $dbHost = 'louie.cyberscapearena.net';
 my $dbPort = '3306';
@@ -64,14 +65,14 @@ my $dbUser = 'CsaSave';
 my $dbPass = 'CHANGE_ME';
 my $connString = "DBI:mysql:database=$db;$dbHost:$dbPort";
 
-# FTP server info
+# FTP server parameters
 my $ftpServer = "cyberscapearena.net";
 my $ftpUser = "csasave";
 my $ftpPass = "CHANGE_ME";
 my $INET;
 my $FTP;
 
-# hash that holds file status for all known game files for this user
+# Hash that holds file status for all known game files for this user
 # on both server and client
 our ($configHash, $game);
 
@@ -87,7 +88,7 @@ my ($statusFrame, $status);
 my $Win32User = Win32::LoginName();
 
 
-# set null trap to prevent spurious ALRM signal from aborting
+# Set a null trap to prevent spurious ALRM signal from aborting
 sub catchAlrm 
 {
     my $signame = shift;
@@ -203,7 +204,7 @@ MainLoop();
 sub getUserConfig {
     statusOut("Fetching game save states from server");
 
-    # first fetch the current config file hash that defines supported games
+    # First fetch the current config file hash that defines supported games
     # and the locations of their files
     my $soapResponse = 
         SOAP::Lite ->
@@ -217,7 +218,7 @@ sub getUserConfig {
                   $soapResponse->faultcode. 
                   " ". $soapResponse->faultstring, "\n");
 
-        # re-enable buttons
+        # Re-enable buttons
         $checkInButton->configure(-state => 'normal');
         $checkOutButton->configure(-state => 'normal');
         $user->focus();
@@ -226,15 +227,15 @@ sub getUserConfig {
         return;
     }
 
-    # response from server okay, so get current state on local computer
+    # Response from server ok, so get current state on local computer
     else {
         #my $argHash = $soapResponse->method;
         #$configHash = $argHash->{config};
         $configHash = $soapResponse->method->{config};
 
-        # for each supported game, insert client dir tree info in config hash  
+        # For each supported game, insert client dir tree info in config hash  
         foreach $game (sort keys %{$configHash->{'games'}}) {
-            # localize any excluded targets already in the manifest
+            # Localize any excluded targets already in the manifest
             foreach my $target (sort keys %{$configHash->{'games'}->{$game}->{'manifest'}}) {
                 my $newTarget = $target;
                 $newTarget =~ s/PCUSER/$Win32User/g;
@@ -250,9 +251,9 @@ sub getUserConfig {
                 }
             }
 
-            # generate client dir tree
+            # Generate client dir tree
             foreach my $target (sort keys %{$configHash->{'games'}->{$game}->{'manifest'}}) {
-                # if it's a valid (non-blocked) target, add it to the dir tree
+                # If it's a valid (non-blocked) target, add it to the dir tree
                 if ($configHash->{'games'}->{$game}->{'manifest'}->{$target}) {
                     if (-d $target) {
                         $configHash->{'games'}->{$game}->{'client dir tree'}->
@@ -284,7 +285,7 @@ sub getTree
         foreach my $entity (readdir(DIRHANDLE)) {
             next if ($entity eq '.' or $entity eq '..');
 
-            # skip entities that are specifically designated invalid for xfer
+            # Skip entities that are specifically designated invalid for xfer
             next if (defined $configHash->{'games'}->{$game}->{'manifest'}->
                                 {"$target\\$entity"} &&
                      $configHash->{'games'}->{$game}->{'manifest'}->
@@ -306,7 +307,7 @@ sub getTree
         }
     }
 
-    # if we're doing a valid file, just store the stat for this file
+    # If we're doing a valid file, just store the stat for this file
     elsif ((not defined $configHash->{'games'}->{$game}->
                 {'manifest'}->{$target} or
             $configHash->{'games'}->{$game}->{'manifest'}->{$target}) and
@@ -331,15 +332,15 @@ sub getTree
 # the appropriate location on the SERVER
 #######################################################################
 sub checkIn {
-    # clear help message from status display
+    # Clear help message from status display
     clearStatus();
 
-    # verify login and password
+    # Verify login and password
     if (authenticateUser()) {
         # get current save state for this user on server
         getUserConfig();
 
-        # for each supported game, find files that are newer than server
+        # For each supported game, find files that are newer than server
         # version and check them in
         foreach $game (sort keys %{$configHash->{'games'}}) {
             traverseIn($configHash->{'games'}->{$game}->{'client dir tree'},
@@ -355,15 +356,15 @@ sub checkIn {
 # the appropriate location on the CLIENT
 #######################################################################
 sub checkOut {
-    # clear help message from status display
+    # Clear help message from status display
     clearStatus();
 
-    # verify login and password
+    # Verify login and password
     if (authenticateUser()) {
-        # get current save state for this user on server
+        # Get current save state for this user on server
         getUserConfig();
 
-        # for each supported game, find files that are newer on server
+        # For each supported game, find files that are newer on server
         # and check them out
         foreach $game (sort keys %{$configHash->{'games'}}) {
             traverseOut($configHash->{'games'}->
@@ -380,22 +381,22 @@ sub checkOut {
 # Subroutine to compare username and MD5 hash of password to DB entry
 #######################################################################
 sub authenticateUser {
-    # disable buttons
+    # Disable buttons--no double submissions, please
     $checkInButton->configure(-state => 'disabled');
     $checkOutButton->configure(-state => 'disabled');
     $top->update();
 
-    # get user/pass from GUI
+    # Get user/pass from GUI
     $csaUser = $user->get();
     $csaPass = $password->get();
 
-    # make connection to database
+    # Make connection to database
     my $dbh = DBI->connect($connString, $dbUser, $dbPass);
 
-    if (! $dbh) {
+    if (not $dbh) {
         statusOut("Unable to connect to the Cyberscape database. Reason: $DBI::errstr");
 
-        # re-enable buttons
+        # Re-enable buttons
         $checkInButton->configure(-state => 'normal');
         $checkOutButton->configure(-state => 'normal');
         $exitButton->configure(-state => 'active');
@@ -404,14 +405,15 @@ sub authenticateUser {
         return;
     }
 
-    # query for username and user_password
+    # We're using a PHP-Nuke user database for authentication, so
+    # query for field user_password
     my ($passHash) = $dbh->selectrow_array( 
         "SELECT user_password FROM nuke_users WHERE username=\'$csaUser\'");
 
-    # tidy up
+    # Tidy up
     $dbh->disconnect();
 
-    # compare against MD5 hash of user-supplied password
+    # Compare against MD5 hash of user-supplied password
     my $userHash = md5_hex($csaPass);
 
     if (defined $passHash and
@@ -423,7 +425,7 @@ sub authenticateUser {
     else {
         statusOut("User Authentication failed!");
 
-        # re-enable buttons
+        # Re-enable buttons
         $checkInButton->configure(-state => 'normal');
         $checkOutButton->configure(-state => 'normal');
         $user->focus();
@@ -449,7 +451,7 @@ sub traverseIn {
         my $clientEntity = $entity;
         my $serverEntity = mapClientToServer($entity);
 
-        # if a file exists on the client but not on the server, 
+        # If a file exists on the client but not on the server, 
         # or the local version is newer, check it in
         if (not exists $clientDirHash->{$clientEntity}->{'subdir'} and
             (not exists $serverDirHash->{$serverEntity} or 
@@ -459,12 +461,12 @@ sub traverseIn {
              putFile($clientEntity, $serverEntity);   
         }
 
-        # if we have a directory, recursively traverse it
+        # If we have a directory, recursively traverse it
         elsif (exists $clientDirHash->{$clientEntity}->{'subdir'}) {
             if (not exists $serverDirHash->{$serverEntity}) {
                 mkdirOnServer($serverEntity);
 
-                # add a dir hash stub so we don't get undef on further
+                # Add a dir hash stub so we don't get undef on further
                 # recursive traversal
                 $serverDirHash->{$serverEntity}->{'subdir'} = {};
             }
@@ -490,13 +492,13 @@ sub traverseOut {
         my $clientEntity = mapServerToClient($entity);
         my $serverEntity = $entity;
 
-        # skip forbidden entities (items in manifest with zero value)
+        # Skip forbidden entities (items in manifest with zero value)
         next if (exists $configHash->{"games"}->{$game}->{'manifest'}->
                             {$clientEntity} and
                       not $configHash->{"games"}->{$game}->{'manifest'}->
                             {$clientEntity});
 
-        # if a file exists on the server but not on the client, 
+        # If a file exists on the server but not on the client, 
         # or the server version is newer, check it out
         if (not exists $serverDirHash->{$serverEntity}->{"subdir"} and
             (not exists $clientDirHash->{$clientEntity} or 
@@ -505,20 +507,20 @@ sub traverseOut {
         {
             getFile($serverEntity, $clientEntity);   
 
-            # set current access and modification times to match server
+            # Set current access and modification times to match server
             utime ($serverDirHash->{$serverEntity}->{'atime'},
                    $serverDirHash->{$serverEntity}->{'mtime'},
                    $clientEntity);
         }
 
-        # we have a directory, recursively traverse it
+        # We have a directory, recursively traverse it
         elsif (exists $serverDirHash->{$serverEntity}->{'subdir'}) {
             if (not exists $clientDirHash->{$clientEntity}) {
                 if (not -d $clientEntity and not mkdirOnClient($clientEntity)) {
                     return;
                 }
 
-                # add a dir hash stub so we don't get undef on further
+                # Add a dir hash stub so we don't get undef on further
                 # recursive traversal
                 $clientDirHash->{$clientEntity}->{'subdir'} = {};
             }
@@ -572,14 +574,14 @@ sub getFile {
 
     my ($clientDir) = $clientFile =~ m{(.*\\)};
 
-    # make sure dir for this file exists before trying a put
+    # Make sure dir for this file exists before trying a put
     mkdirOnClient($clientDir);
 
     if (openFTP()) {
         statusOut(
          "Get file from $serverFile to $clientFile");
 
-        # get file
+        # Get file
         if (not $FTP->Get($serverFile, $clientFile, 0)) {
             statusOut("Failed to fetch $serverFile");
         }
@@ -596,13 +598,13 @@ sub putFile {
 
     my ($serverDir) = $serverFile =~ m{(.*/)};
 
-    # make sure dir for this file exists before trying a put
+    # Make sure dir for this file exists before trying a put
     mkdirOnServer($serverDir);
 
     if (openFTP()) {
         statusOut("Put file from $clientFile to $serverFile");
 
-        # put file
+        # Put file
         if (not $FTP->Put($clientFile, $serverFile)) {
             statusOut("Failed to put $clientFile");
         }
