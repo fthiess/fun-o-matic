@@ -23,10 +23,20 @@
 #   - Drives returns empty strings for null serial numbers; should
 #     return empty integers
 #   - Test shutdown
-#   - Add TLS (or other) authentication
+#   - Add authentication based on secret password and MD5 hashes and
+#     an ACL
+#   - Add an encrypted config file and the ability to remotely change
+#     its contents
+#   - Implement idle function
 #   - Function "play" looks in a hard-coded directory; could it look
 #     in a subdirectory of the directory containing the running
 #     CsaAgent instead?
+# Long-Term Improvements:
+#   - Change to Kerberos for authentication
+#   - Remote upgrade capability
+#   - Test interoperability with PHP, Python, Java, and .net
+#   - Create WSDL description
+#   - Find a way to keep CsaAgent locked in memory and responsive
 
 use strict;
 use SOAP::Lite;
@@ -84,23 +94,23 @@ sub version {
 #     Entries in each array with the same index correspond to the
 #     same process entity.
 sub ps {
-     my (@procId, @userTime, @path);
+    my (@procId, @userTime, @path);
 
-     my $pi = Win32::Process::Info->new();
-     my @info = $pi->GetProcInfo();
+    my $pi = Win32::Process::Info->new();
+    my @info = $pi->GetProcInfo();
 
-     my $index = 0;
-     foreach my $proc (@info) {
-          if (defined $proc->{ExecutablePath}) {
-               push @procId,   $proc->{Handle};
-               push @path,     $proc->{ExecutablePath};
-               push @userTime, $proc->{UserModeTime};
-          }
-     }
+    my $index = 0;
+    foreach my $proc (@info) {
+        if (defined $proc->{ExecutablePath}) {
+            push @procId,   $proc->{Handle};
+            push @path,     $proc->{ExecutablePath};
+            push @userTime, $proc->{UserModeTime};
+        }
+    }
 
-     return SOAP::Data -> name('procId'   => \@procId),
-	    SOAP::Data -> name('path'     => \@path),
-            SOAP::Data -> name('userTime' => \@userTime);
+    return SOAP::Data -> name('procId'   => \@procId),
+	   SOAP::Data -> name('path'     => \@path),
+           SOAP::Data -> name('userTime' => \@userTime);
 }
 #######################################################################
 
@@ -108,21 +118,18 @@ sub ps {
 # kill: Send kill signal to all processes in the "pidList" array
 #       argument.
 sub kill {
-     my $failed = 0;
+    my $success = 1;
 
-     (scalar(@_) > 2) || die "No processes specified to kill";
-     my @pidList = @{pop->method->{'pidList'}};
-     scalar(@pidList) || die "No processes specified to kill";
+    (@_ > 2) or die "No processes specified to kill";
+    my @pidList = @{pop->method->{'pidList'}};
+    @pidList or die "No processes specified to kill";
      
-     foreach my $proc (@pidList) {
-          my $dead = kill(9, $proc);
-          if (not $dead) {
-               $failed = 1;
-          }
-     }
+    foreach my $proc (@pidList) {
+        kill(9, $proc) or ($success = 0);
+    }
 
-     if ($failed) {die "Some specified processes could not be killed";}
-     return;
+    $success or die "Some specified processes could not be killed";
+    return;
 }
 #######################################################################
 
@@ -144,11 +151,11 @@ sub volume {
     
     Win32::API->Import("winmm",
             "MMRESULT waveOutGetVolume (HWAVEOUT deviceId, LPDWORD volume)")
-        || die "Failed to import waveOutGetVolume";
+        or die "Failed to import waveOutGetVolume";
     
     my $newVolume;
     
-    if (scalar(@_) > 2) {
+    if (@_ > 2) {
         $newVolume = @{pop->method}{qw(newVolume)};
         }
     
@@ -161,13 +168,13 @@ sub volume {
 
         Win32::API->Import("winmm",
                 "MMRESULT waveOutSetVolume (HWAVEOUT deviceId, DWORD volume)")
-            || die "Failed to import waveOutSetVolume";
+            or die "Failed to import waveOutSetVolume";
         
-        waveOutSetVolume(0, $leftRightVol) && die "Can't set volume";
+        waveOutSetVolume(0, $leftRightVol) and die "Can't set volume";
     }
 
     my $readLeftRightVol = 0xdeadbeef;        # reserve a 4-byte buffer
-    waveOutGetVolume(0, $readLeftRightVol) && die "Unable to read volume";
+    waveOutGetVolume(0, $readLeftRightVol) and die "Unable to read volume";
     my $left  =  $readLeftRightVol           >> 24;
     my $right = ($readLeftRightVol & 0xffff) >>  8;
 
@@ -183,16 +190,16 @@ sub volume {
 sub play {
      my $soundFile;
      
-     if (scalar(@_) > 2) {
+     if (@_ > 2) {
           $soundFile = @{pop->method}{qw(soundFile)};
           }
 
      if (defined $soundFile) {
           my $soundPath = "C:/Program Files/CSA/Sounds/".$soundFile;
 
-          -f $soundPath || die "Soundfile $soundFile not found";
+          -f $soundPath or die "Soundfile $soundFile not found";
           
-          defined Win32::Sound::Play($soundPath, SND_ASYNC) || die "Can't play $soundFile";
+          defined Win32::Sound::Play($soundPath, SND_ASYNC) or die "Can't play $soundFile";
      }
 
      my @soundList;
@@ -209,9 +216,9 @@ sub play {
 # say: Speak a message in the "message" argument using Microsoft's
 #      Text-to-Speech API.
 sub say {
-     (scalar(@_) > 2) || die "No message specified";   
+     (@_ > 2) or die "No message specified";   
      my ($message) = @{pop->method}{qw(message)};
-     defined $message || die "No message specified";
+     defined $message or die "No message specified";
 
      my $voice = Win32::OLE->new('SAPI.SpVoice');
      $voice->Speak($message);
@@ -223,20 +230,20 @@ sub say {
 #######################################################################
 # cmd: Execute a command and return the results.
 sub cmd {
-     my ($command, $directory);
-     
-     if (scalar(@_) > 2) {
-               ($command, $directory) = @{pop->method}{qw(command directory)};
-          }
-
-     defined $command || die "No command specified";
-     if (not defined $directory) {
-          $directory = ".";
-     }
-
-     my $output = qx/pushd $directory && $command/;
+    my ($command, $directory);
     
-     return SOAP::Data -> type('string') -> name('resultText' => $output);
+    if (@_ > 2) {
+        ($command, $directory) = @{pop->method}{qw(command directory)};
+    }
+
+    defined $command or die "No command specified";
+    if (not defined $directory) {
+        $directory = ".";
+    }
+
+    my $output = qx/pushd $directory && $command/;
+    
+    return SOAP::Data -> type('string') -> name('resultText' => $output);
 }
 #######################################################################
 
@@ -245,21 +252,21 @@ sub cmd {
 sub launch {
     my ($application, $arguments, $directory);
     
-    if (scalar(@_) > 2) {
+    if (@_ > 2) {
         ($application, $arguments, $directory) =
             @{pop->method}{qw(application arguments directory)};
     }
 
-    defined $application || die "No executable path specified";
+    defined $application or die "No executable path specified";
 
-    (defined $directory) || ($directory = ".");
+    (defined $directory) or ($directory = ".");
 
     Win32::Process::Create(my $ProcessObj,
                            $application,
                            $arguments,
                            0,
                            NORMAL_PRIORITY_CLASS,
-                           $directory) ||
+                           $directory) or
         die "Launch failed for $application: ".
             Win32::FormatMessage(Win32::GetLastError());
     
@@ -271,24 +278,24 @@ sub launch {
 # shutdown: Shutdown or reboot the machine. "action" is 0 for shutdown,
 #           and 1 for reboot.
 sub shutdown {
-    (scalar(@_) > 2) || die "No action specified";   
+    (@_ > 2) or die "No action specified";   
     my ($action, $delay, $force, $message) =
 	@{pop->method}{qw(action delay force message)};
-    defined $action || die "No action specified";
+    defined $action or die "No action specified";
     
-    Win32API::Registry::AllowPriv("SeShutdownPrivilege", 1) ||
+    Win32API::Registry::AllowPriv("SeShutdownPrivilege", 1) or
 	die "Unable to set SeShutdownPrivilege";
 
     my $localMachine = "";
-    defined $delay   || ($delay   = 0);
-    defined $force   || ($force   = 1);
-    defined $message || ($message = "");
+    defined $delay   or ($delay   = 0);
+    defined $force   or ($force   = 1);
+    defined $message or ($message = "");
 
     Win32::InitiateSystemShutdown($localMachine,
 				  $message,
 				  $delay,
 				  $force,
-				  $action) ||
+				  $action) or
           die "Shutdown failed: $^E";
 
     return;
@@ -303,7 +310,7 @@ sub shutdown {
 #         each is using (e.g. "NTFS"), and "driveType" contains the
 #         type of media the drive is on ("Fixed", "CDROM", etc.).
 #         Entries in each array with the same index correspond to the
-#         same process entity.
+#         same drive.
 sub drives {
     my (@roots, @names, @serialNumbers, @fsTypes, @driveTypes);
     my ($volName, $volNameBufSize, $serialNum, $maxNameLen, $fsFlags, $fsType, $fsTypeBufSize);
@@ -354,24 +361,26 @@ sub drives {
 #           both paths must be specified using "/" as a delimiter,
 #           and that, for putFiles, "srcPath" must be a directory.
 sub putFiles {
-    (scalar(@_) > 2)  || die "No parameters specified";
+    my $resultText;
+    
+    (@_ > 2) or die "No parameters specified";
     my ($login, $password, $server, $srcPath, $tgtPath) =
 	@{pop->method}{qw(login password server srcPath tgtPath)};
-    defined $login    || die "No FTP server login specified";
-    defined $password || die "No FTP server password specified";
-    defined $server   || die "No FTP server specified";
-    defined $srcPath  || die "No source path on the server specified";
-    defined $tgtPath  || die "No target path on the agent's machine specified";
+    defined $login    or die "No FTP server login specified";
+    defined $password or die "No FTP server password specified";
+    defined $server   or die "No FTP server specified";
+    defined $srcPath  or die "No source path on the server specified";
+    defined $tgtPath  or die "No target path on the agent's machine specified";
 
     my $ftp = Net::FTP->new("$server")
-        || die "Couldn't connect to $server: ", $@;
+        or die "Couldn't connect to $server: ", $@;
     $ftp->login($login,$password)
-        || die "Can't login to FTP server: ", $ftp->message;
+        or die "Can't login to FTP server: ", $ftp->message;
     $ftp->binary;
-    my $content = Utilities::ftpPut($ftp, $srcPath, $tgtPath, "");
+    $resultText = Utilities::ftpPut($ftp, $srcPath, $tgtPath, "");
     $ftp->quit;
 
-    return SOAP::Data -> name('resultText' => $content);
+    return SOAP::Data -> name('resultText' => $resultText);
 }
 #######################################################################
 
@@ -384,38 +393,43 @@ sub putFiles {
 #           file, then only that file will be transferred.  Note that
 #           both paths must be specified using "/" as a delimiter
 sub getFiles {
-    my $content;
+    my $resultText;
     
-    (scalar(@_) > 2)  || die "No parameters specified";
+    (@_ > 2) or die "No parameters specified";
     my ($login, $password, $server, $srcPath, $tgtPath) =
 	@{pop->method}{qw(login password server srcPath tgtPath)};
-    defined $login    || die "No FTP server login specified";
-    defined $password || die "No FTP server password specified";
-    defined $server   || die "No FTP server specified";
-    defined $srcPath  || die "No source path on the agent's machine specified";
-    defined $tgtPath  || die "No target path on the server specified";
+    defined $login    or die "No FTP server login specified";
+    defined $password or die "No FTP server password specified";
+    defined $server   or die "No FTP server specified";
+    defined $srcPath  or die "No source path on the agent's machine specified";
+    defined $tgtPath  or die "No target path on the server specified";
 
     my $ftp = Net::FTP->new("$server")
-        || die "Couldn't connect to $server: ", $@;;
+        or die "Couldn't connect to $server: ", $@;;
     $ftp->login($login,$password)
-        || die "Can't login to FTP server: ", $ftp->message;
+        or die "Can't login to FTP server: ", $ftp->message;
     $ftp->binary;
     
     if (-d $srcPath) {
-        $content = Utilities::ftpGet($ftp, $srcPath, $tgtPath, "");
+        $resultText = Utilities::ftpGet($ftp, $srcPath, $tgtPath, "");
     }
     elsif (-f $srcPath) {
         $srcPath =~ /(.:)*(.*\/)*(.+)/; my $name = $3;
         $ftp->put($srcPath, "$tgtPath/$name")
-            || die "FTP failed: ", $ftp->message;
-        $content .= "Source file: $srcPath --> ".
-                    "new target file: $tgtPath/$name\n";
+            or die "FTP failed: ", $ftp->message;
+        $resultText .= "Source file: $srcPath --> ".
+                       "new target file: $tgtPath/$name\n";
     }
     else {die "$srcPath is neither file nor directory";}
     
     $ftp->quit();
 
-    return SOAP::Data->name('resultText' => $content);
+    return SOAP::Data->name('resultText' => $resultText);
+}
+#######################################################################
+# config: Remotely change CsaAgent configuration
+sub config {
+    die "config function not yet implemented";
 }
 #######################################################################
 #######################################################################
@@ -432,27 +446,27 @@ use Net::FTP;
 # Utility subroutine to recursively receive remote source into local
 # target using an established ftp session
 sub ftpPut {
-    my ($ftp, $srcPath, $tgtPath, $content) = @_;
+    my ($ftp, $srcPath, $tgtPath, $resultText) = @_;
 
     for (parse_dir($ftp->dir($srcPath))) {
         my ($name, $type, $size, $mtime, $mode) = @$_;
 
         if ($type eq 'd') {
-            mkdir ("$tgtPath/$name") || die "Couldn't mkdir $tgtPath/$name";
-            $content .= "Source directory: $srcPath/$name, ".
-                        "new target directory: $tgtPath/$name\n";
-            $content = ftpFetch($ftp, "$srcPath/$name",
-                                "$tgtPath/$name", $content);
+            mkdir ("$tgtPath/$name") or die "Couldn't mkdir $tgtPath/$name";
+            $resultText .= "Source directory: $srcPath/$name, ".
+                           "new target directory: $tgtPath/$name\n";
+            $resultText = ftpFetch($ftp, "$srcPath/$name",
+                                "$tgtPath/$name", $resultText);
         }
         elsif ($type eq 'f') {
             $ftp->get("$srcPath/$name", "$tgtPath/$name")
-                || die "FTP failed: ", $ftp->message;
-            $content .= "Source file: $srcPath/$name --> ".
-                        "new target file: $tgtPath/$name\n";
+                or die "FTP failed: ", $ftp->message;
+            $resultText .= "Source file: $srcPath/$name --> ".
+                           "new target file: $tgtPath/$name\n";
         }
     }
 
-    return $content;
+    return $resultText;
 }
 #######################################################################
 
@@ -460,29 +474,29 @@ sub ftpPut {
 # Utility subroutine to recursively send local source to remote
 # target using an established ftp session
 sub ftpGet {
-    my ($ftp, $srcPath, $tgtPath, $content) = @_;
+    my ($ftp, $srcPath, $tgtPath, $resultText) = @_;
 
-    opendir(my $handle, $srcPath) || die "Can't opendir $srcPath";
+    opendir(my $handle, $srcPath) or die "Can't opendir $srcPath";
     
     while (defined (my $name = readdir($handle))) {
         next if $name =~ /^\.\.?$/;
         if (-d "$srcPath/$name") {
             $ftp->mkdir("$tgtPath/$name")
-                || die "FTP couldn't mkdir $tgtPath/$name: ", $ftp->message;
-            $content .= "Source directory: $srcPath/$name, ".
-                        "new target directory: $tgtPath/$name\n";
-            $content .= ftpGet($ftp, "$srcPath/$name", "$tgtPath/$name", $content);
+                or die "FTP couldn't mkdir $tgtPath/$name: ", $ftp->message;
+            $resultText .= "Source directory: $srcPath/$name, ".
+                           "new target directory: $tgtPath/$name\n";
+            $resultText .= ftpGet($ftp, "$srcPath/$name", "$tgtPath/$name", $resultText);
         }
         elsif (-f "$srcPath/$name") {
             $ftp->put("$srcPath/$name", "$tgtPath/$name")
-                || die "FTP failed: ", $ftp->message;
-            $content .= "Source file: $srcPath/$name --> ".
-                        "new target file: $tgtPath/$name\n";
+                or die "FTP failed: ", $ftp->message;
+            $resultText .= "Source file: $srcPath/$name --> ".
+                           "new target file: $tgtPath/$name\n";
         }
     }
     
     closedir($handle);
     
-    return $content;
+    return $resultText;
 }
 #######################################################################
