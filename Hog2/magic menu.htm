@@ -1,0 +1,71 @@
+<html>
+
+<head>
+<meta name="GENERATOR" content="Microsoft FrontPage 5.0">
+<meta name="ProgId" content="FrontPage.Editor.Document">
+<meta http-equiv="Content-Type" content="text/html; charset=windows-1252">
+<title>New Page 1</title>
+</head>
+
+<body>
+
+<!--Example drop down menu 1-->
+
+<form name="cmdEntry">
+<select name="command" onChange="updateHelp(document.cmdEntry.command)">
+<option>version</option>
+<option>authCheck</option>
+<option>ps</option>
+<option>kill</option>
+<option>idle</option>
+</select>
+
+<input type="text" name="arg1">
+<input type="text" name="arg2" disabled style="background:black">
+<input type="text" name="arg3">
+<br>
+
+<span id="cmdHelp" align="left" style="font:italic 10px Arial"></span>
+<span id="arg1Help" align="left" style="font:italic 10px Arial"></span>
+<span id="arg2Help" align="left" style="font:italic 10px Arial"></span>
+</form>
+
+<!--IMPORTANT: Below script should always follow all of your HTML codes above, and never proceed them-->
+<!--To be safe, just add below script at the end of your page-->
+
+<script type="text/javascript">
+
+var cmdDesc=new Array()
+cmdDesc[0]="Display CsaAgent version"
+cmdDesc[1]="Return testing information"
+cmdDesc[2]="Display running processes"
+cmdDesc[3]="Kill processes"
+cmdDesc[4]="Display idle time and time of last boot"
+
+var arg1Desc=new Array()
+arg1Desc[0]="null"
+arg1Desc[1]="test"
+arg1Desc[2]="red"
+arg1Desc[3]="green"
+arg1Desc[4]="blue"
+
+var arg2Desc=new Array()
+arg2Desc[0]="null"
+arg2Desc[1]="test"
+arg2Desc[2]="red"
+arg2Desc[3]="green"
+arg2Desc[4]="blue"
+
+function updateHelp(which){
+document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex]
+document.getElementById('arg1Help').innerHTML=arg1Desc[which.selectedIndex]
+document.getElementById('arg2Help').innerHTML=arg2Desc[which.selectedIndex]
+}
+
+updateHelp(document.cmdEntry.command)
+
+</script>
+
+</body>
+
+</html>

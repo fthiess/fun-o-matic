@@ -1,24 +1,52 @@
-#!/usr/local/ActivePerl-5.8/bin/perl
+#!/usr/bin/perl -w
+
+# $Header$
+
+# Hog2: Version 2 of "Hand 'o God" cybercafe management user interface
+# Version 1 by Greg Bloom, Version 2 by Forrest Thiessen
+
+# Development Notes:
+# - 'volume' is setting things to zero if no param is specified
+# - Add non-Csa functions: ping, wakeup, mode setting
+# - Add variable descriptive text over argument boxes
+# - Convert styling to full CSS
+# - Fix authentication failures
+# - Consider adding a "killByName" feature to CsaAgent
+# - Make command execution multi-threaded
+# - Convert 'idle' responses to days-hours-min-sec
+# - Vertically align process names in grid when a station has more than one running
+# - How do you specify a directory for a "dir" command?
+# - Maybe need some kind of "working" indicator?
+# - Control what order stations are sent commands in (unless multi-threading:
+#   in that case, need to sort out responses from different threads)
+
 use strict;
 
-# First cut at Hog2
-
-
-use CGI qw( :standard *table *Tr );
-use lib qw(.);                          # Must have a copy of CsaAgent.pm in the same directory
+use CGI qw( :standard *table *Tr *pre );
+use CGI::Carp qw( fatalsToBrowser );
+use FindBin qw( $Bin );
+use lib qw(.);                 # Must have a copy of CsaAgent.pm in the same directory for now
 use CsaAgent;
 
 
+my $configFile = "$Bin/hog2.conf";   # Configuration file to be used by Hog2
+
+
 #######################################################################
-# Initialize data
+# Read config file
 #######################################################################
+
+#unless (my $result = do $configFile) {
+#    die "couldn't read config file $configFile: $@"   if $@;
+#    die "couldn't do config file $configFile: $!"     unless defined $result;
+#    die "couldn't run config file $configFile"        unless $result;
+#}
 
 # The file where ShowGames saves PC status for the current scan cycle
-my $showGamesFile = '../ShowGames/usage.csv';
-#my $showGamesFile = shift @ARGV;
+my $showGamesFile = '/var/www/html/ShowGames/usage.csv';
 
 # CsaAgent parameters
-my $csaPort = 8103;
+my $csaPort = 8013;
 my $csaPassword = 'CHANGE_ME';
 
 # Hash containing mapping between process "signatures" and the plain-English
@@ -108,8 +136,8 @@ my $iconDir = 'images';
 my %icons = (
     'off'                     => 'icon0.gif',
     'inactive'                => 'icon0.gif',
-    'maintenance'             => 'icon0.gif',
-    'no charge'               => 'icon0.gif',
+    'maintenance'             => 'icon3.gif',
+    'no charge'               => 'icon4.gif',
     'c:\windows\explorer.exe' => 'icon1.gif',   # A hack: all active machines run this process
     'in use'                  => 'icon2.gif',   # Another hack: this entry only used internally
     'no data'                 => 'icon0.gif',   # Also only used internally
@@ -127,7 +155,7 @@ my @grid = (
     [ 8, 15, 22, 27],
 );
 
-# Station IP addresses
+# Station IP addresses, in sequence, by station number
 my @stationIP = (
     '',                  # No station 0
     '67.154.136.201',
@@ -160,8 +188,6 @@ my @stationIP = (
 );
 
 
-
-
 my (@items, $signature, $station, $state, $name, $icon);
 my (@stationIcon, @stationProc);
 
@@ -175,7 +201,7 @@ for (my $i=1; $i<=27; $i++) {
     $stationProc[$i] = '';
 }
 
-open USAGE, $showGamesFile or die "Can't open data file $showGamesFile";
+open USAGE, $showGamesFile or die "Can't open station status file $showGamesFile";
 
 while (<USAGE>) {
     chomp; @items = split /, /;
@@ -190,16 +216,16 @@ while (<USAGE>) {
 	$stationIcon[$station] = $icon;
     }
     else {
-        next if $signature =~ /.*\.(tmp)|(dat)$/;    # Some general processes to ignore
-        $signature =~ s/.*\\(.*\\.*$)/$1/;           # Convert process path to "signature"
+        next if $signature =~ /.*\.(tmp)|(dat)$/;      # Some general processes to ignore
+        $signature =~ s/.*\\(.*\\.*$)/$1/;             # Convert process path to "signature"
         next if $ignoreSignatures{$signature};
         $stationIcon[$station] = $icons{'in use'};
         if ($name = $gameSignatures{$signature}) {
-            $stationProc[$station] .= "$name<br>";   # Append in case there's more than one game running
+            $stationProc[$station] .= "$name<br>";     # Append in case there's more than one game running
         }
         else {
-	    $signature =~ s/.*\\(.*)$/$1/;           # Strip unknowns down to filename
-            $stationProc[$station] = $signature;
+	    $signature =~ s/.*\\(.*)$/$1/;             # Strip unknowns down to filename
+            $stationProc[$station] = "$signature<br>";
         }
     }
 }
@@ -213,10 +239,10 @@ close USAGE;
 
 print header, "\n";
 
-print <<EOF;
+print <<END;
 <SCRIPT LANGUAGE="JavaScript">
-
 <!-- Begin
+
 function checkAll(field) {
     for (i = 0; i < field.length; i++)
 	field[i].checked = true ;
@@ -226,16 +252,17 @@ function clearAll(field) {
     for (i = 0; i < field.length; i++)
 	field[i].checked = false ;
 }
+
 //  End -->
 </script>
-EOF
+END
 
 print start_html("Hand o' God II"),
     h1("Hand o' God II"),
     start_form({name=>'cmdEntry'}),
     popup_menu({name=>'command',
-	        values=>[qw(version ps kill idle volume play say beep msgBox
-			    cmd launch shutdown restart blockInput unBlockInput
+	        values=>[qw(version authCheck ps kill idle volume play say beep
+			    msgBox cmd launch shutdown restart blockInput unBlockInput
 			    drives putFiles getFiles config)]}), '  ',
     textfield('arg1'), '  ', textfield('arg2'), '  ', textfield('arg3'), p,
     start_table({border=>'1', style=>"border-collapse: collapse", width=>'800'}), "\n";
@@ -264,7 +291,11 @@ for (my $row=0; $row < scalar @grid; $row++) {
     print end_Tr, "\n";
 }
 
+# Finish up the table and temporarily turn off buffering so the whole grid
+# will be displayed before we start processing any commands
+$| = 1;
 print end_table;
+#$| = 0;     # We're leaving buffering off for now so we can see each result as it comes in
 
 #######################################################################
 # Action buttons at the bottom of the display
@@ -280,11 +311,11 @@ print p, submit(name=>'Execute'), " ",
 #######################################################################
 
 if (param()) {
+    my @actOn   = param('actOn');
     my $command = param('command');
     my $arg1    = param('arg1');
     my $arg2    = param('arg2');
     my $arg3    = param('arg3');
-    my @actOn   = split /,/, param('actOn');
     
     print hr;
 
@@ -295,12 +326,169 @@ if (param()) {
 
         $csa = CsaAgent->new($stationIP[$stn], $csaPort, $csaPassword);
 
+
         if ($command eq 'version') {
             my ($success, $result) = $csa->version;
-	    print "Success=$success, Result:\n$result";
+	    print "Success=$success, Result:", br, $result;
         }
+        
+        elsif ($command eq 'authCheck') {
+            my @result = $csa->authCheck;
+            my $success = shift @result;
+            print "authCheck: Success=$success", br,
+                  "       epochTime =", $result[0], br
+                  "       deltaTime =", $result[1], br,
+                  "      authWindow =", $result[2], br,
+                  "   CsaAgent's IP =", $result[3], br,
+                  "         Peer IP =", $result[4], br,
+                  "\n";
+        }
+        
+        elsif ($command eq 'ps') {
+            my ($success, $procRef, $nameRef, $timeRef, $memRef, $pathRef) = $csa->ps;
+            my @procId   = @$procRef;
+            my @name     = @$nameRef;
+            my @userTime = @$timeRef;
+            my @memory   = @$memRef;
+            my @path     = @$pathRef;
+            
+            print "Running Processes:", br, "\n", start_pre,
+                  "PID   Name                   User Mode Time  Memory   Path to Executable\n";
+            my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
+            foreach my $index (@indexSortedByPid) {
+                printf "%4d  %-20s   %11.6f    %6dK   %s\n",
+                    $procId[$index],
+                    $name[$index],
+                    $userTime[$index],
+                    int($memory[$index]/1024),
+                    $path[$index];
+            }
+            print end_pre;
+        }
+        
+        elsif ($command eq 'kill') {
+            my ($success, $answer) = $csa->kill( [$arg1, $arg2, $arg3] );
+            print "kill: Success=$success, Response to kill: $answer", br, "\n";
+        }
+        
+        elsif ($command eq 'idle') {
+            my ($success, $idleTime, $sinceStart) = $csa->idle;
+            print "idle: Success=$success, idleTime=$idleTime, sinceStart=$sinceStart", br, "\n";
+        }
+        
+        elsif ($command eq 'volume') {
+            my ($success, $left, $right) = $csa->volume($arg1);
+            print "volume: Success=$success, Reply=$left/$right", br, "\n";
+        }
+        
+        elsif ($command eq 'play') {
+            my ($success, $answer) = $csa->play($arg1);
+            if ($success) {
+                print "play succeeded!\n  List of sounds returned:", br, "\n", start_pre;
+                foreach my $sound ( @$answer ) {
+                            print "    $sound\n";
+                }
+                print end_pre;
+            }
+            else {
+                print "play failed: $answer", br, "\n";
+            }
+        }
+        
+        elsif ($command eq 'say') {
+            my ($success, $answer) = $csa->say($arg1);
+            print "say: Success=$success, Response to say: $answer", br, "\n";
+        }
+        
+        elsif ($command eq 'beep') {
+            my ($success, $answer) = $csa->beep($arg1, $arg2);
+            print "beep: Success=$success, Response to beep: $answer", br, "\n";
+        }
+        
+        elsif ($command eq 'msgBox') {
+            my ($success, $answer) = $csa->msgBox($arg1, $arg2, $arg3);
+            print "msgBox: Success=$success, result=$answer", br, "\n";
+        }
+        
+        elsif ($command eq 'cmd') {
+            my ($success, $answer) = $csa->cmd($arg1, $arg2);
+            print "cmd: Success=$success, Response to cmd:", br, "\n";
+            print pre( escapeHTML($answer) );
+        }
+        
+        
+        elsif ($command eq 'launch') {
+            my ($success, $answer) = $csa->launch($arg1, $arg2, $arg3);
+            print "launch: Success=$success, Response to launch: $answer", br, "\n";
+        }
+        
+        elsif ($command eq 'shutdown') {
+            my ($success, $answer) = $csa->shutdown;
+            print "shutdown: Success=$success, Response to shutdown: $answer", br, "\n";
+        }
+        
+        elsif ($command eq 'reboot') {
+            my ($success, $answer) = $csa->reboot;
+            print "reboot: Success=$success, Response to reboot: $answer", br, "\n";
+        }
+        
+        elsif ($command eq 'blockInput') {
+            my $success = $csa->blockInput;
+            print "blockInput: Success=$success", br, "\n";
+        }
+        
+        elsif ($command eq 'unBlockInput') {
+            my $success = $csa->unBlockInput;
+            print "unBlockInput: Success=$success", br, "\n";
+        }
+        
+        elsif ($command eq 'drives') {
+            my ($success, $rootRef, $drNameRef, $serialNumberRef, $fsTypeRef, $driveTypeRef) =
+                $csa->drives;
+            my @root         = @$rootRef;
+            my @drName       = @$drNameRef;
+            my @serialNumber = @$serialNumberRef;
+            my @fsType       = @$fsTypeRef;
+            my @driveType    = @$driveTypeRef;
+            
+            print "Drives:", br, start_pre, "\n",
+                  "ROOT   NAME          SERIAL NUMBER  FILE SYS    TYPE\n";
+            foreach my $index (0..scalar(@root)-1) {
+                printf "%3s  %-15s %12d   %-8s  %s\n",
+                    $root[$index],$drName[$index],$serialNumber[$index],$fsType[$index],$driveType[$index];
+            }
+            print end_pre;
+        }
+        
+        elsif ($command eq 'putFiles') {
+            my ($success, $answer) = $csa->putFiles($arg1, $arg2);
+            print "putFiles: Success=$success, Response=", br, "\n";
+            print pre( escapeHTML($answer) );
+        }
+        
+        elsif ($command eq 'getFiles') {
+            my ($success, $answer) = $csa->getFiles($arg1, $arg2);
+            print "getFiles: Success=$success, Response=", br, "\n";
+            print pre( escapeHTML($answer) );
+        }
+        
+        elsif ($command eq 'config') {
+            my ($success, my $paramRef, my $valueRef) = $csa->config;
+            if ($success) {
+                print "Config command succeeded; returned configuration:", br, start_pre, "\n";
+                foreach my $index (0..scalar(@$paramRef)-1) {
+                    print "     ${$paramRef}[$index] = ${$valueRef}[$index]\n";
+                }
+                print end_pre;
+            }
+            else {
+                print "Config command failed: $paramRef", br, "\n";
+            }
+        }
+
+
 	else {
-	    print "Command not recognized or not implemented\n";
+	    print "Command not recognized or not implemented", br, "\n";
 	}
         print hr;
     }
