@@ -523,6 +523,7 @@ package Utilities;
 
 use SOAP::Lite;
 use Digest::SHA1 qw(sha1_base64);
+use Time::HiRes qw( time );
 
 #######################################################################
 # Returns a SOAP::Header object containing authentication information

@@ -10,9 +10,10 @@
 
 
 use SOAP::Lite;
-use Digest::SHA1 qw(sha1_base64);
+use Digest::SHA1 qw( sha1_base64 );
 use Socket;
 use Sys::Hostname;
+use Time::HiRes qw( time );
 
 
 #$ENV{HTTP_proxy} = "http://localhost:5049/";   # SOAPscope proxy; un-comment if using SOAPscope
@@ -455,6 +456,7 @@ sub authentication {
     return if $password eq "";
     
     my $timeStamp = time;
+    print "Timestamp=$timeStamp\n";
     my $authToken = sha1_base64($password, $timeStamp, $targetIP, $myIP).'=';
     return SOAP::Header->name(timeStamp => $timeStamp),
            SOAP::Header->name(authToken => $authToken);

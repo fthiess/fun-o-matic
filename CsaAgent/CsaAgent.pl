@@ -776,10 +776,11 @@ sub config {
 
 package CsaUtil;
 
-use Digest::SHA1 qw(sha1_base64);
+use Digest::SHA1 qw( sha1_base64 );
 use File::Listing;
 use Net::FTP;
 use Net::Syslog;
+use Time::HiRes qw( time );
 use Win32::API;
 
 #######################################################################
