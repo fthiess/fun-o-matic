@@ -88,8 +88,8 @@ $sth1->bind_col( 2, \$victimCoord);
 while ($sth1->fetch) {
     ($vx, $vy, $vz) = split /\//, $victimCoord;
     
-    $px = ($vx - $xOffset) * $mapRes / $xzScale;
-    $pz = ($xzScale + $yOffset - $vz) * $mapRes / $xzScale;
+    $px = int(($vx - $xOffset) * $mapRes / $xzScale + 0.5);
+    $pz = int(($xzScale + $yOffset - $vz) * $mapRes / $xzScale + 0.5);
     $victimColor = ($victimTeam eq 1 ? $red : $blue);
 
     $map->setPixel($px, $pz, $victimColor);
@@ -98,11 +98,6 @@ while ($sth1->fetch) {
 $sth1->finish;
 
 $dbh->disconnect;
-
-# Plot some points
-
-
-
 
 # Write the manipulated image back out to a file
 open OUTPUT, ">$mapFile.new.png";
