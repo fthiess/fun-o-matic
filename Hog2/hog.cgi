@@ -686,7 +686,7 @@ sub WakeUp {
     
     close S;
     
-    return "Sent magic packet to UDP $ipAddress:$port with MAC address $mac";
+    return "Sent magic packet to UDP address $ipAddress port $port with MAC address $mac";
 }
 
 #######################################################################
