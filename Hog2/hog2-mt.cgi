@@ -354,7 +354,7 @@ if (param()) {
     do {
         sleep 1;
         foreach my $thr (@hogThreads) {
-            if ($thr[1]->running) {
+            if (${$thr}[1]->running) {
                 $allFinished = 0;
                 last;
             }
