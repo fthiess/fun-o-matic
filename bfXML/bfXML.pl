@@ -32,7 +32,10 @@
 use strict;
 
 use XML::Parser::PerlSAX;
+use Compress::Zlib;
 use Time::HiRes qw(gettimeofday tv_interval);
+
+my $zlibBuffer;
 
 my $startProgram = [gettimeofday];
 
@@ -184,17 +187,29 @@ my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
 my $logFile = shift @ARGV;
 
 die "Log file can't be read: $logFile" if not -r $logFile;
-if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\..+/ ) {
+if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\.(.+)$/ ) {
     print "Logfile stamped as:\n";
     print "  Server on port $1\n";
     print "  Log started $3/$4/$2 $5:$6\n\n";
 }
 my $baseTime = 0;  # In real life, set this from time encoded in file name
-
+$settings{baseTime} = $baseTime;
 
 print "Beginning parse. . .\n";
-$settings{baseTime} = $baseTime;
-eval { $parser->parse(Source => {SystemId => $logFile}); };
+
+if ($7 eq 'zxml') {
+    my $startUncompress = [gettimeofday];
+    open(FILE,$logFile);
+    binmode(FILE);
+    {local(undef $/);  #Setup to slurp the file
+     $zlibBuffer = uncompress(<FILE>);}
+    print "zxml uncompressed in ", tv_interval($startUncompress), " seconds.\n\n";
+    eval { $parser->parse(Source => {String => $zlibBuffer}); };
+}
+else {
+    eval { $parser->parse(Source => {SystemId => $logFile}); };
+}
+
 if ( $@ ) {
     $@ =~ s/([0-9]) at .*?$/$1/s;
     print "*** PARSE ERROR AFTER TIME $currentTime: $@";
