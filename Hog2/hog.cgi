@@ -3,17 +3,15 @@
 # $Header$
 
 # Hog2: Version 2 of "Hand 'o God" cybercafe management user interface
+# Copyright (c) 2003-2004 by Cyberscape Enterprises, Inc.
+#
+# This is copyrighted commercial software that may only be used in accordance with
+# a valid license agreement.  Unauthorized use or redistribution is prohibited.
+
 # Version 1 by Greg Bloom: used HTTP CsaClient
-# Version 2 by Forrest Thiessen: using SOAP CsaAgent, adding PC status display, multithreading
+# Version 2 by Forrest Thiessen: used SOAP CsaAgent, added PC status display & multithreading
 
 # Note: Because this program uses threading, it's unlikely to work correctly on Windows
-
-# Development Notes:
-# - Get alignments in grid correct when a station has more than one running
-# - Try to make everything work with Opera, as well as Mozilla
-# - Add logging: record commands issued, stations, time, and user IP address
-# - Figure out why completion sound stops playing
-
 
 
 use strict;
@@ -37,7 +35,7 @@ my $configFile = "$Bin/hog2.conf";   # Configuration file to be used by Hog2
 
 
 #######################################################################
-# Read config file
+# Read config file; see associated config file for details on data structures
 #######################################################################
 our $showGamesDir;      # Directory where ShowGames stores information
 our $showGamesFile;     # Name of ShowGames current status file
