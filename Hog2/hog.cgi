@@ -25,6 +25,10 @@
 #   over a certain threshold
 # - Figure out best way to reset (or not) multiple selected PCs after a
 #   command to avoid inadvertantly sending commands to unintended PCs
+# - Play a sound upon command completion?
+# - Test for thread completion after starting each thread, so that we see when
+#   some stations complete before all threads have even been fired up?
+# - Programmatically generate JavaScript initialization from Perl data structures
 
 # CsaAgent Features
 # - Consider adding a "killByName" feature to CsaAgent
@@ -352,7 +356,7 @@ arg3Desc[18]=""
 arg3Desc[19]=""
 
 
-function updateHelp(which){
+function updateHelp(which) {
 document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex];
 document.getElementById('arg1Help').innerHTML=arg1Desc[which.selectedIndex];
 if (arg1Desc[which.selectedIndex] == "")
@@ -439,7 +443,7 @@ for (my $row=0; $row < scalar @grid; $row++) {
 	    print td( {width=>'25%'},          # This really ought to be a computed width
 		      checkbox({name=>'actOn', checked=>0,
                                 value=>"$station,", label=>$pcName}), br,
-		      img({src=>"$iconDir/".$stationIcon[$station]}),
+		      img({name=>"icon".$station, src=>"$iconDir/".$stationIcon[$station]}),
 		      span({style=>'vertical-align: top'},
                            font({size=>'+1'}, i($stationProc[$station]))) ), "\n";
 	}
@@ -480,29 +484,43 @@ if (param()) {
     
     # Run the method on each requested station in different threads
     print "Starting threads";
+
     my @hogThreads;
     foreach my $stn (@actOn) {
+        $stn =~ s/,$//;
         my $pcName = sprintf("Cyber-%02d", $stn);
         push @hogThreads,
-             [$pcName, threads->new(\&execMethod, $stn, $command, $arg1, $arg2, $arg3)];
+                [$pcName,                                                              # English station name
+                  $stn,                                                                # Station number
+                  threads->new(\&execMethod, $stn, $command, $arg1, $arg2, $arg3),     # Thread object
+                  0];                                                                  # Thread finished flag
+        switchIcon($stn, "icon0.gif");
         print ".";
     }
     print br, "All threads now running", br;
     
     # Wait until all threads have finished executing
     print "Waiting for all threads to finish";
+    
     my $allFinished;
     do {
 	print ".";
         sleep 1;
         $allFinished = 1;
 	foreach my $thrRef (@hogThreads) {
-            if (${$thrRef}[1]->running) {
+            if (${$thrRef}[2]->running) {
                 $allFinished = 0;
-                last;
+                next;
+            }
+            else {
+                next if ${$thrRef}[3] == 1;
+                ${$thrRef}[3] = 1;
+                switchIcon( ${$thrRef}[1], $stationIcon[ ${$thrRef}[1] ] );
             }
         }
     } until $allFinished;
+    
+    
     print br, "All threads finished", br;
     
     # Now collect and print results from each thread
@@ -510,7 +528,7 @@ if (param()) {
     
     foreach my $thrRef (@hogThreads) {
 	print h1("Result from " . ${$thrRef}[0]);
-	print ${$thrRef}[1]->join;
+	print ${$thrRef}[2]->join;
     }
 }
 
@@ -694,3 +712,40 @@ sub execMethod {
 	return $output;
 }
     
+#######################################################################
+# Subroutine to run a JavaScript command to replace a PC icon
+# in the status grid; call with PC station number and new icon
+#######################################################################
+sub switchIcon {
+    my ($station, $newIcon) = @_;
+    
+    print "<script type=\"text/javascript\"><!-- Begin\n";
+    print "document.images['icon$station'].src = '$iconDir/$newIcon'\n";
+    print "//  End --></script>\n";
+    
+    return;
+}
+
+#######################################################################
+# Subroutine to check whether any threads have finished running.
+# Updates thread status in global @hogThreads and switches icons
+# in status grid back to their normal icons as threads complete.
+# Returns true if all threads are done.
+#######################################################################
+sub threadCheck {
+    our @hogThreads;
+    my $allFinished = 1;
+
+    foreach my $thrRef (@hogThreads) {
+        if (${$thrRef}[2]->running) {
+            $allFinished = 0;
+        }
+        else {
+            next if ${$thrRef}[3] == 1;
+            ${$thrRef}[3] = 1;
+            switchIcon( ${$thrRef}[1], $stationIcon[ ${$thrRef}[1] ] );
+        }
+    }
+    
+    return $allFinished;
+}
