@@ -391,7 +391,14 @@ function SafetyCheck() {
             total += 1;
         }
     }
-    alert("You selected "+total+" boxes.");
+    if (total < 2) { return true; }
+    var doIt = confirm("You selected "+total+" boxes.");
+    if (doIt) {
+        return true;
+    }
+    else {
+        return false;
+    }
 }
 
 END
@@ -443,7 +450,7 @@ print end_Tr;
 print end_table;
 
 print p,
-      submit({name=>'Execute', value=>'Execute'}), " ",
+      submit({name=>'Execute', value=>'Execute', onSubmit=>"return SafetyCheck"}), " ",
       submit({name=>'Refresh', value=>'Refresh'}), " ",
       button({name=>'Check All', onClick=>'CheckAll(document.cmdEntry.actOn)'}), " ",
       button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'}), br, br, "\n";
@@ -532,6 +539,7 @@ print javascript("SafetyCheck()");
 	print ${$thrRef}[2]->join;
     }
     print i("Total execution time: ", tv_interval( $totalStartTime ), " seconds"), br;
+    # For some reason we're getting error "xxx.play is not a function, on SOME browsers
     #print javascript( "PlaySound('allDone')" ) if defined $allDoneSnd;
     print javascript( "document.allDone.play()" ) if defined $allDoneSnd;
 }
