@@ -316,7 +316,7 @@ print start_javascript(),
       "var cmdDesc  = new Array()\n",
       "var arg1Desc = new Array()\n",
       "var arg2Desc = new Array()\n",
-      "var arg3Desc = new Array()\n"
+      "var arg3Desc = new Array()\n";
 
 for (my $i=1; $i <= @hogCmds; $i++) {
     next if not scalar @$hogCmds[$i];
