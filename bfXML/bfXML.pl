@@ -34,6 +34,7 @@ my $currentName;
 my $currentType;
 my $currentChars;
 my $currentEvent;
+my $currentTeam;
 
 my %settings;
 my %parameters;
@@ -46,6 +47,8 @@ my @botsOnTeam   = (0,0,0);
 my @humansOnTeam = (0,0,0);
 
 my %vehicles;
+
+my $safeTime = 5;  # Kills count as SKs if victim spawned within this many seconds
 
 # Dispatch table for end of event tag
 my %dispatchEvent = (roundInit        => \&bfHandler::eventRoundInit,
@@ -138,23 +141,34 @@ $parser->parse(Source => {SystemId => $logFile});
 print "\nParse complete!\n\n";
 
 print "PLAYERS WE SAW IN GAME:\n\n";
-print "                         Sc Kil Dth TKs Flg CTF\n";
+print "                         Sc Kills(H) TKs SKs Dth Flg CTF  Alive Key Hash\n";
 for (my $i=0; $i<@players; $i++) {
-
-    printf "%23s %3d %3d %3d %3d %3d %3d\n",
+    my $alive = $players[$i]{aliveTime};
+    printf "%23s %3d %3d(%2d)  %3d %3d %3d %3d %3d %3d:%02d %-32s\n",
         $players[$i]{name},
         $players[$i]{score},
-        $players[$i]{kills},
-        $players[$i]{deaths},
+        $players[$i]{kills}, $players[$i]{humanKills},
         $players[$i]{tks},
+        $players[$i]{sks},
+        $players[$i]{deaths},
         $players[$i]{flags},
-        $players[$i]{CTF};
+        $players[$i]{CTF},
+        int($alive/60), $alive%60,
+        $players[$i]{keyHash};
 }
 
 print "\n\nVEHICLES WE SAW DESTROYED IN GAME:\n";
 for my $key (keys %vehicles) {
     print "  * ", $key, " (", $vehicles{$key}, " times)\n";
 }
+
+print "\nGame Data:\n";
+my $duration = $settings{roundEndTime} - $settings{roundInitTime};
+print "          Game duration: ", int($duration/60), ":", $duration%60, "\n";
+print "   Final Tickets Team 1: $settings{finalTicketsTeam1}\n";
+print "   Final Tickets Team 2: $settings{finalTicketsTeam2}\n";
+print "           Victory Type: $settings{victoryType}\n";
+
 
 my $elapsed = tv_interval($startProgram);
 print "\nParser run time: $elapsed seconds.\n";
@@ -187,13 +201,19 @@ sub start_element {
 
     push @elementStack, $elName;
 
-    if    ($elName eq 'bf:log')     {startLog($elAttr);}
-    elsif ($elName eq 'bf:round')   {startRound($elAttr);}
-    elsif ($elName eq 'bf:server')  {startServer($elAttr);}
-    elsif ($elName eq 'bf:setting') {startSetting($elAttr);}
-    elsif ($elName eq 'bf:event')   {startEvent($elAttr);}
-    elsif ($elName eq 'bf:param')   {startParam($elAttr);}
-    #else                            {die "Unrecognized start tag: $elName";}
+    if    ($elName eq 'bf:log')         {startLog($elAttr);}
+    elsif ($elName eq 'bf:round')       {startRound($elAttr);}
+    elsif ($elName eq 'bf:server')      {startServer($elAttr);}
+    elsif ($elName eq 'bf:setting')     {startSetting($elAttr);}
+    elsif ($elName eq 'bf:event')       {startEvent($elAttr);}
+    elsif ($elName eq 'bf:param')       {startParam($elAttr);}
+    elsif ($elName eq 'bf:roundstats')  {startStats($elAttr);}
+    elsif ($elName eq 'bf:winningteam') {startWinner($elAttr);}
+    elsif ($elName eq 'bf:victorytype') {startVictory($elAttr);}
+    elsif ($elName eq 'bf:teamtickets') {startTickets($elAttr);}
+    elsif ($elName eq 'bf:playerstat')  {}  # Ignore these
+    elsif ($elName eq 'bf:statparam')   {}  # Ignore these
+    else {die "Unrecognized start tag: $elName";}
     
     return;
 }
@@ -207,17 +227,23 @@ sub end_element {
     die "XML Error: closing tag doesn't match opening tag"
         if $elName ne $elementStack[-1];
     
-    if    ($elName eq 'bf:log')     {endLog();}
-    elsif ($elName eq 'bf:round')   {endRound();}
-    #elsif ($elName eq 'bf:server')  {endServer();}  # We don't care about these
-    elsif ($elName eq 'bf:setting') {endSetting();}
-    elsif ($elName eq 'bf:param')   {endParam();}
+    if    ($elName eq 'bf:log')         {endLog();}
+    elsif ($elName eq 'bf:round')       {endRound();}
+    elsif ($elName eq 'bf:server')      {}  # Ignore these
+    elsif ($elName eq 'bf:setting')     {endSetting();}
     elsif ($elName eq 'bf:event') {
         die "Unknown event type $currentEvent"
             if not defined $dispatchEvent{$currentEvent};
         &{$dispatchEvent{$currentEvent}};
     }
-    #else                            {die "Unrecognized end tag: $elName";}
+    elsif ($elName eq 'bf:param')       {endParam();}
+    elsif ($elName eq 'bf:roundstats')  {endStats();}
+    elsif ($elName eq 'bf:winningteam') {endWinner();}
+    elsif ($elName eq 'bf:victorytype') {endVictory();}
+    elsif ($elName eq 'bf:teamtickets') {endTickets();}
+    elsif ($elName eq 'bf:playerstat')  {}  # Ignore these
+    elsif ($elName eq 'bf:statparam')   {}  # Ignore these
+    else {die "Unrecognized end tag: $elName";}
     
     pop @elementStack;
     
@@ -255,7 +281,7 @@ sub endLog {
 # Handle bf:round start tag
 sub startRound {
     my $attributes = pop;
-    $settings{roundTime} = $attributes->{timestamp} + $baseTime;
+    $settings{logStartTime} = $attributes->{timestamp} + $baseTime;
     return;
 }
 #######################################################################
@@ -325,11 +351,57 @@ sub endParam {
 }
 #######################################################################
 #######################################################################
+# Handle bf:roundstats start tag
+sub startStats {
+    my $attributes = pop;
+    $settings{roundEndTime} = $attributes->{timestamp} + $baseTime;
+    return;
+}
+#######################################################################
+# Handle bf:roundstats end tag
+sub endStats {
+}
+#######################################################################
+#######################################################################
+# Handle bf:winningteam start tag
+sub startWinner {
+}
+#######################################################################
+# Handle bf:winningteam end tag
+sub endWinner {
+    $settings{winningTeam} = $currentChars;
+}
+#######################################################################
+#######################################################################
+# Handle bf:victorytype start tag
+sub startVictory {
+}
+#######################################################################
+# Handle bf:victorytype end tag
+sub endVictory {
+    $settings{victoryType} = $currentChars;
+}
+#######################################################################
+#######################################################################
+#######################################################################
+# Handle bf:teamtickets start tag
+sub startTickets {
+    my $attributes = pop;
+    $currentTeam = $attributes->{team};
+    return;
+}
+#######################################################################
+# Handle bf:teamtickets end tag
+sub endTickets {
+    $settings{'finalTicketsTeam'.$currentTeam} = $currentChars;
+}
+#######################################################################
+#######################################################################
 # PART 4: Handlers for In-Game Events
 #######################################################################
 #######################################################################
 sub eventRoundInit {
-    $settings{initTime} = $currentTime;
+    $settings{roundInitTime} = $currentTime;
     foreach my $key (keys %parameters) {
         $settings{$key} = $parameters{$key};
     }
@@ -358,16 +430,19 @@ sub eventCreatePlayer {
         }
     }
     if ($newPlayer) {
-        push @players, {name     => $newPlayerName,
-                        team     => $newPlayerTeam,
-                        score    => 0,  # Original BF1942 score
-                        kills    => 0,
-                        deaths   => 0,
-                        tks      => 0,  # Team kills
-                        flags    => 0,  # Flags captured
-                        CTF      => 0,  # CTF flags captured
-                        points   => 0,  # Skill points earned
-                        liveTime => 0,  # Time played in game
+        push @players, {name       => $newPlayerName,
+                        team       => $newPlayerTeam,
+                        score      => 0,  # Original BF1942 score
+                        kills      => 0,
+                        humanKills => 0,
+                        sks        => 0,  # Spawn kills
+                        deaths     => 0,
+                        tks        => 0,  # Team kills
+                        flags      => 0,  # Flags captured
+                        CTF        => 0,  # CTF flags captured
+                        points     => 0,  # Skill points earned
+                        lastSpawn  => 0,  # Time of most recent spawn (0 if none)
+                        aliveTime  => 0,  # Time played in game
                         };
         $pid2upid{$newPlayerID} = @players - 1;
     }
@@ -400,6 +475,7 @@ sub eventSpawnEvent {
     if ($player < 150) {  # Human player
         my $upid = $pid2upid{$player};
         $players[$upid]{team} = $parameters{team};
+        $players[$upid]{lastSpawn} = $currentTime;
     }
     else {  # Robot player
         if (not defined $bots{$player}) {
@@ -412,8 +488,8 @@ sub eventSpawnEvent {
 #######################################################################
 sub eventReSpawnEvent {
     printTime($currentTime);
-    print "<<Respawn event>> Bot ", $parameters{player_id}, ",
-        time $currentTime\n";
+    print "<<Respawn event>> Bot ", $parameters{player_id},
+        " Time $currentTime\n";
 }
 #######################################################################
 sub eventPickupKit {
@@ -436,20 +512,38 @@ sub eventScoreEvent {
     my $scoreType = $parameters{score_type};
     
     if ($scoreType eq 'Kill') {
-        $players[$player]{kills}++  if defined $player;
-        $players[$player]{score}++  if defined $player;
-        $players[$victim]{deaths}++ if defined $victim;
+        $players[$player]{kills}++      if defined $player;
+        $players[$player]{humanKills}++ if (defined $player) and (defined $victim);
+        $players[$player]{score}++      if defined $player;
+        $players[$victim]{deaths}++     if defined $victim;
+        if (defined $player) {
+            if ($currentTime - $players[$victim]{lastSpawn} < $safeTime) {
+                $players[$player]{sks}++;
+            }
+        }
     }
     elsif ($scoreType eq 'TK') {
-        #$players[$player]{kills}++    if defined $player;
         $players[$player]{tks}++      if defined $player;
         $players[$player]{score} -= 2 if defined $player;
-        #$players[$victim]{deaths}++   if defined $victim;
     }
     elsif ($scoreType eq 'DeathNoMsg') {
+        if (defined $player) {
+            #die "DeathNoMsg with no prior spawn at $currentTime"
+            #    if $players[$player]{lastspawn} == 0;
+            $players[$player]{aliveTime} +=
+                $currentTime - $players[$player]{lastSpawn};
+            $players[$player]{lastSpawn} = 0;
+        }
     }
     elsif ($scoreType eq 'Death') {
-        $players[$player]{deaths}++ if defined $player;
+        if (defined $player) {
+            $players[$player]{deaths}++;
+            #die "Death with no prior spawn at $currentTime"
+            #    if not $players[$player]{lastspawn};
+            $players[$player]{aliveTime} +=
+                $currentTime - $players[$player]{lastSpawn};
+            $players[$player]{lastSpawn} = 0;
+        }
     }
     elsif ($scoreType eq 'Attack') {
         $players[$player]{flags}++    if defined $player;
@@ -556,7 +650,7 @@ sub eventRestartMap {
             for my $key (keys %$href) {
                 if ($key ne "name" and
                     $key ne "team" and
-                    $key ne "keyhash") {
+                    $key ne "keyHash") {
                         $players[$i]{$key} = 0;
             }
         }
