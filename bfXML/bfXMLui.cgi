@@ -6,7 +6,7 @@
 #######################################################################
 use strict;
 
-use CGI qw/:standard/;
+use CGI qw/:standard *table/;
 use DBI;
 use GD;
 
@@ -54,7 +54,7 @@ elsif ($show eq 'clanInfo') {
     print h1('clanInfo not yet implemented');
 }
 else {
-    print h1('Don\'t recognize command');
+    print h1('Command not recognized.');
 }
 
 $dbh->disconnect;
@@ -63,15 +63,23 @@ print end_html;
 
 exit;
 
+
+#######################################################################
+# The following subroutines implement the user interface commands
 #######################################################################
 sub playerList {
+    my $sortBy = param('sortBy');
+    $sortBy = 'skill' if not defined $sortBy;
+    
+    my $sortDir = param('sortDir');
+    $sortDir = 'DESC' if not defined $sortDir;
     
     my $sth1;
-    $sth1 = $dbh->prepare('SELECT playerID, name, clanID, lastSeen, score, hk, bk, sk, tk,
+    $sth1 = $dbh->prepare("SELECT playerID, name, clanID, lastSeen, score, hk, bk, sk, tk,
                                 deaths, fc, fd, ctf, aliveTeam1, aliveTeam2,
                                 skill, rounds
                             FROM players
-                            ORDER BY skill DESC');
+                            ORDER BY $sortBy $sortDir");
     my ($ppid, $name, $clanID, $lastSeen, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $rounds);
     
     $sth1->execute;
@@ -96,29 +104,49 @@ sub playerList {
     
     print h1('Players in Cyberscape Desert Combat / Battlefield: Vietnam Database');
     
-    print <<HEADER;
-    <font face ="sans-serif" size="1">
-    <table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse" bordercolor="#111111" width="100%">
-      <tr>
-        <font size ="2">
-        <td width="17%" align="center">Player</td>
-        <td width="5%" align="center">Skill$sortAsc</td>
-        <td width="5%" align="center">Score</td>
-        <td width="5%" align="center">Rounds</td>
-        <td width="5%" align="center">HK</td>
-        <td width="5%" align="center">BK</td>
-        <td width="5%" align="center">SK</td>
-        <td width="5%" align="center">TK</td>
-        <td width="5%" align="center">Deaths</td>
-        <td width="5%" align="center">FC</td>
-        <td width="5%" align="center">FD</td>
-        <td width="5%" align="center">CTF</td>
-        <td width="8%" align="center">Alive 1</td>
-        <td width="8%" align="center">Alive 2</td>
-        <td width="11%" align="center">Last Seen</td>
-        </font>
-      </tr>
-HEADER
+#    print <<HEADER;
+#    <font face ="sans-serif" size="1">
+#    <table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse" bordercolor="#111111" width="100%">
+#      <tr>
+#        <font size ="2">
+#        <td width="17%" align="center">Player</td>
+#        <td width="5%" align="center">Skill$sortAsc</td>
+#        <td width="5%" align="center">Score</td>
+#        <td width="5%" align="center">Rounds</td>
+#        <td width="5%" align="center">HK</td>
+#        <td width="5%" align="center">BK</td>
+#        <td width="5%" align="center">SK</td>
+#        <td width="5%" align="center">TK</td>
+#        <td width="5%" align="center">Deaths</td>
+#        <td width="5%" align="center">FC</td>
+#        <td width="5%" align="center">FD</td>
+#        <td width="5%" align="center">CTF</td>
+#        <td width="8%" align="center">Alive 1</td>
+#        <td width="8%" align="center">Alive 2</td>
+#        <td width="11%" align="center">Last Seen</td>
+#        </font>
+#      </tr>
+#HEADER
+
+    print '<font face ="sans-serif" size="1">';
+    print start_table({border=>1, cellpadding=>0, style=>'border-collapse: collapse',
+                       bordercolor=>'#111111', width=>'100%'});
+    print Tr( td({width=>'17%', align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=name"},       "Player") ),
+              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=skill"},      "Skill$sortAsc") ),
+              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=score"},      "Score") ),
+              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=rounds"},     "Rounds") ),
+              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=hk"},         "HK") ),
+              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=bk"},         "BK") ),
+              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=sk"},         "SK") ),
+              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=tk"},         "TK") ),
+              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=deaths"},     "Deaths") ),
+              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=fd"},         "FC") ),
+              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=fd"},         "FD") ),
+              td({width=>'5%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=ctf"},        "CTF") ),
+              td({width=>'8%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=aliveTeam1"}, "Alive 1") ),
+              td({width=>'8%',  align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=aliveTeam2"}, "Alive 2") ),
+              td({width=>'11%', align=>'center'}, a({href=>"$myURL?show=playerList&sortBy=lastSeen"},   "Last Seen") )
+            );
     
     while ($sth1->fetch) {
         print "<tr onMouseOver=\"this.style.backgroundColor=\'#eeeeee\';\" onMouseOut=\"this.style.backgroundColor=\'\';\">";
