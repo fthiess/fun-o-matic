@@ -123,6 +123,7 @@ my %defaultProcesses =
     'c:\windows\system32\dwwin.exe' => 1,        # Do we really want to hide this one?
     'c:\windows\lycos-~1.exe' => 1,
     'c:\windows\lycos-~1.scr' => 1,
+    'c:\program files\java\j2re1.4.2_04\bin\jucheck.exe' => 1,
 );
 
 # read current station availability status
