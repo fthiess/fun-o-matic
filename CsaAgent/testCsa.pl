@@ -1,4 +1,4 @@
-#!/usr/local/ActivePerl-5.8/bin/perl -w
+#!/usr/bin/perl -w
 # $Header$
 
 # This program is used to exercise functions in CsaAgent
