@@ -8,12 +8,15 @@
 
 use SOAP::Lite;
 use Digest::SHA1 qw(sha1_base64);
+use Sys::Hostname;
+use Socket;
+
 
 my $password = 'CHANGE_ME';  # Default authentication password
 my $csaPort  = 8013;                   # Default port csaAgent listens on
 
 # Note that we can't just use 127.0.0.1 because it will fail authentication
-qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $myIP = $1;
+my $myIP = inet_ntoa( (gethostbyname( hostname() ))[4] );
 my $targetIP = $myIP;
 
 

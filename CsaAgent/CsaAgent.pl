@@ -17,7 +17,7 @@
 #   - Persistent, changable, and encrypted, agent configuration
 #   - Cryptographic authentication of commands
 #   - Security warnings logged to a remote syslog server
-#   - New functions: idle, beep, drives, getFiles, blockInput, msgBox
+#   - New functions: idle, beep, drives, getFiles, blockInput, msgBox, authCheck
 #   - Fixed volume function so that it works correctly
 #   - Added compression on large agent responses
 #   - More error checking, so that failures will be both graceful and reported
@@ -39,6 +39,9 @@
 #   - See if authenticate method of bypassing null parameter problem will
 #     work for other subs
 #   - Work out if we really need all the namespace qualifications
+#   - msgBox window should pop up on top of other windows--it doesn't
+#   - drives command shows some serial numbers as negative; maybe it
+#     should be displayed as an unsigned integer instead of signed?
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -62,6 +65,9 @@
 #   - Make it so uninstall doesn't require a separate call to CsaAgent
 #     to unblock it
 #   - Consider changing getFile and putFile to use scp/sftp instead of ftp
+#   - Add a command to force the Windows system to do an NTP time update?
+#   - Is there a way to get the memory use by each process, so that can
+#     be returned by the ps command, too?
 
 use strict;
 
@@ -132,24 +138,23 @@ use Digest::SHA1 qw(sha1_base64);  # For config file integrity check
 use FindBin qw($Bin);              # To locate the directory CsaAgent lives in
 use MIME::Base64;                  # For config file integrity check
 use Net::Ping;                     # To determine if a default syslog server exists
-use Sys::Hostname;                 # To determine hostname
 use Socket;                        # Has some functions needed to decode IP addresses
+use Sys::Hostname;                 # To determine hostname
 
 
 sub Init {
     $main::configFile  = "$Bin/CsaAgent.cfg";   # Name of config file used by CSA
     $main::configKey   = 'my key';              # Encryption key used on the config file
-    $main::authWindow  =  20;                   # Authentication time window, seconds
-    $main::authGCLimit =  50;                   # Max size of auth token cache before we garbage collect
+    $main::authWindow  =  300;                  # Authentication time window, seconds
+    $main::authGCLimit =  100;                  # Max size of auth token cache before we garbage collect
 
     # This code will generally be running as services are starting up during
     # the computer's boot process, but networking starts up late in the boot;
     # the following code tries to set the local IP address, and keeps trying
     # until networking is started and the IP address can be determined.
     do {
-        $main::myHostName = hostname();
-        $main::myIP = inet_ntoa( (gethostbyname($main::myHostName))[4] );
-        PerlSvc::Sleep(30) if $main::myIP eq '127.0.0.1';
+        $main::myIP = inet_ntoa( (gethostbyname( hostname() ))[4] );
+        sleep(15) if $main::myIP eq '127.0.0.1';
     } until $main::myIP ne '127.0.0.1';
     
     # Set up CsaAgent's default configuration
@@ -646,6 +651,27 @@ sub drives {
 #######################################################################
 
 #######################################################################
+# authCheck: Returns information that can be used to troubleshoot
+#            authentication problems.  Basically, it returns to the
+#            requestor all the information used in creating authentication
+#            tokens, except the password.
+#            IMPORTANT: This command is NOT authenticated--anyone can
+#            execute it!
+sub authCheck {
+    my $envelope = pop;
+    
+    my $headerHash = $envelope->header;
+    my $timeStamp = $headerHash->{timeStamp};
+    
+    return SOAP::Data->name(epochTime  => time),
+           SOAP::Data->name(deltaTime  => (time - $timeStamp) ),
+           SOAP::Data->name(authWindow => $main::authWindow),
+           SOAP::Data->name(agentIP    => $main::myIP),
+           SOAP::Data->name(peerIP     => $main::peerAddr);
+}
+#######################################################################
+
+#######################################################################
 # putFiles: FTP files from a remote server to the machine the agent
 #           resides on.  This function will recursively send all
 #           directories and files contained in "srcPath", creating
@@ -838,12 +864,12 @@ use Win32::API;
         my $authToken = $headerHash->{authToken};
     
         return if not defined $password;       # Authentication disabled if no password set
-my $token;
+
         if (defined $timeStamp and
             defined $authToken and
             not defined $tokenCache{$authToken} and
             abs(time - $timeStamp) <= $main::authWindow) {
-                $token = sha1_base64($password, $timeStamp, $main::myIP, $main::peerAddr)."=";
+                my $token = sha1_base64($password, $timeStamp, $main::myIP, $main::peerAddr)."=";
                 if ($authToken eq $token) {
                     $tokenCache{$authToken} = $timeStamp;    # Cache token so it can't be used again
                     if (keys %tokenCache > $main::authGCLimit) {

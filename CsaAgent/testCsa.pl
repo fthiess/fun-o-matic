@@ -11,13 +11,16 @@
 
 use SOAP::Lite;
 use Digest::SHA1 qw(sha1_base64);
-use Data::Dumper;
+use Socket;
+use Sys::Hostname;
+
+
 #$ENV{HTTP_proxy} = "http://localhost:5049/";   # SOAPscope proxy; un-comment if using SOAPscope
 
 my $password = 'CHANGE_ME';  # Default authentication password
 my $csaPort  = 8013;                   # Default port csaAgent listens on
 
-qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $myIP = $1;
+$myIP = inet_ntoa( (gethostbyname( hostname() ))[4] );
 
 my $targetIP = shift;     # This really must be an IP address, since it's used for authentication
 my $command  = $ARGV[0];
@@ -134,6 +137,27 @@ elsif ($command eq 'version') {
     }
     else {
         print "Response: ", $response->method->{csaVersion}, "\n";
+    }
+    
+    print "*** Test of $command finished\n";
+}
+
+# Test authCheck function
+elsif ($command eq 'authCheck') {
+    print "*** Starting test of $command\n";
+
+    $response = $soap->authCheck(&authentication);
+
+    if ($response->fault) {
+        print "$command failed: ", $response->faultstring, "\n";
+    }
+    else {
+        print "Response:\n";
+        print "     Epoch Time:  ", $response->method->{epochTime},  "\n";
+        print "     Delta Time:  ", $response->method->{deltaTime},  "\n";
+        print "    Auth Window:  ", $response->method->{authWindow}, "\n";
+        print "  CsaAgent's IP:  ", $response->method->{agentIP},    "\n";
+        print "        Peer IP:  ", $response->method->{peerIP},     "\n";
     }
     
     print "*** Test of $command finished\n";
@@ -427,6 +451,7 @@ exit;
 # Returns a SOAP::Header object containing authentication information
 sub authentication {
     return if $password eq "";
+    
     my $timeStamp = time;
     my $authToken = sha1_base64($password, $timeStamp, $targetIP, $myIP).'=';
     return SOAP::Header->name(timeStamp => $timeStamp),
