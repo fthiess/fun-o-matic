@@ -68,50 +68,48 @@ use Net::Ping;
 #use Win32::Service;
 
 our $VERSION = '2.0a1';
-our $configFile = $Bin."/csa.cfg";  # Name of config file used by CSA
-our $configKey = "my key";          # Encryption key used on the config file
-our %config =
+$main::configFile = $Bin."/csa.cfg";  # Name of config file used by CSA
+$main::configKey = "my key";          # Encryption key used on the config file
+%main::config =
     ('AuthPassword' => 'CHANGE_ME'   # Authentication password
      );
 
-qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;
-our $ip = $1;
+qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::ip = $1;
 
-our $syslogObj;
 
 # As part of the default configuration, try pinging for a host named
 # "syslog".  If one answers, we use it as the default syslog server.
 my $p = Net::Ping->new("udp");
-$config{"Syslog"} = "syslog" if $p->ping("syslog");
+$main::config{"Syslog"} = "syslog" if $p->ping("syslog");
 $p->close();
 
 # Read the config file, if there is one, and use its contents to
 # overwrite the default configuration
 my $configText;
 
-if (-e $configFile) {
-    if (open CONFIG, $configFile) {
+if (-e $main::configFile) {
+    if (open CONFIG, $main::configFile) {
     
         {local(undef $/);  #Setup to slurp the file
-         $configText = Rijndael::decipher( $configKey, decode_base64(<CONFIG>) );}
+         $configText = Rijndael::decipher( $main::configKey, decode_base64(<CONFIG>) );}
         
         if ($configText =~ s/CSA Configuration\n//) {
             foreach (split /\n/, $configText) {
                 s/#.*//; s/^\s+//; s/\s+$//;  # clear any whitespace & comments
                 next unless length;
                 my ($param, $value) = split(/\s*=\s*/, $_, 2);
-                $config{$param} = $value;
+                $main::config{$param} = $value;
             }
         }
         else {
-            Utilities::alarm();
-            Utilities::syslog("Config file contents are invalid", "warning");
+            CsaUtil::alarm();
+            CsaUtil::syslog("Config file contents are invalid", "warning");
         }
         close CONFIG;
     }
     else {
-        Utilities::alarm();
-        Utilities::syslog("Config file can't be opened", "warning");
+        CsaUtil::alarm();
+        CsaUtil::syslog("Config file can't be opened", "warning");
     }
 }
 
@@ -473,7 +471,7 @@ sub putFiles {
     $ftp->login($login,$password)
         or die "Can't login to FTP server: ", $ftp->message;
     $ftp->binary;
-    $resultText = Utilities::ftpPut($ftp, $srcPath, $tgtPath, "");
+    $resultText = CsaUtil::ftpPut($ftp, $srcPath, $tgtPath, "");
     $ftp->quit;
 
     return SOAP::Data -> name('resultText' => $resultText);
@@ -511,7 +509,7 @@ sub getFiles {
     }
     
     if (-d $srcPath) {
-        $resultText = Utilities::ftpGet($ftp, $srcPath, $tgtPath, "");
+        $resultText = CsaUtil::ftpGet($ftp, $srcPath, $tgtPath, "");
     }
     elsif (-f $srcPath) {
         $srcPath =~ /(.:)*(.*\/)*(.+)/; my $name = $3;
@@ -554,32 +552,32 @@ sub config {
         # If values specified, add/change settings
         if (@values) {
             for (my $index = 0; $index < @parameters; $index++) {
-                $config{$parameters[$index]} = $values[$index];
+                $main::config{$parameters[$index]} = $values[$index];
             }
         }
         
         # If no values specified, delete settings
         else {
             foreach $parameter (@parameters) {
-                delete $config{$parameter};
+                delete $main::config{$parameter};
             }
         }
     
         # If any changes made, save the modified configuration
-        open CONFIG, ">".$configFile
+        open CONFIG, ">".$main::configFile
             or die "Unable to update configuration file";
         my $plainText = "CSA Configuration\n";  # Config file header
-        while ( ($parameter, $value) = each(%config) ) {
+        while ( ($parameter, $value) = each(%main::config) ) {
             $plainText .= "$parameter = $value\n";
         }
-        print CONFIG encode_base64( Rijndael::encipher($configKey, $plainText) );
+        print CONFIG encode_base64( Rijndael::encipher($main::configKey, $plainText) );
         close CONFIG;
     }
 
     # Regardless of how config was called, return
     # all parameter/value pairs in configuration
     undef @parameters;  undef @values;
-    while ( ($parameter, $value) = each(%config) ) {
+    while ( ($parameter, $value) = each(%main::config) ) {
         push @parameters, $parameter;
         push @values,     $value;
     }
@@ -592,17 +590,13 @@ sub config {
 
 # Private Utility functions used by CsaAgent
 
-package Utilities;
+package CsaUtil;
 
 use Digest::SHA1 qw(sha1_base64);
 use File::Listing;
 use Net::FTP;
 use Net::Syslog;
 use Win32::API;
-
-our %config;
-our $ip;
-our $syslog;
 
 #######################################################################
 # Utility subroutine to recursively receive remote source into local
@@ -674,9 +668,9 @@ sub alarm {
     Win32::API->Import("kernel32", "LONG Beep (LONG frequency, LONG duration)")
         or return 0;
     Beep(2000, 1000);
-    Beep(1000,  500);
+    Beep(1500,  500);
     Beep(2000, 1000);
-    Beep(1000,  500);
+    Beep(1500,  500);
     return;
 }
 #######################################################################
@@ -688,15 +682,15 @@ sub alarm {
 # from the header of the SOAP message CsaAgent is responding to.
 sub authenticate {
     
-    my $password = $config{'AuthPassword'};
+    my $password = $main::config{'AuthPassword'};
     
     print "The password is: $password\n";
-    print "Local IP address is: $ip\n";
+    print "Local IP address is: $main::ip\n";
     
     my $time = time;
     print "The Unix-Epoch time is: $time\n";
     
-    my $token = sha1_base64($password, $time, $ip)."=";
+    my $token = sha1_base64($password, $time, $main::ip)."=";
     print "The base64 SHA-1 hash is: $token\n";
 }
 #######################################################################
@@ -704,19 +698,22 @@ sub authenticate {
 #######################################################################
 # Utility subroutine to send a message to syslog, if a syslog server
 # has been configured
-sub syslog {
-    return if not defined $config{'syslog'};
+{
+    my $syslogObj;
+    sub syslog {
+        return if not defined $main::config{"Syslog"};
+        
+        my ($message, $priority) = @_;
+        
+        if (not defined $syslogObj) {
+            $syslogObj = new Net::Syslog(SyslogHost => $main::config{"Syslog"},
+                                         Name       => "CsaAgent",
+                                         Facility   => 'authpriv',
+                                         Priority   => 'info');
+        }
     
-    my ($message, $priority) = @_;
-    
-    if (not defined $syslogObj) {
-        $syslogObj = new Net::Syslog(SyslogHost => $config{'syslog'},
-                                     Name       => "CsaAgent",
-                                     Facility   => 'auth',
-                                     Priority   => 'info');
+        $syslogObj->send($message, Priority => $priority);
+        return;
     }
-    
-    $syslog->send($message, Priority => $priority);
-    return;
 }
 #######################################################################
