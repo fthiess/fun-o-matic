@@ -11,5 +11,8 @@ my $soap = SOAP::Lite
              options => {compress_threshold => 5000}
              );
     
-my $response = $soap->test;
+my $response = $soap->test(
+                           SOAP::Header->name("testHeader" => "hi"),
+                           SOAP::Data->name("testValue" => "cool")
+                          );
 
