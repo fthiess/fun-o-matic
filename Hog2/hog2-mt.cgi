@@ -343,32 +343,44 @@ if (param()) {
     print "Starting threads";
     my @hogThreads;
     foreach my $stn (@actOn) {
+        my $pcName = sprintf("Cyber-%02d", $stn);
         push @hogThreads,
-             [$stn, threads->new(\&execMethod, $stn, $command, $arg1, $arg2, $arg3)];
+             [$pcName, threads->new(\&execMethod, $stn, $command, $arg1, $arg2, $arg3)];
         print ".";
     }
     print br, "All threads now running", br;
     
     # Now we need to track the status of each thread so we can update grid icons
-    my $allFinished = 1;
+    print "Waiting for all threads to finish";
+    my $allFinished;
     do {
+	print ".";
         sleep 1;
-        foreach my $thr (@hogThreads) {
-            if (${$thr}[1]->running) {
+        $allFinished = 1;
+	foreach my $thrRef (@hogThreads) {
+            if (${$thrRef}[1]->running) {
                 $allFinished = 0;
                 last;
             }
         }
     } until $allFinished;
+    print br, "All threads finished.", br;
     
+    # Now collect and print results from each thread
+    foreach my $thrRef (@hogThreads) {
+	print h1("Result from " . ${$thrRef}[0]);
+	print ${$thrRef}[1]->join;
+    }
+
+
     
     
     # Now collect and print results from each thread
-    foreach my $thr (threads->list) {
-        next if not $thr->tid;
-        #print h1("Result from $pcName:");
-        print $thr->join;
-    }
+#    foreach my $thr (threads->list) {
+#        next if not $thr->tid;
+#        #print h1("Result from $pcName:");
+#        print $thr->join;
+#    }
     
     print end_html;
 }
