@@ -163,14 +163,15 @@ my %localKeys = ('6e0b633ab8040bf78465d13bc0e5f362' =>  1,
                  );
 
 # Parameters used to translate game events into skill
-my $hk =    1.0;  # Human kill points
-my $bk =    0.2;  # Bot kill points
-my $sk =   -0.2;  # Spawn kill points
-my $tk =   -2.0;  # Team kill points
-my $fa =    2.0;  # Flag attack points
-my $fc =   10.0;  # Flag capture (CTF) points
-my $lb =    1.1;  # Local bonus multiplier for players with key hashes in localKeys
-my $mf = 1000.0;  # Generic multipler to make points have a nice value
+my $minTime =    5.0;  # Minumum number of minutes a player must be alive to earn skill points
+my $hk      =    1.0;  # Human kill points
+my $bk      =    0.2;  # Bot kill points
+my $sk      =   -0.2;  # Spawn kill points
+my $tk      =   -2.0;  # Team kill points
+my $fa      =    2.0;  # Flag attack points
+my $fc      =   10.0;  # Flag capture (CTF) points
+my $lb      =    1.1;  # Local bonus multiplier for players with key hashes in localKeys
+my $mf      = 1000.0;  # Generic multipler to make points have a nice value
 
 # Initialize the parser
 my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
@@ -188,8 +189,16 @@ my $baseTime = 0;  # In real life, set this from time encoded in file name
 
 print "Beginning parse. . .\n";
 $settings{baseTime} = $baseTime;
-$parser->parse(Source => {SystemId => $logFile});
-print "\nParse complete!\n\n";
+eval { $parser->parse(Source => {SystemId => $logFile}); };
+if ( $@ ) {
+    $@ =~ s/([0-9]) at .*?$/$1/s;
+    print "*** PARSE ERROR AFTER TIME $currentTime: $@";
+    print "*** Proceeding to print results prior to parse error. . .\n\n";
+    $settings{roundEndTime} = $currentTime;
+}
+else {
+    print "\nParse complete!\n\n";
+}
 
 
 print "\nGAME DATA:\n";
@@ -210,7 +219,7 @@ for (my $i=0; $i<@players; $i++) {
     my $localPC = $localKeys{ $players[$i]{keyHash} };
     
     my $points = 0;
-    if ($alive) {
+    if ( $alive >= 60 * $minTime ) {
         $points = ( $hk * $players[$i]{humanKills} +
                     $bk * $players[$i]{botKills}   +
                     $sk * $players[$i]{sks}        +
