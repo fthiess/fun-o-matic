@@ -269,27 +269,88 @@ cmdDesc[1]="Return testing information"
 cmdDesc[2]="Display running processes"
 cmdDesc[3]="Kill processes"
 cmdDesc[4]="Display idle time and time of last boot"
+cmdDesc[5]="Set/show current volume setting"
+cmdDesc[6]="Play a sound"
+cmdDesc[7]="Text-to-speech"
+cmdDesc[8]="Beep PC speaker"
+cmdDesc[9]="Display message box"
+cmdDesc[10]="Run an NT command"
+cmdDesc[11]="Launch an application"
+cmdDesc[12]="Shutdown PC"
+cmdDesc[14]="Reboot PC"
+cmdDesc[15]="Lock keyboard and mouse"
+cmdDesc[16]="Unlock keyboard & mouse"
+cmdDesc[17]="Report mounted disk drives"
+cmdDesc[18]="Transfer files to PC"
+cmdDesc[19]="Transfer files from PC"
+cmdDesc[20]="Show/change CsaAgent configuration"
 
 var arg1Desc=new Array()
-arg1Desc[0]="null"
-arg1Desc[1]="test"
-arg1Desc[2]="red"
-arg1Desc[3]="green"
-arg1Desc[4]="blue"
+arg1Desc[0]=""
+arg1Desc[1]="Return testing information"
+arg1Desc[2]="Display running processes"
+arg1Desc[3]="Kill processes"
+arg1Desc[4]="Display idle time and time of last boot"
+arg1Desc[5]="Set/show current volume setting"
+arg1Desc[6]="Play a sound"
+arg1Desc[7]="Text-to-speech"
+arg1Desc[8]="Beep PC speaker"
+arg1Desc[9]="Display message box"
+arg1Desc[10]="Run an NT command"
+arg1Desc[11]="Launch an application"
+arg1Desc[12]="Shutdown PC"
+arg1Desc[14]="Reboot PC"
+arg1Desc[15]="Lock keyboard and mouse"
+arg1Desc[16]="Unlock keyboard & mouse"
+arg1Desc[17]="Report mounted disk drives"
+arg1Desc[18]="Transfer files to PC"
+arg1Desc[19]="Transfer files from PC"
+arg1Desc[20]="Show/change CsaAgent configuration"
 
 var arg2Desc=new Array()
-arg2Desc[0]="null"
-arg2Desc[1]="test"
-arg2Desc[2]="red"
-arg2Desc[3]="green"
-arg2Desc[4]="blue"
+arg2Desc[0]=""
+arg2Desc[1]="Return testing information"
+arg2Desc[2]="Display running processes"
+arg2Desc[3]="Kill processes"
+arg2Desc[4]="Display idle time and time of last boot"
+arg2Desc[5]="Set/show current volume setting"
+arg2Desc[6]="Play a sound"
+arg2Desc[7]="Text-to-speech"
+arg2Desc[8]="Beep PC speaker"
+arg2Desc[9]="Display message box"
+arg2Desc[10]="Run an NT command"
+arg2Desc[11]="Launch an application"
+arg2Desc[12]="Shutdown PC"
+arg2Desc[14]="Reboot PC"
+arg2Desc[15]="Lock keyboard and mouse"
+arg2Desc[16]="Unlock keyboard & mouse"
+arg2Desc[17]="Report mounted disk drives"
+arg2Desc[18]="Transfer files to PC"
+arg2Desc[19]="Transfer files from PC"
+arg2Desc[20]="Show/change CsaAgent configuration"
 
 var arg3Desc=new Array()
-arg3Desc[0]="null"
-arg3Desc[1]="test"
-arg3Desc[2]="red"
-arg3Desc[3]="green"
-arg3Desc[4]="blue"
+arg3Desc[0]=""
+arg3Desc[1]="Return testing information"
+arg3Desc[2]="Display running processes"
+arg3Desc[3]="Kill processes"
+arg3Desc[4]="Display idle time and time of last boot"
+arg3Desc[5]="Set/show current volume setting"
+arg3Desc[6]="Play a sound"
+arg3Desc[7]="Text-to-speech"
+arg3Desc[8]="Beep PC speaker"
+arg3Desc[9]="Display message box"
+arg3Desc[10]="Run an NT command"
+arg3Desc[11]="Launch an application"
+arg3Desc[12]="Shutdown PC"
+arg3Desc[14]="Reboot PC"
+arg3Desc[15]="Lock keyboard and mouse"
+arg3Desc[16]="Unlock keyboard & mouse"
+arg3Desc[17]="Report mounted disk drives"
+arg3Desc[18]="Transfer files to PC"
+arg3Desc[19]="Transfer files from PC"
+arg3Desc[20]="Show/change CsaAgent configuration"
+
 
 function updateHelp(which){
 document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex]
@@ -322,18 +383,20 @@ print h1("Hand o' God II"),
 	        values=>[qw(version authCheck ps kill idle volume play say beep
 			    msgBox cmd launch shutdown reboot blockInput unBlockInput
 			    drives putFiles getFiles config)]}), '  ',
-    textfield('arg1'), '  ', textfield('arg2'), '  ', textfield('arg3'), br;
+			    textfield('arg1'), '  ', textfield('arg2'), '  ', textfield('arg3'), br, "\n";
 
-print span({id=>'cmdHelp', align=>'left', style=>'font:italic 10px Arial'}),
-      span({id=>'arg1Help', align=>'left', style=>'font:italic 10px Arial'}),
-      span({id=>'arg2Help', align=>'left', style=>'font:italic 10px Arial'}),
-      span({id=>'arg3Help', align=>'left', style=>'font:italic 10px Arial'});
+# Need to put this in a table with the entry fields so that they align
+print span({id=>'cmdHelp',  align=>'left', style=>'font:italic 10px Arial'}, ''),
+      span({id=>'arg1Help', align=>'left', style=>'font:italic 10px Arial'}, ''),
+      span({id=>'arg2Help', align=>'left', style=>'font:italic 10px Arial'}, ''),
+      span({id=>'arg3Help', align=>'left', style=>'font:italic 10px Arial'}, ''), "\n";
 
 # Force initial display of help text
 print <<END;
 <script type="text/javascript">
 <!-- Begin
 updateHelp(document.cmdEntry.command)
+//  End -->
 </script>
 END
 
