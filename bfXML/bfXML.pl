@@ -191,6 +191,8 @@ my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
 
 my $logFile = shift @ARGV;
 
+die "Log file is (more or less) empty.\n" if (stat $logFile)[7] < 2500;
+
 die "Log file can't be read: $logFile" if not -r $logFile;
 if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\.(.+)$/ ) {
     print "Logfile stamped as:\n";
