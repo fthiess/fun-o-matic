@@ -976,6 +976,7 @@ sub eventRadioMessage {
         my $sender = $parameters{player_id};
         if ($sender < 150) {
             $chatLog .= printTime($currentTime);
+$chatLog .= "[$msg] ";
             $chatLog .= $players[ $pid2upid{$sender} ]{name} .
                 " radios team " . $players[ $pid2upid{$sender} ]{team} .
                 ": " . $radioMessage{$msg} . "\n";
@@ -983,6 +984,8 @@ sub eventRadioMessage {
     }
     else {
         print "UNKNOWN RADIO MESSAGE #$msg at $currentTime\n" if not $radioMessage{$msg};
+$chatLog .= printTime($currentTime);
+$chatLog .= "UNKNOWN RADIO MESSAGE #$msg at $currentTime\n"
     }
     return;
 }
