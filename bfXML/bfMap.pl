@@ -29,9 +29,7 @@ $sth1 = $dbh->prepare("SELECT map
                        WHERE roundID = $roundID");
 $sth1->execute;
 
-my $mapName;
-$sth1->bind_col( 1, \$mapName);
-$sth1->fetch;
+my $mapName = $sth1->fetchrow_array;
 $sth1->finish;
 
 my $sth2;
@@ -40,12 +38,7 @@ $sth2 = $dbh->prepare("SELECT mapPicFile, xzScale, xOffset, zOffset
                        WHERE map = \'$mapName\'");
 $sth2->execute;
 
-my ($mapPicFile, $xzScale, $xOffset, $zOffset);
-$sth2->bind_col( 1, \$mapPicFile);
-$sth2->bind_col( 2, \$xzScale);
-$sth2->bind_col( 3, \$xOffset);
-$sth2->bind_col( 4, \$zOffset);
-$sth2->fetch;
+my ($mapPicFile, $xzScale, $xOffset, $zOffset) = $sth2->fetchrow_array;
 $sth2->finish;
 
 # Load the map file
