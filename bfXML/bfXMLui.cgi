@@ -1,4 +1,5 @@
 #!/usr/bin/perl -w
+#!/usr/local/ActivePerl-5.8/bin/perl -w
 
 #######################################################################
 # CGI User interface for bfXML
@@ -10,7 +11,7 @@ use strict;
 use CGI qw/:standard/;
 use DBI;
 
-my $myURL = 'http://cyberscapearena.net/bfXML';
+my $myURL = url;
 
 my $dbServer = 'louie.cyberscapearena.net';
 my $db       = 'bfXML';
