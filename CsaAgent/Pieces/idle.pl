@@ -13,31 +13,15 @@ Win32::API->Import('user32', 'BOOL GetLastInputInfo (LASTINPUTINFO plii)')
     or die "Failed to import GetLastInputInfo";
 
 my $inputInfo = Win32::API::Struct->new('LASTINPUTINFO');
+$inputInfo->{cbSize} = $inputInfo->sizeof;
 
 GetLastInputInfo($inputInfo);
+my $lastInput = $inputInfo->{dwTime};
 
-print 
+print "lastInput was at $lastInput\n";
 
-exit;
+my $timeNow = Win32::GetTickCount();
 
-# BOOL GetLastInputInfo( PLASTINPUTINFO plii );
-#
-# Library: user32.lib
-#
-# plii is Pointer to a LASTINPUTINFO structure that
-# receives the time of the last input event.
-#
-# typedef struct tagLASTINPUTINFO {
-#     UINT cbSize;
-#     DWORD dwTime;
-# } LASTINPUTINFO, *PLASTINPUTINFO;
-#
-# cbSize: Must be set to sizeof(LASTINPUTINFO). 
-# dwTime: Tick count when the last input event was received.
+print "timeNow is $timeNow\n";
 
-
-# DWORD GetTickCount(void);
-# Returns milliseconds since system's last restart.
-#
-# Library: kernel32.lib
-
+print "Seconds since last input: ", ($timeNow - $lastInput)/1000, "\n";
