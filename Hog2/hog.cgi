@@ -22,7 +22,6 @@
 # - Figure out best way to reset (or not) multiple selected PCs after a
 #   command to avoid inadvertantly sending commands to unintended PCs;
 #   maybe just a confirmation dialog box if more than one PC checked?
-# - Programmatically generate JavaScript initialization from Perl data structures
 # - Modify code to use appropriate blinking icon, not always same one
 # - Is there an easy, simple, and consistent way to integrate the sound playlist into the
 #   user interface, so available sounds show up as a pull-down menu for arg1?
@@ -307,57 +306,61 @@ close USAGE;
 
 
 #######################################################################
-# JavaScript code
+# Start sending HTML to the browser
 #######################################################################
 
 print header, start_html("Hand o' God II");
 
-print start_javascript(),
-      "var cmdDesc  = new Array()\n",
+#######################################################################
+# JavaScript code used by Hog2
+#######################################################################
+
+print start_javascript();
+
+print "var cmdDesc  = new Array()\n",
       "var arg1Desc = new Array()\n",
       "var arg2Desc = new Array()\n",
       "var arg3Desc = new Array()\n";
 
-for (my $i=1; $i <= @hogCmds; $i++) {
-    next if not scalar @$hogCmds[$i];
-    print "cmdDesc[$i]=\"$hogCmds[$i][1]\"\n";
+for (my $i=0; $i < @hogCmds; $i++) {
+    print "cmdDesc[$i] =\"$hogCmds[$i][1]\"\n";
     print "arg1Desc[$i]=\"$hogCmds[$i][2]\"\n";
     print "arg2Desc[$i]=\"$hogCmds[$i][3]\"\n";
     print "arg3Desc[$i]=\"$hogCmds[$i][4]\"\n";
 }
 
 print <<END;
-function updateHelp(which) {
-document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex];
-document.getElementById('arg1Help').innerHTML=arg1Desc[which.selectedIndex];
-if (arg1Desc[which.selectedIndex] == "")
-    { document.cmdEntry.arg1.disabled = true;
-      document.cmdEntry.arg1.style.background = 'grey'; }
-else
-    { document.cmdEntry.arg1.disabled = false;
-      document.cmdEntry.arg1.style.background = 'white'; }
-document.getElementById('arg2Help').innerHTML=arg2Desc[which.selectedIndex];
-if (arg2Desc[which.selectedIndex] == "")
-    { document.cmdEntry.arg2.disabled = true;
-      document.cmdEntry.arg2.style.background = 'grey'; }
-else
-    { document.cmdEntry.arg2.disabled = false;
-      document.cmdEntry.arg2.style.background = 'white'; } 
-document.getElementById('arg3Help').innerHTML=arg3Desc[which.selectedIndex];
-if (arg3Desc[which.selectedIndex] == "")
-    { document.cmdEntry.arg3.disabled = true;
-      document.cmdEntry.arg3.style.background = 'grey'; }
-else
-    { document.cmdEntry.arg3.disabled = false;
-      document.cmdEntry.arg3.style.background = 'white'; }
+function UpdateHelp(which) {
+    document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex];
+    document.getElementById('arg1Help').innerHTML=arg1Desc[which.selectedIndex];
+    if (arg1Desc[which.selectedIndex] == "")
+        { document.cmdEntry.arg1.disabled = true;
+          document.cmdEntry.arg1.style.background = 'grey'; }
+    else
+        { document.cmdEntry.arg1.disabled = false;
+          document.cmdEntry.arg1.style.background = 'white'; }
+    document.getElementById('arg2Help').innerHTML=arg2Desc[which.selectedIndex];
+    if (arg2Desc[which.selectedIndex] == "")
+        { document.cmdEntry.arg2.disabled = true;
+          document.cmdEntry.arg2.style.background = 'grey'; }
+    else
+        { document.cmdEntry.arg2.disabled = false;
+          document.cmdEntry.arg2.style.background = 'white'; } 
+    document.getElementById('arg3Help').innerHTML=arg3Desc[which.selectedIndex];
+    if (arg3Desc[which.selectedIndex] == "")
+        { document.cmdEntry.arg3.disabled = true;
+          document.cmdEntry.arg3.style.background = 'grey'; }
+    else
+        { document.cmdEntry.arg3.disabled = false;
+          document.cmdEntry.arg3.style.background = 'white'; }
 }
 
-function checkAll(field) {
+function CheckAll(field) {
     for (i = 0; i < field.length; i++)
 	field[i].checked = true ;
 }
 
-function clearAll(field) {
+function ClearAll(field) {
     for (i = 0; i < field.length; i++)
 	field[i].checked = false ;
 }
@@ -368,7 +371,7 @@ function PlaySound(soundobj) {
 }
 END
 
-print end_javascript;
+print end_javascript();
 
 #######################################################################
 # Display controls at top of page
@@ -387,7 +390,7 @@ print start_table;
 
 print start_Tr;
 print td( {width=>'200'},
-          popup_menu({name=>'command', onChange=>'updateHelp(document.cmdEntry.command)',
+          popup_menu({name=>'command', onChange=>'UpdateHelp(document.cmdEntry.command)',
 	        values=>[qw(version authCheck ps kill idle volume play say beep
 			    msgBox cmd launch shutdown reboot blockInput unBlockInput
 			    drives putFiles getFiles config identify wakeUp ping)]}) );
@@ -405,9 +408,8 @@ print end_table;
 
 print p,
       submit(name=>'Execute'), " ",
-      button({name=>'Check All', onClick=>'checkAll(document.cmdEntry.actOn)'}), " ",
-      button({name=>'Clear All', onClick=>'clearAll(document.cmdEntry.actOn)'});
-
+      button({name=>'Check All', onClick=>'CheckAll(document.cmdEntry.actOn)'}), " ",
+      button({name=>'Clear All', onClick=>'ClearAll(document.cmdEntry.actOn)'});
 
 
 #######################################################################
@@ -446,10 +448,10 @@ print end_table, end_form;
 # Force initial display of help text
 #######################################################################
 
-print javascript( 'updateHelp(document.cmdEntry.command)' );
+print javascript( 'UpdateHelp(document.cmdEntry.command)' );
 
 #######################################################################
-# And here's where we execute the commands that we've been given
+# And here's where we execute the commands the user has selected
 #######################################################################
 
 if (param()) {
@@ -459,13 +461,12 @@ if (param()) {
     my $arg2    = param('arg2');  undef $arg2 if $arg2 eq '';
     my $arg3    = param('arg3');  undef $arg3 if $arg3 eq '';
     
-    # Turn off buffering so we get real-time output from here on
+    # Turn off output buffering so we get real-time output from here on
     $| = 1;
     
     # Run the method on each requested station in different threads
     print "Working . . .";
 
-    #my @hogThreads;
     foreach my $stn (@actOn) {
         $stn =~ s/,$//;
         push @hogThreads,
@@ -495,6 +496,7 @@ print javascript( "PlaySound('allDone')" );
 print end_html;
 exit;
 
+#######################################################################
 #######################################################################
 # Subroutine to execute a method on a specific PC
 #######################################################################
@@ -762,11 +764,11 @@ sub WakeUp {
 # (why hasn't someone added something like this to CGI.pm yet?)
 #######################################################################
 sub start_javascript {
-    return "<script type=\"text/javascript\"><!-- Begin\n";
+    return '<script type="text/javascript"><!-- Begin' . "\n";
 }
 
 sub end_javascript {
-    return "//  End --></script>\n";
+    return '//  End --></script>' . "\n";
 }
 
 sub javascript {
