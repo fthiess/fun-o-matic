@@ -244,6 +244,19 @@ elsif ($command eq 'drives') {
         print "$command failed: ", $response->faultstring, "\n";
     }
     
+    my $arghash = $response->method;
+    my @root         = @{$arghash->{'root'}};
+    my @name         = @{$arghash->{'name'}};
+    my @serialNumber = @{$arghash->{'serialNumber'}};
+    my @fsType       = @{$arghash->{'fsType'}};
+    my @driveType    = @{$arghash->{'driveType'}};
+
+    print "Drives:\n",
+        "ROOT   NAME     SERIAL NUMBER  FILE SYS    TYPE\n";
+    foreach my $index (0..scalar(@root)-1) {
+        printf "%3s  %-10s %12d   %-8s  %s\n",
+            $root[$index],$name[$index],$serialNumber[$index],$fsType[$index],$driveType[$index];
+    }
     print "*** Test of $command finished\n";
 }
 

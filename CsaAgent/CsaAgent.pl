@@ -17,7 +17,9 @@
 #   - Why doesn't the stand-alone .exe work on a machine other than
 #     the development one?  Missing dependencies?
 #   - Is there anything that can be done to fix Win32::Sound::Volume?
-#   - Make drives work properly
+#   - See why drives doesn't return volume names on Cyber-00
+#   - Drives returns empty strings for null serial numbers; should
+#     return empty integers
 #   - Implement getFiles (see notes under that sub)
 #   - Test shutdown
 #   - Add TLS (or other) authentication
@@ -26,6 +28,7 @@
 #     CsaAgent instead?
 
 use strict;
+use SOAP::Lite;
 use SOAP::Transport::HTTP;
 #use Win32::Service;
 
@@ -92,9 +95,9 @@ sub ps {
           }
      }
 
-     return SOAP::Data->name('procId'   => \@procId),
-	    SOAP::Data->name('path'     => \@path),
-            SOAP::Data->name('userTime' => \@userTime);
+     return SOAP::Data -> name('procId'   => \@procId),
+	    SOAP::Data -> name('path'     => \@path),
+            SOAP::Data -> name('userTime' => \@userTime);
 }
 #######################################################################
 
@@ -145,8 +148,8 @@ sub volume {
      # instead you should do it this way:
      #my ($left, $right) = unpack("S2",Win32::Sound::Volume());
 
-     return SOAP::Data->type('int') -> name('left' => $left),
-	    SOAP::Data->type('int') -> name('right' => $right);
+     return SOAP::Data -> type('int') -> name('left' => $left),
+	    SOAP::Data -> type('int') -> name('right' => $right);
 }
 #######################################################################
 
@@ -175,7 +178,7 @@ sub play {
      foreach my $sound (@sounds) {
           push @soundList, $sound;
      }
-     return SOAP::Data->name('soundList' => \@soundList);
+     return SOAP::Data -> name('soundList' => \@soundList);
 }
 #######################################################################
 
@@ -210,7 +213,7 @@ sub cmd {
 
      my $output = qx/pushd $directory && $command/;
     
-     return SOAP::Data->type('string')->name('resultText' => $output);
+     return SOAP::Data -> type('string') -> name('resultText' => $output);
 }
 #######################################################################
 
@@ -272,16 +275,21 @@ sub shutdown {
 #######################################################################
 
 #######################################################################
-# drives: Return information about all current drives
-# Something wrong here: volume name came out fine on laptop,
-# but seemingly the same code on Cyber-00 produces nulls.
+# drives: Return information about all current drives in five arrays:
+#         "root" contains the letter assigned to each drive
+#         (e.g. "C:\"), "name" contains their names, "serialNumber" has
+#         their serial numbers, "fsType" contains the file systems
+#         each is using (e.g. "NTFS"), and "driveType" contains the
+#         type of media the drive is on ("Fixed", "CDROM", etc.).
+#         Entries in each array with the same index correspond to the
+#         same process entity.
 sub drives {
     my (@roots, @names, @serialNumbers, @fsTypes, @driveTypes);
     my $rootPath;
     my ($volName, $volNameBufSize, $serialNum, $maxNameLen, $fsFlags, $fsType, $fsTypeBufSize);
     my ($driveType, $type);
     
-    @roots= Win32API::File::getLogicalDrives();
+    @roots = Win32API::File::getLogicalDrives();
 
     foreach my $rootPath (@roots) {
 	if (not Win32API::File::GetVolumeInformation(
@@ -295,7 +303,7 @@ sub drives {
 	    $serialNum = "";
 	    $fsType = "";
 	}
-
+	
 	$driveType = Win32API::File::GetDriveType($rootPath);
 	if    ($driveType == DRIVE_UNKNOWN)     {$type = "Unknown";}
 	elsif ($driveType == DRIVE_NO_ROOT_DIR) {$type = "No Root";}
@@ -304,11 +312,18 @@ sub drives {
 	elsif ($driveType == DRIVE_REMOTE)      {$type = "Remote";}
 	elsif ($driveType == DRIVE_CDROM)       {$type = "CDROM";}
 	elsif ($driveType == DRIVE_RAMDISK)     {$type = "RAM Disk";}
-
-print $rootPath, " ", $type, " ", $volName, " ", $serialNum, " ", $fsType, "\n";
+	
+	push @names,         $volName;
+	push @serialNumbers, $serialNum;
+	push @fsTypes,       $fsType;
+	push @driveTypes,    $type;
     }
-
-    return;
+    
+    return SOAP::Data -> name('root'         => \@roots),
+	   SOAP::Data -> name('name'         => \@names),
+	   SOAP::Data -> name('serialNumber' => \@serialNumbers),
+	   SOAP::Data -> name('fsType'       => \@fsTypes),
+	   SOAP::Data -> name('driveType'    => \@driveTypes);
 }
 #######################################################################
 
@@ -333,7 +348,7 @@ sub putFiles {
     my $content = Utilities::ftpFetch($ftp, $srcPath, $tgtPath, "");
     $ftp->quit();
 
-    return SOAP::Data->name('resultText' => $content);
+    return SOAP::Data -> name('resultText' => $content);
 }
 #######################################################################
 
