@@ -111,6 +111,7 @@ my %gameSignatures = (
     'hyperbowl\hyperbowl.exe'                           => 'Hyperbowl',
     'the labyrinth plus! edition\thelabyrinth.exe'      => 'Labyrinth',
     'reader\acrord32.exe'                               => 'Acrobat Reader',
+    'joint operations typhoon rising\jointops.exe'      => 'Joint Ops',
 );
 
 # Hash containing process "signatures" that should be ignored
@@ -487,10 +488,10 @@ if (param('Execute')) {
         print hr, h1("Result:");
         
         my $newMode;
-        if ($arg1 eq 'M') {
+        if (lc($arg1) eq 'm') {
             $newMode = 'Maintenance';
         }
-        elsif ($arg1 eq 'N') {
+        elsif (lc($arg1) eq 'n') {
             $newMode = 'No Charge';
         }
         else {
