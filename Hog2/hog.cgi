@@ -3,22 +3,22 @@
 # $Header$
 
 # Hog2: Version 2 of "Hand 'o God" cybercafe management user interface
-# Version 1 by Greg Bloom, Version 2 by Forrest Thiessen
+# Version 1 by Greg Bloom: used HTTP CsaClient
+# Version 2 by Forrest Thiessen: using SOAP CsaAgent, adding PC status display, multithreading
 
 # Development Notes:
-# - 'volume' is setting things to zero if no param is specified
 # - Add non-Csa functions: ping, wakeup, mode setting
-# - Add variable descriptive text over argument boxes
+# - Add variable descriptive text over argument boxes ("magic menu")
 # - Convert styling to full CSS
-# - Fix authentication failures
 # - Consider adding a "killByName" feature to CsaAgent
+# - Consider keeping a local cache of status so that icons change
+#   immediately rather than waiting for next ShowGames scan
 # - Make command execution multi-threaded
 # - Convert 'idle' responses to days-hours-min-sec
 # - Vertically align process names in grid when a station has more than one running
-# - How do you specify a directory for a "dir" command?
 # - Maybe need some kind of "working" indicator?
-# - Control what order stations are sent commands in (unless multi-threading:
-#   in that case, need to sort out responses from different threads)
+# - Periodically (at ShowGames scan rate) refresh the display
+# - Add a refresh button
 
 use strict;
 
@@ -262,7 +262,7 @@ print start_html("Hand o' God II"),
     start_form({name=>'cmdEntry'}),
     popup_menu({name=>'command',
 	        values=>[qw(version authCheck ps kill idle volume play say beep
-			    msgBox cmd launch shutdown restart blockInput unBlockInput
+			    msgBox cmd launch shutdown reboot blockInput unBlockInput
 			    drives putFiles getFiles config)]}), '  ',
     textfield('arg1'), '  ', textfield('arg2'), '  ', textfield('arg3'), p,
     start_table({border=>'1', style=>"border-collapse: collapse", width=>'800'}), "\n";
@@ -313,9 +313,9 @@ print p, submit(name=>'Execute'), " ",
 if (param()) {
     my @actOn   = param('actOn');
     my $command = param('command');
-    my $arg1    = param('arg1');
-    my $arg2    = param('arg2');
-    my $arg3    = param('arg3');
+    my $arg1    = param('arg1');  undef $arg1 if $arg1 eq '';
+    my $arg2    = param('arg2');  undef $arg2 if $arg2 eq '';
+    my $arg3    = param('arg3');  undef $arg3 if $arg3 eq '';
     
     print hr;
 
