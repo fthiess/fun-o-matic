@@ -50,6 +50,8 @@
 #   - Make it so uninstall doesn't require a separate call to CsaAgent
 #     to unblock it
 #   - Consider changing getFile and putFile to use scp/sftp instead of ftp
+#   - Consider adding CsaAgent methods to directly do "dir" and "del"
+#     commands, so that they can be run without flashing a cmd window.
 
 
 
