@@ -13,6 +13,24 @@
 #         called by the end_element handler in Part 2 when a bf:event
 #         tag is closed.
 
+
+# Note on player ID numbers: There are three different ID numbers
+# for players:
+#  pid:  Player ID number assigned by BF1942 engine during gameplay.
+#        For humans, pids start at 0 and go up, for robots they
+#        start at 255 and come down.  The same player can be referred
+#        to by more than one pid during a round if they disconnect
+#        and reconnect.
+# upid:  "Unique" player ID assigned by parser to track a specific
+#        player across disconnects/reconnects during one round.  While
+#        a player is connected, his pid can be mapped to his upid
+#        by looking it up in the pid2upid hash.
+# ppid:  "Permanent" player ID used in the bfXML database to refer
+#        to refer to data linked with a specific player name across
+#        multiple rounds.  When a round is being written to the
+#        database, a upid2ppid hash is built.
+
+
 # Development Notes:
 #
 # To Be Done:
@@ -38,6 +56,7 @@ use XML::Parser::PerlSAX;
 use Compress::Zlib;
 use DBI qw(:sql_types);
 use Time::Local;
+use Getopt::Long;
 use Time::HiRes qw(gettimeofday tv_interval);
 
 my $zlibBuffer;
@@ -59,7 +78,7 @@ my %settings;
 my %parameters;
 
 my ($newPlayerID, $newPlayerName, $newPlayerTeam);
-my (@players, %pid2upid);
+my (@players, %pid2upid, %upid2ppid);
 
 my %bots;
 my @botsOnTeam   = (0,0,0);
@@ -69,6 +88,7 @@ my %spawnTime;
 my %vehicles;
 my %partialKillData;
 my @killData;
+
 
 # Dispatch table for end of event tag
 my %dispatchEvent = (roundInit        => \&bfHandler::eventRoundInit,
@@ -193,6 +213,8 @@ my $dbUser   = 'bfXML';
 my $dbPass   = 'CHANGE_ME';
 
 
+
+
 # Initialize the parser
 my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
 
@@ -222,6 +244,7 @@ if ($7 eq 'zxml') {
     printf "zxml uncompressed in %5.2f seconds\n\n", tv_interval($startUncompress);
     
     eval { $parser->parse(Source => {String => $zlibBuffer}); };
+    undef $zlibBuffer;
 }
 else {
     eval { $parser->parse(Source => {SystemId => $logFile}); };
@@ -429,18 +452,7 @@ sub startParam {
 #######################################################################
 # Handle bf:param end tag
 sub endParam {
-    # Note that if the parameter is a coordinate, we save BOTH the
-    # "vec3" string (for use as a hash key) as well as the individual
-    # X/Y/Z coordinates
     $parameters{$currentName} = $currentChars;
-    
-    if ($currentType eq 'vec3') {
-        my ($x, $y, $z) = split /\//, $currentChars;
-        $parameters{$currentName.'_x'} = $x;
-        $parameters{$currentName.'_y'} = $y;
-        $parameters{$currentName.'_z'} = $z;
-    }
-
     return;
 }
 #######################################################################
@@ -516,16 +528,12 @@ sub endStats {
         my $killer = $killData[$i][1];
         if ($killer < 150) { $killerName = $players[$killer]{name}; }
         else               { $killerName = "Robot " . $killer; }
-        my $kx = $killData[$i][2];
-        my $ky = $killData[$i][3];
-        my $kz = $killData[$i][4];
+        my ($kx, $ky, $kz) = split /\//, $killData[$i][2];
         
-        my $victim = $killData[$i][6];
+        my $victim = $killData[$i][4];
         if ($victim < 150) { $victimName = $players[$victim]{name}; }
         else               { $victimName = "Robot " . $victim; }
-        my $vx = $killData[$i][7];
-        my $vy = $killData[$i][8];
-        my $vz = $killData[$i][9];
+        my ($vx, $vy, $vz) = split /\//, $killData[$i][5];
         
         my $range = sqrt( ($kx-$vx)**2 + ($ky-$vy)**2 + ($kz-$vz)**2 );
         
@@ -533,7 +541,7 @@ sub endStats {
             $killData[$i][0],
             $killerName,
             $victimName,
-            $killData[$i][5],
+            $killData[$i][3],
             $range;
     }
     
@@ -721,9 +729,7 @@ sub eventScoreEvent {
         die "Old partial kill data never cleared" if defined $partialKillData{$victim};
         $partialKillData{$victim} = [ $currentTime,                    # Timestamp
                                       $player,                         # Killer
-                                      $parameters{player_location_x},  # Killer X coord
-                                      $parameters{player_location_y},  # Killer Y coord
-                                      $parameters{player_location_z},  # Killer Z coord
+                                      $parameters{player_location},    # Killer coord
                                       $parameters{weapon},             # Weapon used
                                     ];
     }
@@ -743,14 +749,10 @@ sub eventScoreEvent {
         die "DeathNoMsg with no matching Kill" if not defined $partialKillData{$player};
         push @killData, [ $partialKillData{$player}[0],    # Timestamp
                           $partialKillData{$player}[1],    # Killer
-                          $partialKillData{$player}[2],    # Killer X coord
-                          $partialKillData{$player}[3],    # Killer Y coord
-                          $partialKillData{$player}[4],    # Killer Z coord
-                          $partialKillData{$player}[5],    # Weapon used
+                          $partialKillData{$player}[2],    # Killer coord
+                          $partialKillData{$player}[3],    # Weapon used
                           $player,                         # Victim
-                          $parameters{player_location_x},  # Victim X coord
-                          $parameters{player_location_y},  # Victim Y coord
-                          $parameters{player_location_z},  # Victim Z coord
+                          $parameters{player_location},    # Victim coord
                         ];
         delete $partialKillData{$player};
     }
@@ -904,15 +906,8 @@ sub printTime {
 #######################################################################
 # Utility to dump round data to the database
 sub dbWrite {
-    my ($query, $sth0, $sth1, $sth2, $sth3, $ppid);
+    my ($query, $sth0, $sth1, $sth2, $sth3, $sth4, $ppid);
     my $points;
-    
-    #my $query = qq{};
-    #my $sth = $dbh->prepare($query);
-    #$sth->execute;
-    #while (my $row = $sth->fetchrow_arrayref) {
-    #    print join("\t", @$row), "\n";
-    #}
     
     # Don't save anything if there were no human players in the game
     return if @players == 0;
@@ -936,64 +931,54 @@ sub dbWrite {
     $sth1 = $dbh->prepare('SELECT playerID FROM players WHERE name = ?');
     $sth2 = $dbh->prepare('INSERT INTO players (name) VALUES (?)');
     $sth3 = $dbh->prepare('INSERT INTO stats
-                                (gameID, playerID, keyHash,
+                                (roundID, playerID, keyHash,
                                  score, hk, bk, sk, tk, deaths, fc, ctf,
                                  alive, skill, station)
                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    $sth4 = $dbh->prepare('INSERT INTO kills
+                                (roundID, timestamp,
+                                 killerID, killerCoord,
+                                 victimID, victimCoord,
+                                 weapon)
+                            VALUES (?, ?, ?, ?, ?, ?, ?)');
     
     
-    $sth0->bind_param( 1, $settings{logStartTime}, SQL_FLOAT);
+    $sth0->bind_param( 1, $settings{logStartTime},      SQL_FLOAT);
     $sth0->bind_param( 2, $settings{roundEndTime} - $settings{roundInitTime}, SQL_FLOAT);
-    $sth0->bind_param( 3, $settings{'server name'}, SQL_VARCHAR);
-    $sth0->bind_param( 4, $settings{modid}, SQL_VARCHAR);
-    $sth0->bind_param( 5, $settings{map}, SQL_VARCHAR);
-    $sth0->bind_param( 6, $settings{'game mode'}, SQL_VARCHAR);
-    $sth0->bind_param( 7, $settings{gametime}, SQL_INTEGER);
-    $sth0->bind_param( 8, $settings{scorelimit}, SQL_INTEGER);
-    $sth0->bind_param( 9, $settings{spawntime}, SQL_INTEGER);
-    $sth0->bind_param(10, $settings{spawndelay}, SQL_INTEGER);
-    $sth0->bind_param(11, $settings{gamestartdelay}, SQL_INTEGER);
-    $sth0->bind_param(12, $settings{soldierff}, SQL_INTEGER);
-    $sth0->bind_param(13, $settings{vehicleff}, SQL_INTEGER);
-    $sth0->bind_param(14, $settings{ticketratio}, SQL_INTEGER);
-    $sth0->bind_param(15, $settings{alliedtr}, SQL_INTEGER);
-    $sth0->bind_param(16, $settings{coopskill}, SQL_INTEGER);
-    $sth0->bind_param(17, $settings{coopcpu}, SQL_INTEGER);
-    $sth0->bind_param(18, $settings{tagdistance}, SQL_INTEGER);
-    $sth0->bind_param(19, $settings{tagdistancescope}, SQL_INTEGER);
-    $sth0->bind_param(20, $settings{kickback}, SQL_INTEGER);
-    $sth0->bind_param(21, $settings{kickbacksplash}, SQL_INTEGER);
+    $sth0->bind_param( 3, $settings{'server name'},     SQL_VARCHAR);
+    $sth0->bind_param( 4, $settings{modid},             SQL_VARCHAR);
+    $sth0->bind_param( 5, $settings{map},               SQL_VARCHAR);
+    $sth0->bind_param( 6, $settings{'game mode'},       SQL_VARCHAR);
+    $sth0->bind_param( 7, $settings{gametime},          SQL_INTEGER);
+    $sth0->bind_param( 8, $settings{scorelimit},        SQL_INTEGER);
+    $sth0->bind_param( 9, $settings{spawntime},         SQL_INTEGER);
+    $sth0->bind_param(10, $settings{spawndelay},        SQL_INTEGER);
+    $sth0->bind_param(11, $settings{gamestartdelay},    SQL_INTEGER);
+    $sth0->bind_param(12, $settings{soldierff},         SQL_INTEGER);
+    $sth0->bind_param(13, $settings{vehicleff},         SQL_INTEGER);
+    $sth0->bind_param(14, $settings{ticketratio},       SQL_INTEGER);
+    $sth0->bind_param(15, $settings{alliedtr},          SQL_INTEGER);
+    $sth0->bind_param(16, $settings{coopskill},         SQL_INTEGER);
+    $sth0->bind_param(17, $settings{coopcpu},           SQL_INTEGER);
+    $sth0->bind_param(18, $settings{tagdistance},       SQL_INTEGER);
+    $sth0->bind_param(19, $settings{tagdistancescope},  SQL_INTEGER);
+    $sth0->bind_param(20, $settings{kickback},          SQL_INTEGER);
+    $sth0->bind_param(21, $settings{kickbacksplash},    SQL_INTEGER);
     $sth0->bind_param(22, $settings{soldierffonsplash}, SQL_INTEGER);
     $sth0->bind_param(23, $settings{vehicleffonsplash}, SQL_INTEGER);
     $sth0->bind_param(24, $settings{finalTicketsTeam1}, SQL_INTEGER);
     $sth0->bind_param(25, $settings{finalTicketsTeam2}, SQL_INTEGER);
-    $sth0->bind_param(26, $settings{winningTeam}, SQL_INTEGER);
-    $sth0->bind_param(27, $settings{victoryType}, SQL_INTEGER);
-    $sth0->bind_param(28, $settings{roundInitTime}, SQL_FLOAT);
-    $sth0->bind_param(29, $settings{roundEndTime}, SQL_FLOAT);
+    $sth0->bind_param(26, $settings{winningTeam},       SQL_INTEGER);
+    $sth0->bind_param(27, $settings{victoryType},       SQL_INTEGER);
+    $sth0->bind_param(28, $settings{roundInitTime},     SQL_FLOAT);
+    $sth0->bind_param(29, $settings{roundEndTime},      SQL_FLOAT);
     
-    $sth1->execute;
-    my $gameID = $dbh->{'mysql_insertid'};
-    $sth1->finish;
-    print "Settings for gid=$gameID saved\n";
+    $sth0->execute;
+    my $roundID = $dbh->{'mysql_insertid'};
+    $sth0->finish;
+    print "Settings for round id=$roundID saved\n";
     
     for (my $i=0; $i<@players; $i++) {
-        my $alive = $players[$i]{aliveTime};
-        
-        next if $alive < 60 * $minTime;
-        
-        my $localPC = $localKeys{ $players[$i]{keyHash} };
-
-        $points = ( $hk * $players[$i]{humanKills} +
-                    $bk * $players[$i]{botKills}   +
-                    $sk * $players[$i]{sks}        +
-                    $tk * $players[$i]{tks}        +
-                    $fa * $players[$i]{flags}      +
-                    $fc * $players[$i]{CTF}        -
-                    $dc * $players[$i]{deaths})
-                  * $mf / $alive;
-        $points *= $lb if defined $localPC and $points > 0;
-
         # Find player in "players" table, or insert them if they're not in it yet
         $sth1->bind_param(1, $players[$i]{name});
         my $temp = $sth1->execute;
@@ -1010,29 +995,73 @@ sub dbWrite {
             $players[$i]{ppid} = $ppid;
             print "Inserted Player ", $players[$i]{name}, " into database, ppid=$ppid\n";
         }
+        $upid2ppid{i} = $ppid;
+        
+        my $alive = $players[$i]{aliveTime};
+        next if $alive < 60 * $minTime;
+        
+        my $localPC = $localKeys{ $players[$i]{keyHash} };
+
+        $points = ( $hk * $players[$i]{humanKills} +
+                    $bk * $players[$i]{botKills}   +
+                    $sk * $players[$i]{sks}        +
+                    $tk * $players[$i]{tks}        +
+                    $fa * $players[$i]{flags}      +
+                    $fc * $players[$i]{CTF}        -
+                    $dc * $players[$i]{deaths})
+                  * $mf / $alive;
+        $points *= $lb if defined $localPC and $points > 0;
         
         # Copy player stats from this round into the "stats" table
-        $sth3->bind_param( 1, $gameID, SQL_INTEGER);
-        $sth3->bind_param( 2, $ppid, SQL_INTEGER);
-        $sth3->bind_param( 3, $players[$i]{keyHash}, SQL_VARCHAR);
-        $sth3->bind_param( 4, $players[$i]{score}, SQL_INTEGER);
-        $sth3->bind_param( 5, $players[$i]{humanKills}, SQL_INTEGER);
-        $sth3->bind_param( 6, $players[$i]{botKills}, SQL_INTEGER);
-        $sth3->bind_param( 7, $players[$i]{sks}, SQL_INTEGER);
-        $sth3->bind_param( 8, $players[$i]{tks}, SQL_INTEGER);
-        $sth3->bind_param( 9, $players[$i]{deaths}, SQL_INTEGER);
-        $sth3->bind_param(10, $players[$i]{flags}, SQL_INTEGER);
-        $sth3->bind_param(11, $players[$i]{CTF}, SQL_INTEGER);
-        $sth3->bind_param(12, $players[$i]{aliveTime}, SQL_INTEGER);
-        $sth3->bind_param(13, $points, SQL_FLOAT);
+        $sth3->bind_param( 1, $roundID,                            SQL_INTEGER);
+        $sth3->bind_param( 2, $ppid,                               SQL_INTEGER);
+        $sth3->bind_param( 3, $players[$i]{keyHash},               SQL_VARCHAR);
+        $sth3->bind_param( 4, $players[$i]{score},                 SQL_INTEGER);
+        $sth3->bind_param( 5, $players[$i]{humanKills},            SQL_INTEGER);
+        $sth3->bind_param( 6, $players[$i]{botKills},              SQL_INTEGER);
+        $sth3->bind_param( 7, $players[$i]{sks},                   SQL_INTEGER);
+        $sth3->bind_param( 8, $players[$i]{tks},                   SQL_INTEGER);
+        $sth3->bind_param( 9, $players[$i]{deaths},                SQL_INTEGER);
+        $sth3->bind_param(10, $players[$i]{flags},                 SQL_INTEGER);
+        $sth3->bind_param(11, $players[$i]{CTF},                   SQL_INTEGER);
+        $sth3->bind_param(12, $players[$i]{aliveTime},             SQL_INTEGER);
+        $sth3->bind_param(13, $points,                             SQL_FLOAT);
         $sth3->bind_param(14, $localKeys{ $players[$i]{keyHash} }, SQL_VARCHAR);
         
         $sth3->execute;
-        $sth3->finish;
     }
-    $sth1->finish;  $sth2->finish;
+    $sth1->finish;  $sth2->finish;  $sth3->finish;
     
     # Copy all the relevent kill data into the "kills" table
+    #my ($killerName, $victimName);
+    for (my $i=0; $i<@killData; $i++) {
+        #my $killer = $killData[$i][1];
+        #if ($killer < 150) { $killerName = $players[$killer]{name}; }
+        #else               { $killerName = "Robot " . $killer; }
+        #my ($kx, $ky, $kz) = split /\//, $killData[$i][2];
+        #        
+        #my $victim = $killData[$i][4];
+        #if ($victim < 150) { $victimName = $players[$victim]{name}; }
+        #else               { $victimName = "Robot " . $victim; }
+        #my ($vx, $vy, $vz) = split /\//, $killData[$i][5];
+        #
+        #my $range = sqrt( ($kx-$vx)**2 + ($ky-$vy)**2 + ($kz-$vz)**2 );
+        
+        # This code finds the ppid for killer and victim, or -1 if they are bots
+        my $killerID = $killData[$i][1] < 150 ? $players[$killData[$i][1]]{ppid} : -1;
+        my $victimID = $killData[$i][4] < 150 ? $players[$killData[$i][4]]{ppid} : -1;
+        
+        $sth4->bind_param( 1, $roundID,         SQL_INTEGER);  # Round ID
+        $sth4->bind_param( 2, $killData[$i][0], SQL_FLOAT);    # Timestamp
+        $sth4->bind_param( 3, $killerID,        SQL_INTEGER);  # Killer ppid
+        $sth4->bind_param( 4, $killData[$i][2], SQL_VARCHAR);  # Killer coord
+        $sth4->bind_param( 5, $victimID,        SQL_INTEGER);  # Victim ppid
+        $sth4->bind_param( 6, $killData[$i][5], SQL_VARCHAR);  # Victim coord
+        $sth4->bind_param( 7, $killData[$i][3], SQL_VARCHAR);  # Weapon
+        
+        $sth4->execute;
+    }
+    $sth4->finish;
     
     $dbh->disconnect;
 }
