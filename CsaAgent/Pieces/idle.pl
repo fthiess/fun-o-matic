@@ -1,12 +1,22 @@
 #!/usr/bin/perl -w
 use strict;
 
+use Win32;
 use Win32::API;
 
-Win32::API->Import("user32", "LONG Beep (LONG freq, LONG duration)")
-    or die "Failed to import beep";
-    
-Beep($ARGV[0],$ARGV[1]);
+Win32::API::Struct->typedef('LASTINPUTINFO', qw(
+                                UINT cbSize;
+                                DWORD dwTime;
+                            ));
+
+Win32::API->Import('user32', 'BOOL GetLastInputInfo (LASTINPUTINFO plii)')
+    or die "Failed to import GetLastInputInfo";
+
+my $inputInfo = Win32::API::Struct->new('LASTINPUTINFO');
+
+GetLastInputInfo($inputInfo);
+
+print 
 
 exit;
 
