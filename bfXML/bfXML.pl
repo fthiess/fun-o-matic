@@ -209,7 +209,7 @@ if ($7 eq 'zxml') {
     binmode(FILE);
     {local(undef $/);  #Setup to slurp the file
      $zlibBuffer = uncompress(<FILE>);}
-    print "zxml uncompressed in ", tv_interval($startUncompress), " seconds.\n\n";
+    printf "zxml uncompressed in %5.2f seconds\n\n", tv_interval($startUncompress);
     
     eval { $parser->parse(Source => {String => $zlibBuffer}); };
 }
@@ -465,7 +465,7 @@ sub endStats {
     print "           Victory Type: $settings{victoryType}\n";
     
     print "\nHUMAN PLAYERS WE SAW IN THE ROUND:\n\n";
-    print "                         Sc HKs BKs SKs TKs Dth Flg CTF  Alive Stn   Points\n";
+    print "                         Sc HKs BKs SKs TKs Dth  K/D  Flg CTF  Alive Stn   Skill\n";
     for (my $i=0; $i<@players; $i++) {
         my $alive = $players[$i]{aliveTime};
         my $localPC = $localKeys{ $players[$i]{keyHash} };
@@ -482,8 +482,16 @@ sub endStats {
                       * $mf / $alive;
             $points *= $lb if defined $localPC and $points > 0;
         }
-    
-        printf "%23s %3d %3d %3d %3d %3d %3d %3d %3d %3d:%02d  %2s %8.2f\n",
+        
+        my $kdr;
+        if ($players[$i]{deaths}) {
+            $kdr = ($players[$i]{humanKills}+$players[$i]{botKills}+$players[$i]{sks}+$players[$i]{tks})/$players[$i]{deaths};
+        }
+        else {
+            undef $kdr;
+        }
+        
+        printf "%23s %3d %3d %3d %3d %3d %3d %5.2f %3d %3d %3d:%02d  %2s %8.2f\n",
             $players[$i]{name},
             $players[$i]{score},
             $players[$i]{humanKills},
@@ -491,6 +499,7 @@ sub endStats {
             $players[$i]{sks},
             $players[$i]{tks},
             $players[$i]{deaths},
+            $kdr,
             $players[$i]{flags},
             $players[$i]{CTF},
             int($alive/60), $alive%60,
@@ -622,7 +631,7 @@ sub eventCreatePlayer {
     $humansOnTeam[$newPlayerTeam]++;
     
     printTime($currentTime);
-    print "$newPlayerName created. (Player $newPlayerID)\n";
+    print "$newPlayerName created.\n";
     
     return;
 }
@@ -800,7 +809,7 @@ sub eventDestroyPlayer {
         $humansOnTeam[ $players[$upid]{team} ]--;
         
         printTime($currentTime);
-        print $players[$upid]{name}, " destroyed. (Player $pid)\n";
+        print $players[$upid]{name}, " destroyed.\n";
         delete $pid2upid{$pid};
     }
     else {  # Robot
