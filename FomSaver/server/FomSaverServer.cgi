@@ -26,6 +26,7 @@
 #
 # Contributor(s):
 #   Gregory Bloom (Gregory.Bloom@gmail.com)
+#   Forrest Thiessen (thiessen@cyberscapearena.com)
 #
 # Alternatively, the contents of this file may be used under the terms of
 # either the GNU General Public License Version 2 or later (the "GPL"), or
@@ -52,57 +53,69 @@ SOAP::Transport::HTTP::CGI
 ### DEBUG ###
 # CsaSaveServer::getCurrentConfig("zzz", "Sgt. Blister");
 
-package CsaSaveServer;
-
 use CsaSaveConfig;
+
+
+package CsaSaveServer;
 
 our ($configHash, $game);
 
-#########################################################################
+
+#######################################################################
 # SOAP target method to return manifest and current file status for each
 # target in the manifest
-sub getCurrentConfig
-{
+#######################################################################
+sub getCurrentConfig {
     my ($progname, $user) = @_;
 
     $configHash = new CsaSaveConfig($user);
 
-    my $serverRoot = $configHash->{"server root"}."/".$user;
+    my $serverRoot = $configHash->{'server root'}.'/'.$user;
 
     # populate directory tree hash for all dirs and files in manifest
     # for each game we support
     foreach $game (sort keys %{$configHash->{games}})
     {
-        $configHash->{"games"}->{$game}->{"server dir tree"} = {};
+        $configHash->{'games'}->{$game}->{'server dir tree'} = {};
 
         foreach my $clientTarget 
-            (sort keys %{$configHash->{"games"}->{$game}->{"manifest"}})
+            (sort keys %{$configHash->{'games'}->{$game}->{'manifest'}})
         {
-            my $serverTarget = mapClientToServer($serverRoot."/$game", 
+            my $serverTarget = CsaSaveUtil::mapClientToServer("$serverRoot/$game", 
                                                  $clientTarget);
 
             if (-d $serverTarget)
             {
-                $configHash->{"games"}->{$game}->{"server dir tree"}->
+                $configHash->{'games'}->{$game}->{'server dir tree'}->
                     {$serverTarget}->{'subdir'} = 
-                        getTree($serverTarget);
+                        CsaSaveUtil::getTree($serverTarget);
             }
             elsif (-f $serverTarget)
             {
-                $configHash->{"games"}->{$game}->{"server dir tree"}->
-                    {$serverTarget} = getTree($serverTarget);
+                $configHash->{'games'}->{$game}->{'server dir tree'}->
+                    {$serverTarget} = CsaSaveUtil::getTree($serverTarget);
             }
         }
     }
 
-    return SOAP::Data ->name("config")->value($configHash);
+    return SOAP::Data ->name('config')->value($configHash);
 }
 
 
-########################################################################
-# convert a Windows path to a UNIX path for this user's save game space
-sub mapClientToServer
-{
+#######################################################################
+# This package contains private subroutines used by CsaSave; they
+# have to be in a separate package so that they aren't exposed as
+# externally SOAP-callable methods
+#######################################################################
+
+package CsaSaveUtil;
+
+
+#######################################################################
+# Subroutine to convert a Windows path to a UNIX path for this user's
+# save game space
+#######################################################################
+sub mapClientToServer {
     my ($serverRoot, $clientTarget) = @_;
 
     $clientTarget =~ s/^C://;
@@ -112,54 +125,47 @@ sub mapClientToServer
 }
 
 
-#####################################################################
-# for passed file or directory path, return multi-level hash for all 
-# valid files and subdirs contained under that path
-sub getTree
-{
+#######################################################################
+# Subroutine to return multi-level hash for all valid files and
+# subdirs contained under that path, for passed file or directory path
+#######################################################################
+sub getTree {
     my $target = shift;
 
     my %dirHash;
 
     # if we're doing a directory, create hash for all entries in the dir
     # and recurse on any subdirs found
-    if (-d $target)
-    {
-        opendir(DIRHANDLE, "$target");
-        foreach my $entity (readdir(DIRHANDLE))
-        {
-            next if ($entity eq "." || $entity eq "..");
+    if (-d $target) {
+        opendir(DIRHANDLE, $target);
+        foreach my $entity (readdir(DIRHANDLE)) {
+            next if ($entity eq '.' || $entity eq '..');
 
             my %statHash;
 
-            @statHash{("dev","ino","mode","nlink",
-                       "uid","gid","rdev","size",
-                       "atime","mtime","ctime",
-                       "blksize","blocks")} = (stat("$target/$entity"));
+            @statHash{('dev','ino','mode','nlink',
+                       'uid','gid','rdev','size',
+                       'atime','mtime','ctime',
+                       'blksize','blocks')} = (stat("$target/$entity"));
 
-            $dirHash{$target."/".$entity} = \%statHash;
+            $dirHash{$target.'/'.$entity} = \%statHash;
 
-            if (-d $target."/".$entity)
-            {
-                $dirHash{$target."/".$entity}->{'subdir'} = 
-                    getTree($target."/".$entity);
+            if (-d $target.'/'.$entity) {
+                $dirHash{$target.'/'.$entity}->{'subdir'} = 
+                    getTree($target.'/'.$entity);
             }
         }
     }
 
     # if we're doing a file, just store the stat
-    elsif (-f $target)
-    {
-    
+    elsif (-f $target) {
         my %statHash;
-
-        @statHash{("dev","ino","mode","nlink",
-                   "uid","gid","rdev","size",
-                   "atime","mtime","ctime",
-                   "blksize","blocks")} = (stat($target));
-
+        @statHash{('dev','ino','mode','nlink',
+                   'uid','gid','rdev','size',
+                   'atime','mtime','ctime',
+                   'blksize','blocks')} = (stat($target));
         $dirHash{$target} = \%statHash;
     }
 
-    return(\%dirHash);
+    return \%dirHash;
 }
