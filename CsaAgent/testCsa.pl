@@ -2,11 +2,7 @@
 # $Header$
 
 # This program is used to exercise functions in CsaAgent
-# server daemon.
 # FJT 13 Jan 2004
-
-# Development notes:
-#   - Check whether sorting is slow in ps; any way to speed it up?
 
 
 use SOAP::Lite;

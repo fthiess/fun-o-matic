@@ -385,10 +385,21 @@ sub config {
     my $self = shift;
 
     my $soapObj = $self->{soapObj};
-
-    my $response = $soapObj->config( Utilities::authentication($self),
-                                     SOAP::Data->name(parameters => $_[0]),
-                                     SOAP::Data->name(values     => $_[1]) );
+    
+    my $response;
+    
+    if (@_ == 0) {
+        $response = $soapObj->config( Utilities::authentication($self) );
+    }
+    elsif (@_ == 1) {
+        $response = $soapObj->config( Utilities::authentication($self),
+                                      SOAP::Data->name(parameters => $_[0]) );
+    }
+    else {
+        $response = $soapObj->config( Utilities::authentication($self),
+                                      SOAP::Data->name(parameters => $_[0]),
+                                      SOAP::Data->name(values     => $_[1]) );
+    }
 
     if ($response->fault) {
         return wantarray ? (0, $response->faultstring) : 0;

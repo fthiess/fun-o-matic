@@ -250,8 +250,22 @@ CONFIG
 This method allows configuration parameters for CsaAgent on the remote machine to be
 read and/or set.  If any changes to the default values are made, the remote
 CsaAgent will save the changed values into an encrypted configuration file that
-will be read every time the machine boots.
+will be read every time the machine boots.  As long as it succeeds, this method
+always returns the current configuration as two array references: one containing
+parameter names, the other containing the values of those parameters.  If the
+method is called with NO parameters, no action is taken; if called with ONE
+array reference parameter, the parameters in that array are deleted from the
+configuration; if called with TWO parameters, then parameters named in the
+first array are added/changed to the values in the second array.
 
-[ This part isn't finished yet]
+    ($success, $paramRef, $valueRef) = $csa->config;   # Just return config
+    print "Current configuration:\n";
+    foreach my $index (0..scalar(@$paramRef)-1) {
+        print "${$paramRef}[$index] = ${$valueRef}[$index]\n";
+    }
+
+    $csa->config( ['testParam1', 'testParam2'],
+                  ['testValue1', 'testValue2']  ) # Add/change two parameters
+
 
 -----------------------------------------------------------------------

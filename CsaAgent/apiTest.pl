@@ -136,7 +136,7 @@ foreach my $index (0..scalar(@root)-1) {
 if ($success) {
     print "Config command succeeded; returned configuration:\n";
     foreach my $index (0..scalar(@$paramRef)-1) {
-        print "$${paramRef}[$index] = ${$valueRef}[$index]\n";
+        print "${$paramRef}[$index] = ${$valueRef}[$index]\n";
     }
 }
 else {
