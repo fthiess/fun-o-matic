@@ -101,47 +101,49 @@ my $image=$top->Photo(-data => recycle_gif(), -format => 'gif');
 $top->Icon(-image => $image);
 
 
-$loginFrame = $top->Frame();
-$buttonFrame = $top->Frame();
-$statusFrame = $top->Frame();
+$loginFrame = $top->Frame;
+$buttonFrame = $top->Frame;
+$statusFrame = $top->Frame;
+my $versionFrame = $top->Frame;
 
 
-$ulabel = $loginFrame->Label(-text => "   Username");
-$plabel = $loginFrame->Label(-text => "Password");
+
+$ulabel = $loginFrame->Label(-text => '   Username');
+$plabel = $loginFrame->Label(-text => 'Password');
 $user = $loginFrame->Entry(-width => 10);
 $password = $loginFrame->Entry(-width => 10, -show => '*');
 
-$ulabel->pack(qw/-side left/);
-$plabel->pack(qw/-side right/);
-$user->pack(qw/-side left/);
-$password->pack(qw/-side right/);
+$ulabel->pack(-side => 'left');
+$plabel->pack(-side => 'right');
+$user->pack(-side => 'left');
+$password->pack(-side => 'right');
 
-$loginFrame->pack();
+$loginFrame->pack;
 
 
 
-$checkInButton = $buttonFrame->Button(qw/-text CheckIn -width 82/, 
+$checkInButton = $buttonFrame->Button(-text => 'CheckIn', -width => 82, 
                            -command => sub { checkIn() } );
 my $checkInIcon = $checkInButton->Photo(-data => checkin_gif(), 
                                         -format => 'gif');
 $checkInButton->configure(-image => $checkInIcon);
 
-$checkOutButton = $buttonFrame->Button(qw/-text CheckOut -width 82/,
+$checkOutButton = $buttonFrame->Button(-text => 'CheckOut', -width => 82,
                             -command => sub { checkOut() } );
 my $checkOutIcon = $checkOutButton->Photo(-data => checkout_gif(),
                                           -format => 'gif');
 $checkOutButton->configure(-image => $checkOutIcon);
 
-$exitButton = $buttonFrame->Button(qw/-text Exit -width 82/,
+$exitButton = $buttonFrame->Button(-text => 'Exit', -width => 82,
                         -command => sub { exit } );
 my $exitIcon = $exitButton->Photo(-data => exit_gif(), -format => 'gif');
 $exitButton->configure(-image => $exitIcon);
 
-$checkOutButton->pack(qw/-side left  -padx 10 -pady 10/ );
-$checkInButton->pack(qw/-side left  -padx 10 -pady 10/ );
-$exitButton->pack( qw/-side right -padx 10 -pady 10/ );
+$checkOutButton->pack(-side => 'left',  -padx => 10, -pady => 10);
+$checkInButton->pack(-side => 'left',  -padx => 10, -pady => 10);
+$exitButton->pack(-side => 'right', -padx => 10, -pady => 10);
 
-$buttonFrame->pack();
+$buttonFrame->pack;
 
 
 $status = $statusFrame->Scrolled('Text');
@@ -155,11 +157,11 @@ $status->configure(-height      => 25,
                    -font        => 'arial');
 
 
-$status->pack(qw/-side bottom -padx 10 -pady 10/);
+$status->pack(-side => 'bottom', -padx => 10, -pady => 10);
 
-$statusFrame->pack();
+$statusFrame->pack;
 
-statusOut(<<EOF
+statusOut(<<END
 Enter your cyberscapearena.com website username and password,
 then press either the "Check Out" button or the "Check In" button.
 
@@ -176,9 +178,12 @@ Normally, you will "Check Out" before you start playing, and
 If you don't have a username and password, sign up at
 cyberscapearena.com.  It's free!
 
-EOF
+END
 );
-          
+
+my $vlabel = $versionFrame->Label(-text => "Version")
+                          ->pack(-side => 'right', -anchor => 'e');
+$versionFrame->pack;
 
 $user->focus();
 
