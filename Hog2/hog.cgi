@@ -312,111 +312,21 @@ close USAGE;
 
 print header, start_html("Hand o' God II");
 
+print start_javascript,
+      "var cmdDesc  = new Array()\n",
+      "var arg1Desc = new Array()\n",
+      "var arg2Desc = new Array()\n",
+      "var arg3Desc = new Array()\n"
+
+for (my $i=1; $i <= @hogCmds; $i++) {
+    next if not scalar @$hogCmds[$i];
+    print "cmdDesc[$i]=\"$hogCmds[$i][1]\"\n";
+    print "arg1Desc[$i]=\"$hogCmds[$i][2]\"\n";
+    print "arg2Desc[$i]=\"$hogCmds[$i][3]\"\n";
+    print "arg3Desc[$i]=\"$hogCmds[$i][4]\"\n";
+}
+
 print <<END;
-<script type="text/javascript">
-<!-- Begin
-
-var cmdDesc=new Array()
-cmdDesc[0]="Display CsaAgent version"
-cmdDesc[1]="Return testing information"
-cmdDesc[2]="Display running processes"
-cmdDesc[3]="Kill processes"
-cmdDesc[4]="Display idle time and time of last boot"
-cmdDesc[5]="Set/show current volume setting"
-cmdDesc[6]="Play a sound"
-cmdDesc[7]="Text-to-speech"
-cmdDesc[8]="Beep PC speaker"
-cmdDesc[9]="Display message box"
-cmdDesc[10]="Run an NT command"
-cmdDesc[11]="Launch an application"
-cmdDesc[12]="Shutdown PC"
-cmdDesc[13]="Reboot PC"
-cmdDesc[14]="Lock keyboard and mouse"
-cmdDesc[15]="Unlock keyboard & mouse"
-cmdDesc[16]="Report mounted disk drives"
-cmdDesc[17]="Transfer files to PC"
-cmdDesc[18]="Transfer files from PC"
-cmdDesc[19]="Show/change CsaAgent configuration"
-cmdDesc[20]="Have PC say its station name"
-cmdDesc[21]="Turn PC power on"
-cmdDesc[22]="Ping stations"
-
-var arg1Desc=new Array()
-arg1Desc[0]=""
-arg1Desc[1]=""
-arg1Desc[2]=""
-arg1Desc[3]="[Process ID]"
-arg1Desc[4]=""
-arg1Desc[5]="[New volume level]"
-arg1Desc[6]="[Sound file]"
-arg1Desc[7]="Message to speak"
-arg1Desc[8]="Beep frequency"
-arg1Desc[9]="Message"
-arg1Desc[10]="Command"
-arg1Desc[11]="Application path"
-arg1Desc[12]=""
-arg1Desc[13]=""
-arg1Desc[14]=""
-arg1Desc[15]=""
-arg1Desc[16]=""
-arg1Desc[17]="Source path on server"
-arg1Desc[18]="Source path on PC"
-arg1Desc[19]="[Parameter name]"
-arg1Desc[20]=""
-arg1Desc[21]=""
-arg1Desc[22]=""
-
-var arg2Desc=new Array()
-arg2Desc[0]=""
-arg2Desc[1]=""
-arg2Desc[2]=""
-arg2Desc[3]="[Process ID]"
-arg2Desc[4]=""
-arg2Desc[5]=""
-arg2Desc[6]=""
-arg2Desc[7]=""
-arg2Desc[8]="Beep frequency"
-arg2Desc[9]="Flags"
-arg2Desc[10]="[Directory to run in]"
-arg2Desc[11]="[Arguments]"
-arg2Desc[12]=""
-arg2Desc[13]=""
-arg2Desc[14]=""
-arg2Desc[15]=""
-arg2Desc[16]=""
-arg2Desc[17]="Target path on PC"
-arg2Desc[18]="Target path on server"
-arg2Desc[19]="[Parameter value]"
-arg2Desc[20]=""
-arg2Desc[21]=""
-arg2Desc[22]=""
-
-var arg3Desc=new Array()
-arg3Desc[0]=""
-arg3Desc[1]=""
-arg3Desc[2]=""
-arg3Desc[3]="[Process ID]"
-arg3Desc[4]=""
-arg3Desc[5]=""
-arg3Desc[6]=""
-arg3Desc[7]=""
-arg3Desc[8]="Beep duration"
-arg3Desc[9]="Window title"
-arg3Desc[10]=""
-arg3Desc[11]="[Directory to run in]"
-arg3Desc[12]=""
-arg3Desc[13]=""
-arg3Desc[14]=""
-arg3Desc[15]=""
-arg3Desc[16]=""
-arg3Desc[17]=""
-arg3Desc[18]=""
-arg3Desc[19]=""
-arg3Desc[20]=""
-arg3Desc[21]=""
-arg3Desc[22]=""
-
-
 function updateHelp(which) {
 document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex];
 document.getElementById('arg1Help').innerHTML=arg1Desc[which.selectedIndex];
@@ -456,10 +366,9 @@ function PlaySound(soundobj) {
   var thissound = eval("document."+soundobj);
   thissound.Play();
 }
-
-//  End -->
-</script>
 END
+
+print end_javascript;
 
 #######################################################################
 # Display controls at top of page
@@ -570,10 +479,6 @@ if (param()) {
     }
     
     # Wait until all threads have finished executing    
-#    while ( not ThreadsDone() ) {
-#	print ".";
-#        sleep 1;
-#    }
     sleep 1 until ThreadsDone();
     
     # Now collect and print results from each thread
