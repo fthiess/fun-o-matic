@@ -9,8 +9,8 @@
 # This is copyrighted commercial software that may only be used in accordance with
 # a valid license agreement.  Unauthorized use or redistribution is prohibited.
 
-# Written by Greg Bloom (original HTTP-based version) and Forrest Thiessen
-# (SOAP-based version with expanded capabilities)
+# Written by Greg Bloom (original HTTP-based version) and
+# Forrest Thiessen (SOAP-based version with expanded capabilities)
 
 # Features added since final HTTP-based version (called csaClient):
 #   - Changed interface from HTTP to SOAP
@@ -87,7 +87,7 @@ sub Startup {
 
 sub Interactive {
     main::Init();
-    print "CsaAgent daemon now running at ", $main::daemon->url, "\n\n";
+    print "CsaAgent $VERSION daemon now running at ", $main::daemon->url, "\n\n";
     
     do { main::doCSA() } while ( PerlSvc::Sleep(5) );
 }
@@ -110,6 +110,7 @@ sub Remove {
 }
 
 sub Help {
+    print "CsaAgent version $VERSION\n";
     print "This service provides remote management capabilities as part of the\n";
     print "Cyberscape Game Center Management System.  This is copyrighted\n";
     print "commercial software that may only be used in accordance with a valid\n";
@@ -127,11 +128,11 @@ package main;
 
 use SOAP::Transport::HTTP;
 
-use Crypt::CBCeasy qw(Rijndael);   # For config file encryption
-use Crypt::Rijndael;               # For config file encryption
-use Digest::SHA1 qw(sha1_base64);  # For config file integrity check
+#use Crypt::CBCeasy qw(Rijndael);   # For config file encryption
+#use Crypt::Rijndael;               # For config file encryption
+#use Digest::SHA1 qw(sha1_base64);  # For config file integrity check
 use FindBin qw($Bin);
-use MIME::Base64;                  # For config file integrity check
+#use MIME::Base64;                  # For config file integrity check
 use Net::Ping;
 use Socket;                        # Has some functions needed to decode address of incoming SOAP commands
 
