@@ -657,7 +657,7 @@ sub WakeUp {
 }
 
 #######################################################################
-Subroutine to change the mode of selected game stations
+# Subroutine to change the mode of selected game stations
 #######################################################################
 sub SetMode {
     my $reqMode = shift;
