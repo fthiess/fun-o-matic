@@ -112,6 +112,7 @@ my %defaultProcesses =
     'c:\program files\java\j2re1.4.2_04\bin\jusched.exe' => 1,
     'c:\windows\system32\wisptis.exe' => 1,
     'c:\program files\steam\lsclient.exe' => 1,
+    'c:\program files\microsoft games\rise of nations\rise.exe' => 1,
 );
 
 # read current station availability status
