@@ -332,19 +332,20 @@ if (param()) {
     
     print hr;
 
-    foreach my $stn (@actOn) {
-        my $pcName = sprintf("Cyber-%02d", $stn);
-        print h1("Result from $pcName:");
-        print execMethod($stn, $command, $arg1, $arg2, $arg3);
-    }
+    #foreach my $stn (@actOn) {
+    #    my $pcName = sprintf("Cyber-%02d", $stn);
+    #    print h1("Result from $pcName:");
+    #    print execMethod($stn, $command, $arg1, $arg2, $arg3);
+    #}
     
     # Run the method on each requested station in different threads
+    print "Starting threads", br;
     my @hogThreads;
     foreach my $stn (@actOn) {
         push @hogThreads,
              threads->new(\&execMethod, $stn, $command, $arg1, $arg2, $arg3);
     }
-    
+    print "All threads now running", br;
     # Now we need to track the status of each thread so we can update grid icons
     
     # Now collect and print results from each thread
