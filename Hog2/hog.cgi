@@ -548,7 +548,7 @@ if (param('Execute')) {
     print hr, end_div;
     print br, i("Total execution time: ", tv_interval( $totalStartTime ), " seconds"), br;
     
-    print javascript( "document.getElementById('working').innerHTML='']" );
+    print javascript( "document.getElementById('working').innerHTML=''" );
     
     # For some reason we're getting error "xxx.play is not a function, on SOME browsers
     #print javascript( "PlaySound('allDone')" ) if defined $allDoneSnd;
