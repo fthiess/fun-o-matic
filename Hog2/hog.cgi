@@ -141,6 +141,7 @@ my %ignoreSignatures = (
     'system32\ctfmon.exe'                 => 1,
     'system32\ntvdm.exe'                  => 1,
     'system32\dpnsvr.exe'                 => 1,
+    'system32\aticav~1.scr'               => 1,
 );
 
 my $rsrcDir    = 'resources';      # Where Hog2 icons and sounds are kept
@@ -234,9 +235,7 @@ my @hogCmds = (
     ['identify',     "Have PC say its station name", "", "", ""],
     ['wakeUp',       "Turn PC power on", "", "", ""],
     ['ping',         "Ping stations", "", "", ""],
-    ['setAvail',     "Set stations to 'available' mode", "", "", ""],
-    ['setMtc',       "Set stations to 'maintenance' mode", "", "", ""],
-    ['setNoChg',     "Set stations to 'no charge' mode", "", "", ""],
+    ['setMode',      "Set station mode", "A=Avail, N=No Chg, M=Mtc", "", ""],
               );
  
 
@@ -260,8 +259,10 @@ open USAGE, "$showGamesDir/$showGamesFile"
 while (<USAGE>) {
     chomp; @sgItems = split /, /;
     
-    if (not $statusTime) {
-        $statusTime = "Status as of $sgItems[2]-$sgItems[3]-$sgItems[0]  $sgItems[4]:$sgItems[5]";
+    if (not $statusTime) {   # No need to do identical calc for every line in file
+        $statusTime =
+            sprintf("Status as of %2d-$2d-%4d  %2d:%02d",
+                    $sgItems[2], $sgItems[3], $sgItems[0], $sgItems[4], $sgItems[5]);
     }
     
     $signature = $sgItems[7];
@@ -279,7 +280,7 @@ while (<USAGE>) {
         next if $ignoreSignatures{$signature};
         $stationIcon[$station] = 'in use';
         if ($name = $gameSignatures{$signature}) {
-            $stationProc[$station] .= "$name".br;     # Append in case there's more than one game running
+            $stationProc[$station] .= "$name".br;      # Append in case there's more than one game running
         }
         else {
 	    $signature =~ s/.*\\(.*)$/$1/;             # Strip unknowns down to filename
@@ -471,40 +472,56 @@ if (param('Execute')) {
     
     # Turn off output buffering so we get real-time output from here on
     $| = 1;
-
-    # Run the method on each requested station in different threads
+    
     print "Working . . .";
     $totalStartTime = [gettimeofday];
 
-    foreach my $stn (@actOn) {
-        $stn =~ s/,$//;
-        push @hogThreads,
-                [ $stationInfo[$stn][0],                            # English station name
-                  $stn,                                             # Station number
-                  threads->new(\&execMethod, $stn,
-                               $command, $arg1, $arg2, $arg3),      # Thread object
-                  0];                                               # Thread finished flag
-        SwitchIcon($stn, $icons{$stationIcon[$stn]}[1]);
-        ThreadsDone();
+    # Commands that don't interact with CsaAgent generally run slower
+    # if multithreaded (like 'wakeUp') or are dangerous because they
+    # use shared data structures (like 'setMode'); so, we catch those
+    # here and run them in a single thread, instead
+    if ($command eq 'ping' or
+        $command eq 'wakeUp' or
+        $command eq 'setMode') {
+            print br, hr;
+            foreach my $stn (@actOn) {
+                $stn =~ s/,$//;
+                print h1("Result from " . $stationInfo[$stn][0]);
+                print execMethod($stn, $command, $arg1, $arg2, $arg3);
+            }
     }
     
-    # Wait until all threads have finished executing    
-    sleep 1 until ThreadsDone();
-    
-    # Now collect and print results from each thread
-    print br, hr;
-    
-    foreach my $thrRef (@hogThreads) {
-	print h1("Result from " . ${$thrRef}[0]);
-	print ${$thrRef}[2]->join;
+    # Run everything else multi-threaded
+    else {
+        # Start one thread running for each station we're sending a command to
+        foreach my $stn (@actOn) {
+            $stn =~ s/,$//;
+            push @hogThreads,
+                    [ $stationInfo[$stn][0],                            # English station name
+                      $stn,                                             # Station number
+                      threads->new(\&execMethod, $stn,
+                                   $command, $arg1, $arg2, $arg3),      # Thread object
+                      0];                                               # Thread finished flag
+            SwitchIcon($stn, $icons{$stationIcon[$stn]}[1]);
+            ThreadsDone();
+        }
+        
+        # Wait until all threads have finished executing
+        sleep 1 until ThreadsDone();
+        
+        # Now collect and print results from each thread
+        print br, hr;
+        foreach my $thrRef (@hogThreads) {
+            print h1("Result from " . ${$thrRef}[0]);
+            print ${$thrRef}[2]->join;
+        }
     }
+    
     print i("Total execution time: ", tv_interval( $totalStartTime ), " seconds"), br;
     # For some reason we're getting error "xxx.play is not a function, on SOME browsers
     #print javascript( "PlaySound('allDone')" ) if defined $allDoneSnd;
     print javascript( "document.allDone.play()" ) if defined $allDoneSnd;
 }
-
-
 
 print end_html;
 exit;
@@ -707,16 +724,14 @@ sub execMethod {
         $output = pre( `ping -c 3 $stationInfo[$stn][1]` );
     }
     ###########################################################
-    elsif ($command eq 'setAvail' or
-           $command eq 'setMtc'   or
-           $command eq 'setNoChg'     ) {
+    elsif ($command eq 'setMode') {
         
         my $newMode;
         
-        if ($command eq 'setMtc') {
+        if ($arg1 eq 'M') {
             $newMode = 'Maintenance';
         }
-        elsif ($command eq 'setNoChg') {
+        elsif ($arg1 eq 'N') {
             $newMode = 'No Charge';
         }
         else {
