@@ -2,7 +2,7 @@
 
 # $Header$
 
-# Hog2: Version 2 of "Hand 'o God" cybercafe management user interface
+# Hog: "Hand 'o God" cybercafe management user interface
 # Copyright (c) 2003-2004 by Cyberscape Enterprises, Inc.
 #
 # This is copyrighted commercial software that may only be used in accordance with
@@ -32,7 +32,7 @@ use CsaAgent;
 
 our @hogThreads;
 
-my $configFile = "$Bin/hog2.conf";   # Configuration file to be used by Hog2
+my $configFile = "$Bin/hog.conf";   # Configuration file to be used by Hog
 
 
 #######################################################################
@@ -88,7 +88,7 @@ my @hogCmds = (
     ['wakeUp',       "Turn PC power on", "", "", ""],
     ['ping',         "Ping stations", "", "", ""],
     ['setMode',      "Set station mode", "A=Avail, N=No Chg, M=Mtc", "", ""],
-              );
+);
  
 my (@sgItems, $signature, $station, $state, $name, $icon, $totalStartTime);
 my $statusTime;
@@ -149,13 +149,14 @@ close USAGE;
 
 print header,
       start_html({title=>"Hand o' God II",
-                  style=>'hog2.css'}),
+                  style=>'hog.css'}),
       start_div({align=>'center'}),
-      img({src=>"$rsrcDir/title.png", alt=>"Hand o' God"}),
+      img({src=>"$rsrcDir/title.png",
+           alt=>"Hand o' God"}),
       p;
 
 #######################################################################
-# JavaScript code used by Hog2
+# JavaScript code used by Hog
 #######################################################################
 
 print start_javascript();
@@ -385,7 +386,7 @@ exit;
 
 #######################################################################
 #######################################################################
-# Subroutine to execute a method on a specific PC; Hog2 creates separate
+# Subroutine to execute a method on a specific PC; Hog creates separate
 # threads, each running this subroutine, for each PC a command is
 # simultaneously being sent to.
 #######################################################################
