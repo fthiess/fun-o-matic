@@ -564,14 +564,14 @@ sub execMethod {
             my $hrs = int($idleTime/3600);
             my $min = int($idleTime%3600/60);
             my $sec = $idleTime - 3600*$hrs - 60*$min;
-            $output = "Station idle for $hrs:$min:$sec " .
-            $output .= (since $time{'dd-Mon-yy ?H:mm:ss am', time-$idletime})" . br
-            $output .= "Station last restarted at $time{'dd-Mon-yy ?H:mm:ss am', time-$sinceStart}";
+            $output = "Station idle since $time{'dd-Mon-yy ?H:mm:ssam', time-$idleTime} ";
+	    $output .= sprintf("(idle for %d:%02d:%02d)",$hrs,$min,$sec) . br;
+            $output .= "Station last restarted at $time{'dd-Mon-yy ?H:mm:ssam', time-$sinceStart}";
         }
         
         elsif ($command eq 'volume') {
             my ($success, $left, $right) = $csa->volume($arg1);
-            $output = "Left  Volume = $left" . br . "Right Volume = $right";
+            $output = "Left Volume = $left" . br . "Right Volume = $right";
         }
         
         elsif ($command eq 'play') {
