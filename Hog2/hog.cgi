@@ -387,11 +387,11 @@ function SafetyCheck() {
     var total = 0;
     var stations = document.cmdEntry.actOn.length;
     for (var i=0; i < stations; i++) {
-        if (eval("document.cmdEntry.actOn[" + i + "].checked") == true) {
+        if (eval("document.cmdEntry.actOn["+i+"].checked") == true) {
             total += 1;
         }
     }
-    alert("You selected " + total + " boxes.");
+    alert("You selected "+total+" boxes.");
 }
 
 END
@@ -532,7 +532,8 @@ print javascript("SafetyCheck()");
 	print ${$thrRef}[2]->join;
     }
     print i("Total execution time: ", tv_interval( $totalStartTime ), " seconds"), br;
-    print javascript( "PlaySound('allDone')" ) if defined $allDoneSnd;
+    #print javascript( "PlaySound('allDone')" ) if defined $allDoneSnd;
+    print javascript( "document.allDone.play" ) if defined $allDoneSnd;
 }
 
 
