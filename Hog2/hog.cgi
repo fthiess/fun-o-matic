@@ -683,7 +683,7 @@ sub SetMode {
     $pcMode->load(*MODES);
     close MODES;
     
-    foreach my $stn ( @{stationListRef} ) {
+    foreach my $stn ( @{$stationListRef} ) {
         $stn =~ s/,$//;
         $pcMode->setProperty(lc($stationInfo[$stn][0]), $newMode);
     }
