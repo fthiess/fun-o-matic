@@ -15,11 +15,17 @@ my $currentEvent;
 my %settings;
 my %parameters;
 
+my ($newPlayerID, $newPlayerName, $newPlayerTeam);
+my (@players, %pid2upid);
+
+my %vehicles;
+
 # Dispatch table for end of event tag
 my %dispatchEvent = (roundInit        => \&bfHandler::eventRoundInit,
                      createPlayer     => \&bfHandler::eventCreatePlayer,
                      playerKeyHash    => \&bfHandler::eventPlayerKeyHash,
                      spawnEvent       => \&bfHandler::eventSpawnEvent,
+                     reSpawnEvent     => \&bfHandler::eventReSpawnEvent,
                      pickupKit        => \&bfHandler::eventPickupKit,
                      enterVehicle     => \&bfHandler::eventEnterVehicle,
                      exitVehicle      => \&bfHandler::eventExitVehicle,
@@ -33,7 +39,57 @@ my %dispatchEvent = (roundInit        => \&bfHandler::eventRoundInit,
                      endMedPack       => \&bfHandler::eventEndMedPack,
                      chat             => \&bfHandler::eventChat,
                      radioMessage     => \&bfHandler::eventRadioMessage,
+                     restartMap       => \&bfHandler::eventRestartMap,
+                     beginRepair      => \&bfHandler::eventBeginRepair,
+                     endRepair        => \&bfHandler::eventEndRepair,
                     );
+
+my %radioMessage = ( 1 => 'Roger',
+                     2 => 'Negative',
+                     8 => 'Requesting transport',
+                     9 => 'Requesting reinforcements',
+                    10 => 'Requesting anti-armor',
+                    11 => 'Requesting air defense',
+                    12 => 'Requesting close air support',
+                    13 => 'Requesting artillery spotter',
+                    14 => 'Requesting engineer',
+                    15 => 'Armor spotted',
+                    16 => 'Infantry spotted',
+                    17 => 'Helo spotted',
+                    18 => 'Ship spotted',
+                    19 => 'Submarine spotted',
+                    20 => 'Aircraft spotted',
+                    21 => 'Mines spotted',
+                    22 => 'Game 1',
+                    23 => 'Game 2',
+                    24 => 'Game 3',
+                    26 => 'Game 5',
+                    27 => 'Game 6',
+                    28 => 'Game 7',
+                    29 => 'Defending',
+                    30 => 'Attacking',
+                    31 => 'Roger',
+                    32 => 'Negative',
+                    36 => 'Wait',
+                    37 => 'Fire',
+                    38 => 'Hold your fire',
+                    39 => 'Take cover',
+                    54 => 'Need a medic',
+                    52 => 'Reloading',
+                    42 => 'Bail out',
+                    43 => 'Cover me',
+                    44 => 'Hold your position',
+                    45 => 'Area secured',
+                    46 => 'Fall back',
+                    51 => 'Stick together',
+                    48 => 'Follow me',
+                    49 => 'Go go go!',
+                    40 => 'UNKNOWN RADIO MESSAGE #40',
+                    41 => 'UNKNOWN RADIO MESSAGE #41',
+                    47 => 'UNKNOWN RADIO MESSAGE #47',
+                    59 => 'UNKNOWN RADIO MESSAGE #59',
+                   );
+
 
 # Initialize the parser
 my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
@@ -41,16 +97,21 @@ my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
 my $logFile = shift @ARGV;
 my $baseTime = 0;  # In real life, set this from file name
 
-print "Beginning parse. . .\n";
+print "Beginni
+ng parse. . .\n";
 $settings{baseTime} = $baseTime;
 $parser->parse(Source => {SystemId => $logFile});
-print "Parse complete!\n";
+print "\nParse complete!\n\n";
 
-print "Here's what we got:\n";
-foreach my $key (keys %settings) {
-    print $key, " = ", $settings{$key}, "\n";
+print "PLAYERS WE SAW IN GAME:\n";
+for (my $i=0; $i<@players; $i++) {
+    print "  * ", $players[$i]{name}, "\n";
 }
 
+print "\n\nVEHICLES WE SAW DESTROYED IN GAME:\n";
+for my $key (keys %vehicles) {
+    print "  * ", $key, " (", $vehicles{$key}, " times)\n";
+}
 exit;
 
 #######################################################################
@@ -153,7 +214,6 @@ sub endRound {
 # Handle bf:server start tag
 sub startServer {
     my $attributes = pop;
-    print "Server tag\n";
 }
 #######################################################################
 # Handle bf:server end tag
@@ -186,7 +246,6 @@ sub startEvent {
 #######################################################################
 # Handle bf:event end tag
 sub endEvent {
-    
 }
 #######################################################################
 #######################################################################
@@ -214,7 +273,7 @@ sub endParam {
 #######################################################################
 #######################################################################
 #######################################################################
-# Handlers for specific in-game events
+# Handlers for in-game events
 #######################################################################
 sub eventRoundInit {
     $settings{initTime} = $currentTime;
@@ -225,17 +284,56 @@ sub eventRoundInit {
 }
 #######################################################################
 sub eventCreatePlayer {
+    return if $parameters{is_ai};  # This shouldn't happen, but just in case
+    
+    # Remember player info from this event, but don't process it until
+    # the subsequent playerKeyHash event.
+    $newPlayerID   = $parameters{player_id};
+    $newPlayerName = $parameters{name};
+    $newPlayerTeam = $parameters{team};
+    
+    printTime($currentTime);
+    print "$newPlayerName created.\n";
+    
+    return;
 }
 #######################################################################
 sub eventPlayerKeyHash {
+    die "playerKeyHash out of sequence with createPlayer"
+        if $parameters{player_id} != $newPlayerID;
+        
+    my $newPlayer = 1;
+    
+    my $newPlayerKeyHash = $parameters{keyhash};
+    
+    for (my $i=0; $i<@players; $i++) {
+        if ($players[$i]{name}    eq $newPlayerName or
+            $players[$i]{keyHash} eq $newPlayerKeyHash) {
+                print "Saw ", $newPlayerName, " reenter the game.\n";
+                $newPlayer = 0;
+                $players[$i]{name}    = $newPlayerName;
+                $players[$i]{keyHash} = $newPlayerKeyHash;
+                $pid2upid{$newPlayerID} = $i;
+                last;
+        }
+    }
+    if ($newPlayer) {
+        push @players, {keyHash => $newPlayerKeyHash,
+                        name    => $newPlayerName};
+        $pid2upid{$newPlayerID} = @players - 1;
+    }
+    return;
 }
 #######################################################################
 sub eventSpawnEvent {
-    print "We have a spawn event with parameters:\n";
-    foreach my $key (keys %parameters) {
-        print "$key = ",$parameters{$key},"\n";
-    }
+    my $player = $parameters{player_id};
+    return if $player > 150;
+    my $upid = $pid2upid{$player};
+    $players[$upid]{team} = $parameters{team};
     return;
+}
+#######################################################################
+sub eventReSpawnEvent {
 }
 #######################################################################
 sub eventPickupKit {
@@ -248,18 +346,36 @@ sub eventExitVehicle {
 }
 #######################################################################
 sub eventDestroyVehicle {
+    $vehicles{ $parameters{vehicle} } += 1;
+    return;
 }
 #######################################################################
 sub eventScoreEvent {
 }
 #######################################################################
 sub eventSetTeam {
+    my $player = $parameters{player_id};
+    return if $player > 150;
+    my $upid = $pid2upid{ $parameters{player_id} };
+    $players[$upid]{team} = $parameters{team};
+    return;
 }
 #######################################################################
 sub eventChangePlayerName {
+    my $upid = $pid2upid{ $parameters{player_id} };
+    printTime($currentTime);
+    print "Player ", $players[$upid]{name}," changed name to ", $parameters{name}, "\n";
+    $players[$upid]{name} = $parameters{name};
+    return;
 }
 #######################################################################
 sub eventDestroyPlayer {
+    my $pid = $parameters{player_id};
+    return if $pid > 150;  # Don't know why bots sometimes get this event
+    printTime($currentTime);
+    my $upid = $pid2upid{$pid};
+    print $players[$upid]{name}, " destroyed.\n";
+    delete $pid2upid{$pid};
 }
 #######################################################################
 sub eventDisconnectPlayer {
@@ -272,8 +388,52 @@ sub eventEndMedPack {
 }
 #######################################################################
 sub eventChat {
+    printTime($currentTime);
+    my $upid = $pid2upid{ $parameters{player_id} };
+    print $players[$upid]{name}, " said: ", $parameters{text},"\n";
+    return;
 }
 #######################################################################
 sub eventRadioMessage {
+    my $msg = $parameters{message};
+    printTime($currentTime);
+    if ($radioMessage{$msg}) {
+        my $sender = $parameters{player_id};
+        if ($sender > 150) {
+            print "Robot ";
+        }
+        else {
+            print "Player ", $players[ $pid2upid{$sender} ]{name}, " ";
+        }
+        print "radios: ", $radioMessage{$msg}, "\n";
+    }
+    else {
+        print "UNKNOWN RADIO MESSAGE #$msg\n" if not $radioMessage{$msg};
+    }
+    return;
 }
 #######################################################################
+sub eventRestartMap {
+    printTime($currentTime);
+    print "*** RESTART MAP EVENT\n";
+    return;
+}
+#######################################################################
+sub eventBeginRepair {
+}
+#######################################################################
+sub eventEndRepair {
+}
+
+#######################################################################
+#######################################################################
+#######################################################################
+# Utility to print the current time
+sub printTime {
+    my $now  = shift;
+    my $min  = int($now / 60);
+    my $sec  = int($now - 60*$min);
+    my $frac = int(100*($now - 60*$min - $sec)+.5);
+    printf '%3d:%02d.%02d - ', $min, $sec, $frac;
+    return;
+}
