@@ -68,6 +68,7 @@ use Net::Ping;
 our $VERSION = '2.0a1';
 $main::configFile = $Bin."/csa.cfg";  # Name of config file used by CSA
 $main::configKey = "my key";          # Encryption key used on the config file
+$main::authWindow = 10;               # Authentication time window, seconds
 %main::config =
     ('AuthPassword' => 'CHANGE_ME'   # Authentication password
      );
@@ -104,14 +105,14 @@ if (-e $main::configFile) {
             }
         }
         else {
-            CsaUtil::alarm();
             CsaUtil::syslog("Config file contents are invalid", "warning");
+            CsaUtil::alarm();
         }
         close CONFIG;
     }
     else {
-        CsaUtil::alarm();
         CsaUtil::syslog("Config file can't be opened", "warning");
+        CsaUtil::alarm();
     }
 }
 
@@ -158,6 +159,7 @@ use Win32API::Registry 0.21 qw( :ALL );  # shutdown
 #######################################################################
 # version: Returns the version number of CsaAgent
 sub version {
+    CsaUtil::authenticate("version", pop);
     return SOAP::Data->name('csaVersion' => "CsaAgent version $VERSION");
 }
 #######################################################################
@@ -223,6 +225,9 @@ sub idle {
 #         returned. Volume levels are in the range 0..255.  (Uses
 #         Win32::API method because Win32::Sound is broken).
 sub volume {
+    my $envelope = pop;
+    CsaUtil::authenticate("volume", $envelope);
+    
     Win32::API::Type->typedef('MMRESULT', 'DWORD');
     Win32::API::Type->typedef('HWAVEOUT', 'DWORD');
     
@@ -231,11 +236,10 @@ sub volume {
         or die "Failed to import waveOutGetVolume";
     
     my $newVolume;
-    
-    if (@_ > 2) {
-        $newVolume = @{pop->method}{qw(newVolume)};
+    if (@_ > 1) {
+        $newVolume = @{$envelope->method}{qw(newVolume)};
         }
-    
+    print "Setting volume to $newVolume\n";
     if (defined $newVolume) {
         $newVolume =   0 if $newVolume <   0;
         $newVolume = 255 if $newVolume > 255;
@@ -685,18 +689,23 @@ sub alarm {
 # If the token is invalid, an alarm will be sounded and, if configured,
 # a message will be sent to syslog.  All token data will be extracted
 # from the header of the SOAP message CsaAgent is responding to.
+# Arguments: name of command being executed and SOAP envelope.
 sub authenticate {
+    my ($cmd, $envelope) = @_;
     
-    my $password = $main::config{'AuthPassword'};
+    my ($timeStamp, $authToken) = @{$envelope->header}{qw(timeStamp authToken)};
+
+    if (defined $timeStamp and
+        defined $authToken and
+        abs(time - $timeStamp) <= $main::authWindow) {
+            my $password = $main::config{'AuthPassword'};
+            my $token = sha1_base64($password, $timeStamp, $main::ip)."=";
+            return if $authToken eq $token;
+    }
     
-    print "The password is: $password\n";
-    print "Local IP address is: $main::ip\n";
-    
-    my $time = time;
-    print "The Unix-Epoch time is: $time\n";
-    
-    my $token = sha1_base64($password, $time, $main::ip)."=";
-    print "The base64 SHA-1 hash is: $token\n";
+    CsaUtil::syslog("Authentication failure executing command $cmd", "alert");
+    CsaUtil::alarm();
+    die "Authentication failure";
 }
 #######################################################################
 

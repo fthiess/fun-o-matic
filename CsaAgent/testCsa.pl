@@ -10,9 +10,13 @@
 
 
 use SOAP::Lite;
+use Digest::SHA1 qw(sha1_base64);
 use Data::Dumper;
-
+use Digest::SHA1 qw(sha1_base64);
 $ENV{HTTP_proxy} = "http://localhost:5049/";   # SOAPscope proxy
+
+my $password = "CHANGE_ME";
+my $targetIp = "67.154.136.200";
 
 my $response;
 
@@ -76,7 +80,10 @@ elsif ($command eq 'volume') {
     
     my $newVol = $ARGV[1];
     
-    $response = $soap->volume(SOAP::Data->type('int')->name('newVolume' => $newVol));
+    $response = $soap->volume(
+                    &authentication,
+                    #SOAP::Data->type('int')->name('newVolume' => $newVol));
+                             );
 
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
@@ -116,9 +123,9 @@ elsif ($command eq 'play') {
 # Test version function
 elsif ($command eq 'version') {
     print "*** Starting test of $command\n";
-    
-    $response = $soap->version;
-    
+
+    $response = $soap->version(&authentication);
+
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
     }
@@ -134,9 +141,9 @@ elsif ($command eq 'cmd') {
     print "*** Starting test of $command\n";
     
     $response = $soap->cmd(
-                            SOAP::Data->type('string')->name('command'   => $ARGV[1]),
-                            SOAP::Data->type('string')->name('directory' => $ARGV[2])
-                            );
+                    SOAP::Data->type('string')->name('command'   => $ARGV[1]),
+                    SOAP::Data->type('string')->name('directory' => $ARGV[2])
+                    );
     
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
@@ -342,8 +349,17 @@ else {
     print "Didn't recognize name of function to execute.\n";
 }
 
+exit;
 
-
+#######################################################################
+# Returns a SOAP::Header object containing authentication information
+sub authentication {
+    my $timeStamp = time;
+    my $authToken = sha1_base64($password, $timeStamp, $targetIp)."=";
+    return SOAP::Header->name("timeStamp" => $timeStamp),
+           SOAP::Header->name("authToken" => $authToken);
+}
+#######################################################################
 
 
 
