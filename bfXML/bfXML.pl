@@ -278,7 +278,9 @@ my %radioMsgBFV =  (  1  => 'Roger',
                    );
 
 # These are the key hashes of PCs that are to be treated specially
-my %localKeys = ('6e0b633ab8040bf78465d13bc0e5f362' =>  1,
+my %localKeys = (
+                 # Cyberscape BF1942 key hashes
+                 '6e0b633ab8040bf78465d13bc0e5f362' =>  1,
                  'ba60c4c87c34a4dadebce24a22ad1da9' =>  2,
                  '803965d8445324a0690cf701aa10a190' =>  3,
                  '1f48bdbcacfdf4a10ba3bd3d9bba0205' =>  4,
@@ -305,6 +307,9 @@ my %localKeys = ('6e0b633ab8040bf78465d13bc0e5f362' =>  1,
                  'da92e5de144a663c18e82d559e6722f0' => 25,
                  'd4f73f8909a5062bce4f760c74c9d743' => 26,
                  '0c1f7f7fce7716b481870b5986ef6968' => 27,
+                 
+                 # Cyberscape BFV key hashes
+                 
                  );
 
 my $safeTime = 10;  # Kills count as SKs if victim spawned within this many seconds
@@ -347,56 +352,65 @@ my $decayLimit      = 90.0;  # Days
 # mod/log directories will be monitored.
 
 my $command = shift @ARGV;
-
-
-# Initialize the parser
-my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
-
 my $logFile = shift @ARGV;
 
-die "Log file \'$logFile\' is (more or less) empty.\n" if (stat $logFile)[7] < 2500;
-
-die "Log file can't be read: $logFile" if not -r $logFile;
-if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\.(z?xml)$/ ) {
-    print "Logfile stamped as:\n";
-    print "  Server on port $1\n";
-    print "  Log started $3/$4/$2 $5:$6\n\n";
-    $logBaseTime = timelocal(0, $6, $5, $4, $3-1, $2-1900);
-}
-else {
-    $logBaseTime = 0;  # Use this if the log file was renamed so there's no timestamp
-}
-
-print "Beginning parse. . .\n";
-
-if ($7 eq 'zxml') {
-    my $startUncompress = [gettimeofday];
-    open(FILE,$logFile);
-    binmode(FILE);
-    {local(undef $/);  # Setup to slurp the file
-     $zlibBuffer = uncompress(<FILE>);}
-    printf "zxml uncompressed in %5.2f seconds\n\n", tv_interval($startUncompress);
-    
-    eval { $parser->parse(Source => {String => $zlibBuffer}); };
-    undef $zlibBuffer;
-}
-else {
-    eval { $parser->parse(Source => {SystemId => $logFile}); };
-}
-
-if ( $@ ) {
-    $@ =~ s/([0-9]) at .*?$/$1/s;
-    print "*** PARSE ERROR AFTER TIME $currentTime: $@";
-    $settings{roundEndTime} = $currentTime;
-}
-else {
-    print "\nParse complete!\n\n";
-}
-
-my $elapsed = tv_interval($startProgram);
-print "\nParser run time: $elapsed seconds.\n";
+parse($logFile);
 
 exit;
+
+#######################################################################
+# Top-level parser: this subroutine reads a single log file and parses
+# it.
+#######################################################################
+sub parse {
+    # Initialize the parser; this sets up PerlSAX to use the
+    # subroutines in the package bfHandler as XML event handlers
+    my $parser = XML::Parser::PerlSAX->new( Handler => bfHandler->new );
+    
+    die "Log file \'$logFile\' is (more or less) empty.\n"
+        if (stat $logFile)[7] < 2500;
+    
+    die "Log file can't be read: $logFile" if not -r $logFile;
+    if ( $logFile =~ /ev_(\d+)-(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\.(z?xml)$/ ) {
+        print "Logfile stamped as:\n";
+        print "  Server on port $1\n";
+        print "  Log started $3/$4/$2 $5:$6\n\n";
+        $logBaseTime = timelocal(0, $6, $5, $4, $3-1, $2-1900);
+    }
+    else {
+        $logBaseTime = 0;  # Use this if someone renamed the log file so there's no timestamp
+    }
+    
+    print "Beginning parse. . .\n";
+    
+    if ($7 eq 'zxml') {
+        my $startUncompress = [gettimeofday];
+        open(FILE,$logFile);
+        binmode(FILE);
+        {local(undef $/);  # Setup to slurp the file
+         $zlibBuffer = uncompress(<FILE>);}
+        printf "zxml uncompressed in %5.2f seconds\n\n", tv_interval($startUncompress);
+        
+        eval { $parser->parse(Source => {String => $zlibBuffer}); };
+        undef $zlibBuffer;
+    }
+    else {
+        eval { $parser->parse(Source => {SystemId => $logFile}); };
+    }
+    
+    if ( $@ ) {
+        $@ =~ s/([0-9]) at .*?$/$1/s;
+        print "*** PARSE ERROR AFTER TIME $currentTime: $@";
+        $settings{roundEndTime} = $currentTime;
+    }
+    else {
+        print "\nParse complete!\n\n";
+    }
+    
+    my $elapsed = tv_interval($startProgram);
+    print "\nParser run time: $elapsed seconds.\n";
+
+}
 
 #######################################################################
 #######################################################################
