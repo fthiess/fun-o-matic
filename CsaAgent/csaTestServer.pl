@@ -11,7 +11,8 @@
 # similarly be named.  If an argument is optional, it may be
 # present in calling SOAP message, missing completely, or present but
 # with a null value.  If a function is unable to perform as expected,
-# it will return a SOAP fault with a descriptive error message.
+# it will return a SOAP fault with a descriptive error message.  Any
+# extra arguments, beyond those required by a function, will be ignored.
 
 # Immediate To-Do:
 #   - Why doesn't the stand-alone .exe work on a machine other than
@@ -24,7 +25,10 @@
 #   - Implement idle function
 #   - Write API module that can be used by anyone without needing
 #     to know anything about SOAP
-#   - Put fault checking into config code
+#   - Some kind of checksum for config file?
+#   - Find nice way to catch all three places where we might have
+#     to use default configuration (no config file, can't open
+#     config file, invalid config file)
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -41,19 +45,23 @@
 #     more responsive
 
 use strict;
+
 use SOAP::Lite;
 use SOAP::Transport::HTTP;
 use FindBin qw($Bin);
-use Crypt::CBCeasy qw(Rijndael);         # config
-use Crypt::Rijndael;                     # config
-use MIME::Base64;                        # config
+use Crypt::CBCeasy qw(Rijndael);
+use Crypt::Rijndael;
+use MIME::Base64;
 #use Win32::Service;
 
 our $VERSION = '2.0a1';
 our $configFile = $Bin."/csa.cfg";  # Name of config file used by CSA
 our $key = "my key";                # Config file encryption key
+my  %defaultConfig = ('AuthPassword' => 'CHANGE_ME'
+                     );
 
 our %config;
+
 
 #######################################################################
 # Check for existence of encrypted CSA config file; if it exists,
@@ -61,10 +69,7 @@ our %config;
 my $configText;
 
 if (not -e $configFile) {
-    print "No configuration file exists; establishing default parameters.\n";
-    %config = ("param1" => "default1",
-               "param2" => "default2"
-              );
+    %config = %defaultConfig;
 }
 
 else {
@@ -84,7 +89,6 @@ else {
     }
     
     close CONFIG;
-    print "Configuration file loaded.\n";
 }
 #######################################################################
 # Create a SOAP daemon; in the actual application, we'll set
@@ -124,6 +128,7 @@ use Crypt::Rijndael;                     # config
 use MIME::Base64;                        # config
 use FindBin qw($Bin);                    # config & play
 
+
 #######################################################################
 # version: Returns the version number of CsaAgent
 sub version {
@@ -144,7 +149,6 @@ sub ps {
     my $pi = Win32::Process::Info->new();
     my @info = $pi->GetProcInfo();
 
-    my $index = 0;
     foreach my $proc (@info) {
         if (defined $proc->{ExecutablePath}) {
             push @procId,   $proc->{Handle};
@@ -164,11 +168,13 @@ sub ps {
 #       argument.
 sub kill {
     my $success = 1;
-
-    (@_ > 2) or die "No processes specified to kill";
-    my @pidList = @{pop->method->{'pidList'}};
-    @pidList or die "No processes specified to kill";
-     
+    my @pidList;
+    
+    (@_ > 2) or die "No message specified"; 
+    my $pidListRef = pop->method->{'pidList'};
+    if (defined $pidListRef) {@pidList = @{$pidListRef};}
+    else {die "No processes specified to kill";}
+    
     foreach my $proc (@pidList) {
         kill(9, $proc) or ($success = 0);
     }
@@ -261,14 +267,14 @@ sub play {
 # say: Speak a message in the "message" argument using Microsoft's
 #      Text-to-Speech API.
 sub say {
-     (@_ > 2) or die "No message specified";   
-     my ($message) = @{pop->method}{qw(message)};
-     defined $message or die "No message specified";
+    (@_ > 2) or die "No message specified";   
+    my ($message) = @{pop->method}{qw(message)};
+    defined $message or die "No message specified";
 
-     my $voice = Win32::OLE->new('SAPI.SpVoice');
-     $voice->Speak($message);
-     
-     return;
+    my $voice = Win32::OLE->new('SAPI.SpVoice');
+    $voice->Speak($message);
+
+    return;
 }
 #######################################################################
 
@@ -476,57 +482,65 @@ sub getFiles {
     return SOAP::Data->name('resultText' => $resultText);
 }
 #######################################################################
-# config: Read or change CsaAgent configuration
+# config: Read or change CsaAgent persistent configuration.  Regardless
+#         of how called, config always returns two arrays, parameters
+#         and values, that together specify the parameter/values pairs
+#         of the current CsaAgent configuration.  If called with
+#         an array of parameters as the only argument, config will
+#         delete the corresponding parameter/value pairs from the
+#         configuration.  If called with both an array of parameters
+#         and an array of values, then the configuration will be
+#         changed by adding/updating the specified parameter/value
+#         pairs.  If any changes are made to the configuration,
+#         a new encrypted configuration file will be saved.
 sub config {
-    my ($parameter, $value);
-    
+    my ($parameter, @parameters, $value, @values);
+
     if (@_ > 2) {
-        ($parameter, $value) =
-            @{pop->method}{qw(parameter value)};
-    }
-    
-    if (defined $parameter) {
-        if (defined $value) {
-            if ($value eq "") {
-                # Called as: config <parameter> null
-                # Delete parameter from configuration
-                delete $config{$parameter};
+        my $argshash = pop->method;
+        
+        my $paramRef = $argshash->{'parameters'};
+        if (defined $paramRef) {@parameters = @{$paramRef};}
+        else {die "No configuration parameters specified";}
+        
+        my $valRef   = $argshash->{'values'};
+        if (defined $valRef) {@values = @{$valRef};}
+        
+        # If values specified, add/change settings
+        if (@values) {
+            for (my $index = 0; $index < @parameters; $index++) {
+                $config{$parameters[$index]} = $values[$index];
             }
-            else {
-                # Called as: config <parameter> <value>
-                # Set parameter to value
-                $config{$parameter} = $value;
-            }
-        }
-        else {
-            # Called as: config <parameter>
-            # Return value of specified parameter
-            print "$parameter = $value\n";
         }
         
-        # Write the modified configuration file
-        open CONFIG, ">".$configFile;
-
+        # If no values specified, delete settings
+        else {
+            foreach $parameter (@parameters) {
+                delete $config{$parameter};
+            }
+        }
+    
+        # If any changes made, save the modified configuration
+        open CONFIG, ">".$configFile
+            or die "Unable to update configuration file";
         my $plainText = "CSA Configuration\n";  # Config file header
         while ( ($parameter, $value) = each(%config) ) {
             $plainText .= "$parameter = $value\n";
         }
-
         print CONFIG encode_base64( Rijndael::encipher($key, $plainText) );
-
         close CONFIG;
-
         print "Modified config file written.\n";
     }
 
-    else {
-        # Called as: config
-        # Return all parameter/value pairs in configuration
-        while ( ($parameter, $value) = each(%config) ) {
-            print "$parameter = $value\n";
-        }
+    # Regardless of how config was called, return
+    # all parameter/value pairs in configuration
+    undef @parameters;  undef @values;
+    while ( ($parameter, $value) = each(%config) ) {
+        push @parameters, $parameter;
+        push @values,     $value;
     }
-
+    return SOAP::Data -> name('parameters' => \@parameters),
+           SOAP::Data -> name('values'     => \@values);
 }
 #######################################################################
 #######################################################################

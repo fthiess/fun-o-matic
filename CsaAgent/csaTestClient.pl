@@ -286,6 +286,40 @@ elsif ($command eq 'drives') {
     print "*** Test of $command finished\n";
 }
 
+# Test config function
+elsif ($command eq 'config') {
+    print "*** Starting test of $command\n";
+    if (defined $ARGV[1]) {
+        my @p = ($ARGV[1]);
+    
+        if (defined $ARGV[2]) {
+            my @v = ($ARGV[2]);
+            $response = $soap->config(
+                            SOAP::Data->name('parameters' => \@p),
+                            SOAP::Data->name('values' => \@v));
+        }
+        else {
+            $response = $soap->config(
+                            SOAP::Data->name('parameters' => \@p));
+        }
+    }
+    else {
+        $response = $soap->config;
+    }
+    
+    if ($response->fault) {
+        print "$command failed: ", $response->faultstring, "\n";
+    }
+    
+    my $arghash = $response->method;
+    my @parameters = @{$arghash->{'parameters'}};
+    my @values     = @{$arghash->{'values'}};
+
+    foreach my $index (0..scalar(@parameters)-1) {
+        print "$parameters[$index] = $values[$index]\n";
+    }
+    print "*** Test of $command finished\n";
+}
 
 # No more tests
 
