@@ -534,7 +534,7 @@ print end_table, end_form;
 # Force initial display of help text
 #######################################################################
 
-print JavaScript( updateHelp(document.cmdEntry.command) );
+print JavaScript( 'updateHelp(document.cmdEntry.command)' );
 
 #######################################################################
 # And here's where we execute the commands that we've been given
