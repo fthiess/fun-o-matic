@@ -1,0 +1,125 @@
+#!/usr/bin/perl -w
+
+# This is quasi-program demonstrates how to use the CsaAgent API
+
+use strict;
+
+use lib qw(..);  # This only works if CsaAgent.pm is in the same directory as this file
+
+use CsaAgent;
+
+# Create a new CsaAgent object; setting the FTP parameters isn't required
+# unless you're going to call the getFiles or putFiles methods
+my $obj = CsaAgent->new('cyber-26', 8013, 'CHANGE_ME')
+            ->ftp('louie.cyberscapearena.net', 'csa', 'CHANGE_ME');
+
+#######################################################################
+my ($success, $answer) = $obj->version;
+print "version: Success=$success, Reply=$answer\n";
+
+#######################################################################
+my ($s, $epochTime, $deltaTime, $authWindow, $agentIP, $peerIP) = $obj->authCheck;
+print "authCheck: Success=", $s,
+      ", epochTime=",  $epochTime,
+      ", deltaTime=",  $deltaTime,
+      ", authWindow=", $authWindow,
+      ", agentIP=",    $agentIP,
+      ", peerIP=",     $peerIP,
+      "\n";
+
+#######################################################################
+($success, my $left, my $right) = $obj->volume;
+print "volume: Success=$success, Reply=$left/$right\n";
+
+#######################################################################
+($success, $answer) = $obj->play('');
+if ($success) {
+    print "play succeeded!\n  List of sounds returned:\n";
+    foreach my $sound ( @$answer ) {
+                print "    $sound\n";
+    }
+}
+else {
+    print "play failed: $answer\n";
+}
+
+#######################################################################
+($success, my $procRef, my $pathRef, my $timeRef) = $obj->ps;
+my @procId   = @$procRef;
+my @path     = @$pathRef;
+my @userTime = @$timeRef;
+
+print "Running Processes:\n",
+    "PID   User Mode Time  Path to Executable\n";
+my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
+foreach my $index (@indexSortedByPid) {
+    printf "%4d   %11.6f    %s\n",$procId[$index],$userTime[$index],$path[$index];
+}
+
+#######################################################################
+#($success, $answer) = $obj->launch('c:/windows/system32/notepad.exe');
+#print "launch: Success=$success, Response to launch: $answer\n";
+
+#######################################################################
+#($success, $answer) = $obj->kill(212, 664);
+#print "kill: Success=$success, Response to kill: $answer\n";
+
+#######################################################################
+($success, $answer) = $obj->cmd('dir "c:/program files"', '');
+print "cmd: Success=$success, Response to cmd: $answer\n";
+
+#######################################################################
+($success, $answer) = $obj->say('Welcome to the machine');
+print "say: Success=$success, Response to say: $answer\n";
+
+#######################################################################
+#($success, $answer) = $obj->shutdown;
+#print "shutdown: Success=$success, Response to shutdown: $answer\n";
+
+#######################################################################
+#($success, $answer) = $obj->reboot;
+#print "reboot: Success=$success, Response to reboot: $answer\n";
+
+#######################################################################
+($success, my $rootRef, my $nameRef, my $serialNumberRef, my $fsTypeRef, my $driveTypeRef) = $obj->drives;
+my @root         = @$rootRef;
+my @name         = @$nameRef;
+my @serialNumber = @$serialNumberRef;
+my @fsType       = @$fsTypeRef;
+my @driveType    = @$driveTypeRef;
+
+print "Drives:\n",
+    "ROOT   NAME          SERIAL NUMBER  FILE SYS    TYPE\n";
+foreach my $index (0..scalar(@root)-1) {
+    printf "%3s  %-15s %12d   %-8s  %s\n",
+        $root[$index],$name[$index],$serialNumber[$index],$fsType[$index],$driveType[$index];
+}
+
+#######################################################################
+($success, $answer) = $obj->beep(2000, 1000);
+print "beep: Success=$success, Response to beep: $answer\n";
+
+#######################################################################
+#($success, $answer) = $obj->msgBox('Test window message', 4, 'Test Window Title');
+#print "msgBox: Success=$success, result=$answer\n";
+
+#######################################################################
+#($success, $answer) = $obj->getFiles('c:/windows/zapotec.bmp', '/home/csa');
+#print "getFiles: Success=$success, Response=$answer\n";
+
+#######################################################################
+#($success, $answer) = $obj->putFiles('/home/csa', 'c:/My Music');
+#print "putFiles: Success=$success, Response=$answer\n";
+
+#######################################################################
+($success, my $paramRef, my $valueRef) = $obj->config;
+if ($success) {
+    print "Config command succeeded; returned configuration:\n";
+    foreach my $index (0..scalar(@$paramRef)-1) {
+        print "$${paramRef}[$index] = ${$valueRef}[$index]\n";
+    }
+}
+else {
+    print "Config command failed: $paramRef\n";
+}
+
