@@ -340,7 +340,7 @@ if (param()) {
     #}
     
     # Run the method on each requested station in different threads
-    print "Starting threads", br;
+    print "Starting threads";
     my @hogThreads;
     foreach my $stn (@actOn) {
         push @hogThreads,
@@ -354,7 +354,7 @@ if (param()) {
     do {
         sleep 1;
         foreach my $thr (@hogThreads) {
-            if ($thr->running) {
+            if ($thr[1]->running) {
                 $allFinished = 0;
                 last;
             }
