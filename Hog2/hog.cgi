@@ -13,8 +13,6 @@
 # - Periodically (at ShowGames scan rate) refresh the display, but keep all form settings
 # - Try to make everything work with Mozilla, IE, and Opera (currently have a problem
 #   with font sizes and text box background colors)
-# - Need icons for machines in "inactive" and "no data" status
-# - Get rid of "Working. . ." when execution finishes, before displaying results
 # - Add logging: record commands issued, stations, time, and user IP address
 # - Do we need a timeout check?  When someone reboots a PC after a SOAP
 #   command has been sent but before the PC has responded, it takes a long
@@ -545,7 +543,7 @@ if (param('Execute')) {
         }
     }
     
-    print hr, end_div;
+    print end_div;   # End of "results" class
     print br, i("Total execution time: ", tv_interval( $totalStartTime ), " seconds"), br;
     
     print javascript( "document.getElementById('working').innerHTML=''" );
