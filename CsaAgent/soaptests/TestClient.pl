@@ -7,11 +7,14 @@ my $soap = SOAP::Lite
     -> proxy('http://louie:8012');
 
 # Test 1: Send a several named parameters to server
+
+print "start\n";
 print $soap->testMethod1(
                         SOAP::Data->type('float') ->name('one'   => 20),
                         SOAP::Data->type('float') ->name('two'   => 30),
                         SOAP::Data->type('string')->name('three' => "This is a test")
                         )->result;
+print "done\n";
 
 # Test 2: Receive several named parameters from the server
 
