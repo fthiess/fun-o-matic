@@ -311,18 +311,15 @@ close USAGE;
 #######################################################################
 
 print header, start_html("Hand o' God II");
-print <<END;
-<script type="text/javascript"><!-- Begin
-END
 
-print #start_javascript(),
+print start_javascript,
       "var cmdDesc  = new Array()\n",
       "var arg1Desc = new Array()\n",
       "var arg2Desc = new Array()\n",
-      "var arg3Desc = new Array()\n";
+      "var arg3Desc = new Array()\n"
 
-for (my $i=1; $i <= scalar @hogCmds; $i++) {
-    next if not scalar @{$hogCmds[$i]};
+for (my $i=1; $i <= @hogCmds; $i++) {
+    next if not scalar @$hogCmds[$i];
     print "cmdDesc[$i]=\"$hogCmds[$i][1]\"\n";
     print "arg1Desc[$i]=\"$hogCmds[$i][2]\"\n";
     print "arg2Desc[$i]=\"$hogCmds[$i][3]\"\n";
@@ -371,11 +368,7 @@ function PlaySound(soundobj) {
 }
 END
 
-#print end_javascript();
-print <<END;
-//  End --></script>
-END
-
+print end_javascript;
 
 #######################################################################
 # Display controls at top of page
@@ -777,8 +770,8 @@ sub end_javascript {
 }
 
 sub javascript {
-    my $output = start_javascript();
+    my $output = start_javascript;
     map {$output .= "$_\n"} @_;
-    $output .= end_javascript();
+    $output .= end_javascript;
     return $output;
 }
