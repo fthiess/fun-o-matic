@@ -311,7 +311,9 @@ close USAGE;
 #######################################################################
 
 print header, start_html("Hand o' God II");
-print "<script type=\"text/javascript\"><!-- Begin\n";
+print <<END;
+<script type="text/javascript"><!-- Begin
+END
 
 print #start_javascript(),
       "var cmdDesc  = new Array()\n",
@@ -370,7 +372,10 @@ function PlaySound(soundobj) {
 END
 
 #print end_javascript();
-print "//  End --></script>\n";
+print <<END
+//  End --></script>
+END
+
 
 #######################################################################
 # Display controls at top of page
