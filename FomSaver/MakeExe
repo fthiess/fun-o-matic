@@ -1,0 +1,1 @@
+perlapp --freestanding --gui --icon recycle.ico --verbose --exe $1.exe --script $1.pl

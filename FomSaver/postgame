@@ -1,0 +1,4 @@
+#!/usr/bin/bash
+find /cygdrive/c -newer /tmp/pregameTime > /tmp/postgame.dat 2>/dev/null
+echo "Files that have changed since $(ls -l /tmp/pregameTime | awk '{print $6,$7,$8}'):"
+cat /tmp/pregame.dat /tmp/postgame.dat | sort | uniq -u
