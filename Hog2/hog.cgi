@@ -15,7 +15,6 @@
 # - Display time since last ShowGames scan
 # - Add a refresh button
 # - Refresh the grid after command execution?
-# - Display RTT for authCheck, subtract it from deltaTime
 # - Make grid icons do something visual if PC is "in use" but has idle time
 #   over a certain threshold
 # - Figure out best way to reset (or not) multiple selected PCs after a
@@ -59,7 +58,7 @@ use CGI qw( :standard *table *Tr *pre );
 use CGI::Carp qw( fatalsToBrowser );
 use FindBin qw( $Bin );
 use Time::Format;
-use Time::HiRes qw( time );
+use Time::HiRes qw( gettimeofday tv_interval );
 use Socket;
 use threads;
 use Thread::Running;
@@ -317,19 +316,12 @@ print header, start_html("Hand o' God II");
 
 print start_javascript();
 
-print "var cmdDesc  = new Array()\n",
-      "var arg1Desc = new Array()\n",
-      "var arg2Desc = new Array()\n",
-      "var arg3Desc = new Array()\n";
-
-for (my $i=0; $i < @hogCmds; $i++) {
-    print "cmdDesc[$i] =\"$hogCmds[$i][1]\"\n";
-    print "arg1Desc[$i]=\"$hogCmds[$i][2]\"\n";
-    print "arg2Desc[$i]=\"$hogCmds[$i][3]\"\n";
-    print "arg3Desc[$i]=\"$hogCmds[$i][4]\"\n";
-}
-
 print <<END;
+var cmdDesc  = new Array()
+var arg1Desc = new Array()
+var arg2Desc = new Array()
+var arg3Desc = new Array()
+
 function UpdateHelp(which) {
     document.getElementById('cmdHelp').innerHTML=cmdDesc[which.selectedIndex];
     document.getElementById('arg1Help').innerHTML=arg1Desc[which.selectedIndex];
@@ -370,6 +362,13 @@ function PlaySound(soundobj) {
   thissound.Play();
 }
 END
+
+for (my $i=0; $i < @hogCmds; $i++) {
+    print "cmdDesc[$i] =\"$hogCmds[$i][1]\"\n";
+    print "arg1Desc[$i]=\"$hogCmds[$i][2]\"\n";
+    print "arg2Desc[$i]=\"$hogCmds[$i][3]\"\n";
+    print "arg3Desc[$i]=\"$hogCmds[$i][4]\"\n";
+}
 
 print end_javascript();
 
@@ -440,7 +439,7 @@ for (my $row=0; $row < scalar @grid; $row++) {
                     ), "\n";
 	}
 	else {
-	    print td;   # Blank cell in grid
+	    print td;   # Blank cell in grid if @grid has a '0' in this position
 	}
     }
     print end_Tr, "\n";
@@ -520,14 +519,18 @@ sub execMethod {
         }
         
         elsif ($command eq 'authCheck') {
+            my $startTimeRef = [gettimeofday];
             my @result = $csa->authCheck;
+            my $elapsedTime = tv_interval( $startTimeRef );
             my $success = shift @result;
             $output = pre(
-                      "       epochTime = $result[0]\n",
-                      "       deltaTime = $result[1]\n",
-                      "      authWindow = $result[2]\n",
-                      "   CsaAgent's IP = $result[3]\n",
-                      "         Peer IP = $result[4]\n",
+                      "           epochTime = $result[0]\n",
+                      "           deltaTime = $result[1]\n",
+                      "Elapsed command time = $elapsedTime\n",
+                      "  Adjusted deltaTime = ", $result[1] - $elapsedTime, "\n",
+                      "          authWindow = $result[2]\n",
+                      "       CsaAgent's IP = $result[3]\n",
+                      "             Peer IP = $result[4]\n",
                          );
         }
         
