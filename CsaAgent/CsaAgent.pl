@@ -65,7 +65,7 @@
 
 use strict;
 
-our $VERSION = '2.0.0b1';
+our $VERSION = '2.0.0';
 
 
 #######################################################################
@@ -140,9 +140,16 @@ sub Init {
     $main::configKey   = 'my key';              # Encryption key used on the config file
     $main::authWindow  =  20;                   # Authentication time window, seconds
     $main::authGCLimit =  50;                   # Max size of auth token cache before we garbage collect
-    
-    qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;  $main::myIP = $1;
-    
+
+    # This code will generally be running as services are starting up during
+    # the computer's boot process, but networking starts up late in the boot;
+    # the following code tries to set the local IP address, and keeps trying
+    # until networking is started
+    do {
+        qx/ipconfig/ =~ /IP Address.*: (\w+\.\w+\.\w+\.\w+)/;
+        $main::myIP = $1;
+        PerlSvc::Sleep(10) if $main::myIP eq '0.0.0.0';
+    } until $main::myIP ne '0.0.0.0';
     
     # Set up CsaAgent's default configuration
     my %defaultConfig =
@@ -850,9 +857,8 @@ my $token;
         CsaUtil::syslog(
             "Authentication failure executing '$subname' command from $main::peerAddr",
             "alert");
-        #CsaUtil::alarm();
-        #die "Authentication failure";
-        die "AUTH FAILURE, my IP=$main::myIP, peer=$main::peerAddr";
+        CsaUtil::alarm();
+        die "Authentication failure";
     }
 }
 #######################################################################

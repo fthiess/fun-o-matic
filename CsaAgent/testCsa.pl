@@ -12,7 +12,7 @@
 use SOAP::Lite;
 use Digest::SHA1 qw(sha1_base64);
 use Data::Dumper;
-$ENV{HTTP_proxy} = "http://localhost:5049/";   # SOAPscope proxy; un-comment if using SOAPscope
+#$ENV{HTTP_proxy} = "http://localhost:5049/";   # SOAPscope proxy; un-comment if using SOAPscope
 
 my $password = 'CHANGE_ME';  # Default authentication password
 my $csaPort  = 8013;                   # Default port csaAgent listens on
