@@ -39,6 +39,7 @@ body {
 
 .procList {
     float: right;
+    text-align: right;
     font-size: 120%;
     font-style: italic;
 }
