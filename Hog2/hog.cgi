@@ -14,17 +14,13 @@
 # - Periodically (at ShowGames scan rate) refresh the display, but keep all form settings
 # - Display time since last ShowGames scan
 # - Add a refresh button
-# - Refresh the grid after command execution?
-# - Make grid icons do something visual if PC is "in use" but has idle time
-#   over a certain threshold
-# - Figure out best way to reset (or not) multiple selected PCs after a
-#   command to avoid inadvertantly sending commands to unintended PCs;
-#   maybe just a confirmation dialog box if more than one PC checked?
+# - Do an alert before executing if multiple stations are checked (safety measure)
 # - Is there an easy, simple, and consistent way to integrate the sound playlist into the
 #   user interface, so available sounds show up as a pull-down menu for arg1?
-# - Make status grid lines lighter
 # - Try to make everything work with Mozilla, IE, and Opera (currently have a problem
 #   with font sizes and text box background colors)
+# - Need icons for machines in "inactive" and "no data" status
+# - Get rid of "Working. . ." when execution finishes, before displaying results
 
 # New CsaAgent Features / Improvements
 # - Consider adding a "killByName" feature to CsaAgent to kill processes by
@@ -49,6 +45,8 @@
 # - Convert styling to full CSS
 # - Use an iconic way to display station volume levels and to allow volume to
 #   be changed in a GUI way?
+# - Make grid icons do something visual if PC is "in use" but has idle time
+#   over a certain threshold
 
 
 use strict;
@@ -169,13 +167,16 @@ my %ignoreSignatures = (
     'system32\dpnsvr.exe'                 => 1,
 );
 
-my $rsrcDir    = 'resources';
-my $allDoneSnd = 'finished.wav';
+my $rsrcDir    = 'resources';      # Where Hog2 icons and sounds are kept
 
+# Sound file to play to signal completion of command execution;
+# comment this out if you don't like it.  File must be in $rsrcDir.
+my $allDoneSnd = 'finished.wav';
 
 # Hash mapping machine states to icon files to display representing those states;
 # first entry for each type of status is the default icon; the second icon is for
-# use to indicate an action is in progress (e.g. flashing)
+# use to indicate an action is in progress (e.g. flashing).  All icons must be
+# in $rsrcDir.
 my %icons = (
     'off'                     => ['icon0.gif', 'icon0-f.gif'],
     'inactive'                => ['icon0.gif', 'icon0-f.gif'],
@@ -260,7 +261,7 @@ my @hogCmds = (
               );
  
 
-my (@sgItems, $signature, $station, $state, $name, $icon);
+my (@sgItems, $signature, $station, $state, $name, $icon, $totalStartTime);
 my (@stationIcon, @stationProc);
 
 #######################################################################
@@ -382,7 +383,7 @@ print h1("Hand o' God II");
 print embed({name      => 'allDone',
              src       => "$rsrcDir/$allDoneSnd",
              autostart => 'false',
-             hidden    => 'true'});
+             hidden    => 'true'}) if defined $allDoneSnd;
 
 
 my @cmdList;
@@ -420,7 +421,10 @@ print p,
 # Now print the game station grid
 #######################################################################
 
-print start_table({border=>'1', style=>"border-collapse: collapse", width=>'800'}), "\n";
+print start_table({ border=>'1',
+		    width=>'800',
+		    style=>"border-collapse: collapse",
+		    bordercolor=>"#C0C0C0" }), "\n";
 
 for (my $row=0; $row < scalar @grid; $row++) {
     print start_Tr, "\n";
@@ -470,7 +474,7 @@ if (param()) {
     
     # Run the method on each requested station in different threads
     print "Working . . .";
-    my $totalStartTime = [gettimeofday];
+    $totalStartTime = [gettimeofday];
 
     foreach my $stn (@actOn) {
         $stn =~ s/,$//;
@@ -494,10 +498,11 @@ if (param()) {
 	print h1("Result from " . ${$thrRef}[0]);
 	print ${$thrRef}[2]->join;
     }
+    print i("Total execution time: ", tv_interval( $totalStartTime ), " seconds"), br;
+    print javascript( "PlaySound('allDone')" ) if defined $allDoneSnd;
 }
 
-print "Total execution time: ", tv_interval( $totalStartTime ), br;
-print javascript( "PlaySound('allDone')" );
+
 
 print end_html;
 exit;
