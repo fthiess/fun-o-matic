@@ -14,7 +14,6 @@
 # - Convert styling to full CSS
 # - Consider keeping a local cache of status so that icons change
 #   immediately rather than waiting for next ShowGames scan
-# - Make command execution multi-threaded
 # - Convert 'idle' responses to days-hours-min-sec
 # - Vertically align process names in grid when a station has more than one running
 # - Periodically (at ShowGames scan rate) refresh the display
@@ -41,7 +40,7 @@ use FindBin qw( $Bin );
 use Time::HiRes qw( time );
 use threads;
 use Thread::Running;
-use lib qw(.);                 # Must have a copy of CsaAgent.pm in the same directory for now
+use lib qw(.);          # Must have a copy of CsaAgent.pm in the same directory for now
 use CsaAgent;
 
 
@@ -327,7 +326,7 @@ print p, submit(name=>'Execute'), " ",
 #######################################################################
 
 if (param()) {
-    my @actOn   = param('actOn');
+    my @actOn   = sort { $a <=> $b } param('actOn');
     my $command = param('command');
     my $arg1    = param('arg1');  undef $arg1 if $arg1 eq '';
     my $arg2    = param('arg2');  undef $arg2 if $arg2 eq '';
