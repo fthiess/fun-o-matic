@@ -38,8 +38,6 @@
 #   - Test everything again, with vigor!  Also check for memory leaks
 #   - See if authenticate method of bypassing null parameter problem will
 #     work for other subs
-#   - Get consistent: is it csaAgent or CsaAgent?
-#   - Work out whether we need the duplicate "use" statements
 #   - Work out if we really need all the namespace qualifications
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
@@ -67,7 +65,7 @@
 
 use strict;
 
-our $VERSION = '2.0a1';
+our $VERSION = '2may-1';
 
 
 #######################################################################
@@ -128,12 +126,12 @@ package main;
 
 use SOAP::Transport::HTTP;
 
-#use Crypt::CBCeasy qw(Rijndael);   # For config file encryption
-#use Crypt::Rijndael;               # For config file encryption
-#use Digest::SHA1 qw(sha1_base64);  # For config file integrity check
-use FindBin qw($Bin);
-#use MIME::Base64;                  # For config file integrity check
-use Net::Ping;
+use Crypt::CBCeasy qw(Rijndael);   # For config file encryption
+use Crypt::Rijndael;               # For config file encryption
+use Digest::SHA1 qw(sha1_base64);  # For config file integrity check
+use FindBin qw($Bin);              # To locate the directory CsaAgent lives in
+use MIME::Base64;                  # For config file integrity check
+use Net::Ping;                     # To determine if a default syslog server exists
 use Socket;                        # Has some functions needed to decode address of incoming SOAP commands
 
 
