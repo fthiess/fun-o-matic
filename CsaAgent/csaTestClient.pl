@@ -1,45 +1,86 @@
 #!/usr/local/ActivePerl-5.8/bin/perl -w
-
-# This client is used to exercise functions in the test csaAgent
-# server.
-# FJT 13 Jan 2004
 # $Header$
 
+# This client is used to exercise functions in the test CsaAgent
+# server daemon.
+# FJT 13 Jan 2004
+
 # Development notes:
-#   - Need to finish code to test ps
-#   - Convert pidList in kill from hard coded to using ARGV
+#   - Check whether sorting is slow in ps; any way to speed it up?
 
 
 use SOAP::Lite;
 use Data::Dumper;
 
-$ENV{HTTP_proxy} = "http://localhost:5049/";
+$ENV{HTTP_proxy} = "http://localhost:5049/";   # SOAPscope proxy
 
 my $response;
 
 my $soap = SOAP::Lite
-    -> uri('http://cyberscapearena.com/csaAgent')
+    -> uri('http://cyberscapearena.com/CsaAgent')
     -> proxy('http://localhost:8012');
 
 my $command = $ARGV[0];
 
-# Test ps function, which should returned two named maps
+
+# Test ps function, which returns three arrays
 if ($command eq 'ps') {
     print "*** Starting test of $command\n";
     
     $response = $soap->ps;
     
-    # Put code here to convert maps to hashes
+    if ($response->fault) {
+        print "$command failed: ", $response->faultstring, "\n";
+    }
+
+    my $arghash = $response->method;
+    my @procId   = @{$arghash->{'procId'}};
+    my @path     = @{$arghash->{'path'}};
+    my @userTime = @{$arghash->{'userTime'}};
+
+    print "Running Processes:\n",
+        "PID   User Mode Time  Path to Executable\n";
+    my @indexSortedByPid = sort {$procId[$a] <=> $procId[$b]} (0..scalar(@procId)-1);
+    foreach my $index (@indexSortedByPid) {
+        printf "%4d   %11.6f    %s\n",$procId[$index],$userTime[$index],$path[$index];
+    }
     
     print "*** Test of $command finished\n";
 }
+
+
+# Test alternate ps function, which should returned two named maps
+elsif ($command eq 'ps2') {
+    print "*** Starting test of $command\n";
+    
+    $response = $soap->ps2;
+    
+    if ($response->fault) {
+        print "$command failed: ", $response->faultstring, "\n";
+    }
+
+    my $arghash = $response->method;
+    my %procId   = %{$arghash->{'procId'}};
+    my %userTime = %{$arghash->{'userTime'}};
+    
+    print "Running Processes:\n",
+        "PID   User Mode Time  Path to Executable\n";
+    my @pathSortedByPid = sort {$procId{$a} <=> $procId{$b}} (keys %procId);
+    foreach my $path (@pathSortedByPid) {
+        printf "%4d   %11.6f    %s\n",$procId{$path},$userTime{$path},$path;
+    }
+    
+    print "*** Test of $command finished\n";
+}
+
 
 # Test kill function
 
 elsif ($command eq 'kill') {
     print "*** Starting test of $command\n";
     
-    my @pidList = (100, 101, 102);
+    shift;
+    my @pidList = @ARGV;
     
     $response = $soap->kill(SOAP::Data->name('pidList' => \@pidList));
     
@@ -78,7 +119,7 @@ elsif ($command eq 'play') {
     
     my $sound = $ARGV[1];
     
-    $response = $soap->play(SOAP::Data->type('string')->name('file' => $sound));
+    $response = $soap->play(SOAP::Data->type('string')->name('soundFile' => $sound));
     
     if ($response->fault) {
         print "$command failed: ", $response->faultstring, "\n";
@@ -179,7 +220,7 @@ elsif ($command eq 'reboot') {
     print "*** Test of $command finished\n";
 }
 
-# Test reboot function
+# Test shutdown function
 elsif ($command eq 'shutdown') {
     print "*** Starting test of $command\n";
     
