@@ -1,0 +1,3 @@
+#!/usr/bin/bash
+touch /tmp/pregameTime
+find /cygdrive/c -newer /tmp/pregameTime > /tmp/pregame.dat 2>/dev/null
