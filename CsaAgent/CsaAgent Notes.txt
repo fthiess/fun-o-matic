@@ -20,6 +20,7 @@
 # in the SOAP envelope header; the token can only be created by someone
 # who knows the agent's internal authentication password.
 
+
 # Immediate To-Do:
 #   - Check for memory leaks
 #   - See if authenticate method of bypassing null parameter problem will
@@ -27,6 +28,20 @@
 #   - msgBox window should pop up on top of other windows--it doesn't
 #   - drives command shows some serial numbers as negative; maybe it
 #     should be displayed as an unsigned integer instead of signed?
+#   - Figure out why CsaAgent.pm doesn't get correct local IP on Louie
+#   - Why does volume command sometimes affect Counter-Strike, and sometimes not?
+#   - Need a command-line tool for sending messages to CsaAgent; something
+#     suitable for including in croned shell scripts (for example: to make
+#     a script that will automatically shut everything down at closing time)
+#   - Consider adding a "killByName" feature to CsaAgent to kill processes by
+#     name or regex
+#   - Add a "poll" method to CsaAgent that returns processes,
+#     volume level, idle time, boot time, CD present, blockInput status, etc.
+#     "poll" would be used by ShowGames2 scans, instead of "ps"
+#   - Add a new argument for "beep" method: repetition (so you can beep several
+#     times in a row)
+
+
 # Development Notes:
 #   - Drives returns empty untyped items for null serial numbers; is
 #     that what we really want?  Regular serial numbers are returned
@@ -34,13 +49,14 @@
 #     looks odd, and may have interoperability problems.  However,
 #     SOAP::Lite doesn't seem to be able to do the coercion we want
 #     on an inner part of a nested structure.
-#   - After API is done, use it to test token cache
+
+
 # Long-Term Improvements:
-#   - Use callers IP address to implement an ACL
+#   - Use caller's IP address to implement an ACL
 #   - Maybe add command name to authentication token to limit usefulness
 #     of man-in-the-middle attacks
 #   - Remote upgrade capability
-#   - Test interoperability with PHP, Python, Java, and .NET
+#   - Python and PHP APIs
 #   - Create WSDL description
 #   - Find a way to make CsaAgent more responsive during game play
 #   - We ping the default syslog server to see if it exists, but
@@ -52,7 +68,8 @@
 #   - Consider changing getFile and putFile to use scp/sftp instead of ftp
 #   - Consider adding CsaAgent methods to directly do "dir" and "del"
 #     commands, so that they can be run without flashing a cmd window.
-
+#   - Screen capture
+#   - Add processor and/or bandwidth utilization to some CsaMethod's returned data
 
 
 ----------------------------------------------------------------
