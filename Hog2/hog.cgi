@@ -172,7 +172,7 @@ my %ignoreSignatures = (
     'system32\dpnsvr.exe'                 => 1,
 );
 
-my $rsrcDir = 'resources';
+my $rsrcDir    = 'resources';
 my $allDoneSnd = 'finished.wav';
 
 
@@ -199,73 +199,69 @@ my @grid = (
     [ 8, 15, 22, 27],
 );
 
-# Station IP addresses, in sequence, by station number
-my @stationIP = (
-    '',                  # No station 0
-    '67.154.136.201',
-    '67.154.136.202',
-    '67.154.136.203',
-    '67.154.136.204',
-    '67.154.136.205',
-    '67.154.136.206',
-    '67.154.136.207',
-    '67.154.136.208',
-    '67.154.136.209',
-    '67.154.136.210',
-    '67.154.136.211',
-    '67.154.136.212',
-    '67.154.136.213',
-    '67.154.136.214',
-    '67.154.136.215',
-    '67.154.136.216',
-    '67.154.136.217',
-    '67.154.136.218',
-    '67.154.136.219',
-    '67.154.136.220',
-    '67.154.136.221',
-    '67.154.136.222',
-    '67.154.136.223',
-    '67.154.136.224',
-    '67.154.136.225',
-    '67.154.136.226',
-    '67.154.136.227',
-);
 
-# MAC addresses of each station, needed by "wakeUp" command
-my @macAddress = ();
-
+# Data on stations in game center (note that station '0' can not be used)
+# [0] = station name, [1] = IP address, [2] = MAC address
 my @stationInfo = (
-        [],                # No station 0
-        ['Cyber-01', '67.154.136.201', '00:20:ED:71:15:E7'],
-        ['Cyber-02', '67.154.136.202', '00:20:ED:67:3F:CC'],
-        ['Cyber-03', '67.154.136.203', '00:20:ED:71:21:57'],
-        ['Cyber-04', '67.154.136.204', '00:20:ED:6F:55:FF'],
-        ['Cyber-05', '67.154.136.205', '00:20:ED:75:DA:55'],
-        ['Cyber-06', '67.154.136.206', '00:20:ED:71:21:56'],
-        ['Cyber-07', '67.154.136.207', '00:20:ED:71:15:E5'],
-        ['Cyber-08', '67.154.136.208', '00:20:ED:77:0A:33'],
-        ['Cyber-09', '67.154.136.209', '00:20:ED:72:64:85'],
-        ['Cyber-10', '67.154.136.210', '00:20:ED:6F:CF:A9'],
-        ['Cyber-11', '67.154.136.211', '00:20:ED:77:0A:48'],
-        ['Cyber-12', '67.154.136.212', '00:20:ED:6F:6A:21'],
-        ['Cyber-13', '67.154.136.213', '00:20:ED:77:05:E3'],
-        ['Cyber-14', '67.154.136.214', '00:20:ED:71:15:F2'],
-        ['Cyber-15', '67.154.136.215', '00:20:ED:71:21:55'],
-        ['Cyber-16', '67.154.136.216', '00:20:ED:6F:CF:A8'],
-        ['Cyber-17', '67.154.136.217', '00:20:ED:71:21:5C'],
-        ['Cyber-18', '67.154.136.218', '00:04:5A:8D:05:8F'],
-        ['Cyber-19', '67.154.136.219', '00:20:ED:75:DA:4B'],
-        ['Cyber-20', '67.154.136.220', '00:20:ED:71:21:5E'],
-        ['Cyber-21', '67.154.136.221', '00:20:ED:75:DA:45'],
-        ['Cyber-22', '67.154.136.222', '00:20:ED:6A:1A:DA'],
-        ['Cyber-23', '67.154.136.223', '00:20:ED:77:0A:2B'],
-        ['Cyber-24', '67.154.136.224', '00:20:ED:6F:56:01'],
-        ['Cyber-25', '67.154.136.225', '00:20:ED:71:21:4D'],
-        ['Cyber-26', '67.154.136.226', '00:20:ED:71:15:E6'],
-        ['Cyber-27', '67.154.136.227', '00:20:ED:71:15:E8'],
+                    [],  # No station 0
+                    ['Cyber-01', '67.154.136.201', '00:20:ED:71:15:E7'],
+                    ['Cyber-02', '67.154.136.202', '00:20:ED:67:3F:CC'],
+                    ['Cyber-03', '67.154.136.203', '00:20:ED:71:21:57'],
+                    ['Cyber-04', '67.154.136.204', '00:20:ED:6F:55:FF'],
+                    ['Cyber-05', '67.154.136.205', '00:20:ED:75:DA:55'],
+                    ['Cyber-06', '67.154.136.206', '00:20:ED:71:21:56'],
+                    ['Cyber-07', '67.154.136.207', '00:20:ED:71:15:E5'],
+                    ['Cyber-08', '67.154.136.208', '00:20:ED:77:0A:33'],
+                    ['Cyber-09', '67.154.136.209', '00:20:ED:72:64:85'],
+                    ['Cyber-10', '67.154.136.210', '00:20:ED:6F:CF:A9'],
+                    ['Cyber-11', '67.154.136.211', '00:20:ED:77:0A:48'],
+                    ['Cyber-12', '67.154.136.212', '00:20:ED:6F:6A:21'],
+                    ['Cyber-13', '67.154.136.213', '00:20:ED:77:05:E3'],
+                    ['Cyber-14', '67.154.136.214', '00:20:ED:71:15:F2'],
+                    ['Cyber-15', '67.154.136.215', '00:20:ED:71:21:55'],
+                    ['Cyber-16', '67.154.136.216', '00:20:ED:6F:CF:A8'],
+                    ['Cyber-17', '67.154.136.217', '00:20:ED:71:21:5C'],
+                    ['Cyber-18', '67.154.136.218', '00:04:5A:8D:05:8F'],
+                    ['Cyber-19', '67.154.136.219', '00:20:ED:75:DA:4B'],
+                    ['Cyber-20', '67.154.136.220', '00:20:ED:71:21:5E'],
+                    ['Cyber-21', '67.154.136.221', '00:20:ED:75:DA:45'],
+                    ['Cyber-22', '67.154.136.222', '00:20:ED:6A:1A:DA'],
+                    ['Cyber-23', '67.154.136.223', '00:20:ED:77:0A:2B'],
+                    ['Cyber-24', '67.154.136.224', '00:20:ED:6F:56:01'],
+                    ['Cyber-25', '67.154.136.225', '00:20:ED:71:21:4D'],
+                    ['Cyber-26', '67.154.136.226', '00:20:ED:71:15:E6'],
+                    ['Cyber-27', '67.154.136.227', '00:20:ED:71:15:E8'],
                   );
-         
-my (@items, $signature, $station, $state, $name, $icon);
+
+# Hog commands and help text for those commands
+my @hogCmds = (
+    ['version',      "Display CsaAgent version", "", "", ""],
+    ['authCheck',    "Return testing information", "", "", ""],
+    ['ps',           "Display running processes", "", "", ""],
+    ['kill',         "Kill processes", "[Process ID]", "[Process ID]", "[Process ID]"],
+    ['idle',         "Display idle time and time of last boot", "", "", ""],
+    ['volume',       "Set/show current volume setting", "[New volume level]", "", ""],
+    ['play',         "Play a sound", "[Sound file]", "", ""],
+    ['say',          "Text-to-speech", "Message to speak", "", ""],
+    ['beep',         "Beep PC speaker", "Beep frequency", "Beep frequency", "Beep duration"],
+    ['msgBox',       "Display message box", "Message", "Flags", "Window title"],
+    ['cmd',          "Run an NT command", "Command", "[Directory to run in]", ""],
+    ['launch',       "Launch an application", "Application path", "[Arguments]", "[Directory to run in]"],
+    ['shutdown',     "Shutdown PC", "", "", ""],
+    ['reboot',       "Reboot PC", "", "", ""],
+    ['blockInput',   "Lock keyboard and mouse", "", "", ""],
+    ['unBlockInput', "Unlock keyboard & mouse", "", "", ""],
+    ['drives',       "Report mounted disk drives", "", "", ""],
+    ['putFiles',     "Transfer files to PC", "Source path on server", "Target path on PC", ""],
+    ['getFiles',     "Transfer files from PC", "Source path on PC", "Target path on server", ""],
+    ['config',       "Show/change CsaAgent configuration", "[Parameter name]", "[Parameter value]", ""],
+    ['identify',     "Have PC say its station name", "", "", ""],
+    ['wakeUp',       "Turn PC power on", "", "", ""],
+    ['ping',         "Ping stations", "", "", ""],
+              );
+ 
+
+my (@sgItems, $signature, $station, $state, $name, $icon);
 my (@stationIcon, @stationProc);
 
 #######################################################################
@@ -273,7 +269,7 @@ my (@stationIcon, @stationProc);
 #######################################################################
 
 # Initialize the status arrays, because sometimes ShowGames misses stations
-for (my $i=1; $i<=27; $i++) {
+for (my $i=1; $i<=@stationInfo; $i++) {
     $stationIcon[$i] = $icons{'no data'};
     $stationProc[$i] = '';
 }
@@ -281,12 +277,12 @@ for (my $i=1; $i<=27; $i++) {
 open USAGE, $showGamesFile or die "Can't open station status file $showGamesFile";
 
 while (<USAGE>) {
-    chomp; @items = split /, /;
+    chomp; @sgItems = split /, /;
     
-    $signature = $items[7];
+    $signature = $sgItems[7];
     $signature =~ tr/A-Z/a-z/;   # Convert process path (not a "signature" yet) to lower case
     
-    my $station = $items[6];
+    my $station = $sgItems[6];
     $station =~ s/Station //;    # Gives us a numeric station number (1-27)
 
     if ($icon = $icons{$signature}) {
@@ -298,11 +294,11 @@ while (<USAGE>) {
         next if $ignoreSignatures{$signature};
         $stationIcon[$station] = $icons{'in use'};
         if ($name = $gameSignatures{$signature}) {
-            $stationProc[$station] .= "$name<br>";     # Append in case there's more than one game running
+            $stationProc[$station] .= "$name".br;     # Append in case there's more than one game running
         }
         else {
 	    $signature =~ s/.*\\(.*)$/$1/;             # Strip unknowns down to filename
-            $stationProc[$station] = "$signature<br>";
+            $stationProc[$station] = "$signature".br;
         }
     }
 }
@@ -516,13 +512,17 @@ for (my $row=0; $row < scalar @grid; $row++) {
     for (my $col=0; $col < scalar @{$grid[$row]}; $col++) {
         $station = $grid[$row][$col];
 	if ($station) {
-	    my $pcName = sprintf("Cyber-%02d", $station);
 	    print td( {width=>'25%'},          # This really ought to be a computed width
-		      checkbox({name=>'actOn', checked=>0,
-                                value=>"$station,", label=>$pcName}), br,
-		      img({name=>"icon".$station, src=>"$rsrcDir/".$stationIcon[$station]}),
-		      span({style=>'vertical-align: top'},
-                           font({size=>'+1'}, i($stationProc[$station]))) ), "\n";
+		      checkbox({name    => 'actOn',
+                                checked => 0,
+                                value   => "$station,",
+                                label   => $stationInfo[$station][0]}), br,
+		      img({name => "icon".$station,
+                           src  => "$rsrcDir/".$stationIcon[$station]}),
+		      span({style => 'vertical-align: top'},
+                           font({size => '+1'},
+                                i($stationProc[$station])))
+                    ), "\n";
 	}
 	else {
 	    print td;   # Blank cell in grid
@@ -537,7 +537,7 @@ print end_table, end_form;
 # Force initial display of help text
 #######################################################################
 
-print JavaScript( 'updateHelp(document.cmdEntry.command)' );
+print javascript( 'updateHelp(document.cmdEntry.command)' );
 
 #######################################################################
 # And here's where we execute the commands that we've been given
@@ -559,11 +559,10 @@ if (param()) {
     #my @hogThreads;
     foreach my $stn (@actOn) {
         $stn =~ s/,$//;
-        my $pcName = sprintf("Cyber-%02d", $stn);    # Maybe this should be a lookup, for more generality?
         push @hogThreads,
-                [$pcName,                                           # English station name
+                [ $stationInfo[$stn][0],                            # English station name
                   $stn,                                             # Station number
-                  threads->new(\&execMethod, $stn, $pcName,
+                  threads->new(\&execMethod, $stn,
                                $command, $arg1, $arg2, $arg3),      # Thread object
                   0];                                               # Thread finished flag
         SwitchIcon($stn, "icon0.gif");
@@ -586,7 +585,7 @@ if (param()) {
     }
 }
 
-print JavaScript( "PlaySound('allDone')" );
+print javascript( "PlaySound('allDone')" );
 
 print end_html;
 exit;
@@ -595,10 +594,12 @@ exit;
 # Subroutine to execute a method on a specific PC
 #######################################################################
 sub execMethod {
-        my ($stn, $pcName, $command, $arg1, $arg2, $arg3) = @_;
+        my ($stn, $command, $arg1, $arg2, $arg3) = @_;
+        
+        my $pcName = $stationInfo[$stn][0];
         my $output;
         
-        my $csa = CsaAgent->new($stationIP[$stn], $csaPort, $csaPassword);
+        my $csa = CsaAgent->new($stationInfo[$stn][1], $csaPort, $csaPassword);
 
         if ($command eq 'version') {
             my ($success, $result) = $csa->version;
@@ -765,11 +766,11 @@ sub execMethod {
         }
         
         elsif ($command eq 'wakeUp') {
-            $output = WakeUp( $macAddress[$stn] );
+            $output = WakeUp( $stationInfo[$stn][2] );
         }
         
         elsif ($command eq 'ping') {
-            $output = pre( `ping -c 3 $stationIP[$stn]` );
+            $output = pre( `ping -c 3 $stationInfo[$stn][1]` );
         }
 
 	else {
@@ -788,7 +789,7 @@ sub execMethod {
 sub SwitchIcon {
     my ($station, $newIcon) = @_;
     
-    print JavaScript( "document.images['icon$station'].src = '$rsrcDir/$newIcon'" );
+    print javascript( "document.images['icon$station'].src = '$rsrcDir/$newIcon'" );
 
     return;
 }
@@ -851,13 +852,21 @@ sub WakeUp {
 }
 
 #######################################################################
-# Subroutine to print JavaScript code to the browser, used much the
+# Subroutines to print JavaScript code to the browser, used much the
 # same way that the CGI.pm library is used to generate HTML tags
 # (why hasn't someone added something like this to CGI.pm yet?)
 #######################################################################
-sub JavaScript {
-    my $output = "<script type=\"text/javascript\"><!-- Begin\n";
+sub start_javascript {
+    return "<script type=\"text/javascript\"><!-- Begin\n";
+}
+
+sub end_javascript {
+    return "//  End --></script>\n";
+}
+
+sub javascript {
+    my $output = start_javascript;
     map {$output .= "$_\n"} @_;
-    $output .= "//  End --></script>\n";
+    $output .= end_javascript;
     return $output;
 }
