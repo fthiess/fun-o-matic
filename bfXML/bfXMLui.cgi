@@ -24,7 +24,7 @@ my $team1Color   = '#ffeeee';
 my $team2Color   = '#eeeeff';
 my $neutralColor = '#eeeeee';
 
-my $maxRows = 10;     # Maximum number of rows of data to display on a page
+my $maxRows = 4;     # Maximum number of rows of data to display on a page
 #######################################################################
 
 
@@ -95,16 +95,22 @@ sub playerList {
     my $sortDir = param('sortDir');
     $sortDir = 'desc' unless $sortDir eq 'asc';
     
-    my $row = param('row');
-    $row = 1 if not defined $row;
+    my $startAt = param('startAt');
+    $startAt = 0 if not defined $startAt;
 
 
     my $sth1;
-    $sth1 = $dbh->prepare("SELECT playerID, name, clanID, lastSeen, score, hk, bk, sk, tk,
-                                deaths, fc, fd, ctf, aliveTeam1, aliveTeam2,
-                                skill, rounds
-                            FROM players
-                            ORDER BY $sqlSortBy $sortDir");
+    $sth1 = $dbh->prepare("SELECT playerID, name, clanID, lastSeen, score,
+                                hk, bk, sk, tk, deaths, fc, fd, ctf,
+                                aliveTeam1, aliveTeam2, skill, rounds,
+                                SQL_CALC_FOUND_ROWS
+                            FROM
+                                players
+                            ORDER BY
+                                $sqlSortBy $sortDir
+                            LIMIT
+                                $startAt, ".($startAt+$maxRows)
+                         );
     my ($ppid, $name, $clanID, $lastSeen, $score, $hk, $bk, $sk, $tk, $deaths, $fc, $fd, $ctf, $alive1, $alive2, $skill, $rounds);
     
     $sth1->execute;
@@ -127,6 +133,7 @@ sub playerList {
     $sth1->bind_col(16, \$skill);
     $sth1->bind_col(17, \$rounds);
     
+    
     print h1('Players in Cyberscape DC/BFV Database');
 
     PrintHeading('playerList', \@columns, $sortBy, $sortDir);
@@ -144,6 +151,17 @@ sub playerList {
     }
     print "</table></font>\n";
     $sth1->finish;
+  
+  
+    my $fullURL  = $myURL."?show=playerList";
+    $fullURL    .= "&sortBy=$sortBy" if $sortBy  ne 'skill';
+    $fullURL    .= "&sortDir=asc"    if $sortDir eq 'asc';
+    $fullURL    .= "&startAt=";
+    if ($startAt > 0) {
+        my $newStart = $startAt > $maxRows ? $startAt - $maxRows : 0;
+        print a({href=>$fullURL.$newStart}, 'Previous Page'), br, "\n";
+    }
+    print a({href=>$fullURL.($startAt+$maxRows)}, 'Next Page'), br, "\n";
     
     return;
 }
