@@ -4,11 +4,22 @@ use strict;
 # First cut at Hog2
 
 
-use CGI qw/:standard *table *Tr/;
+use CGI qw( :standard *table *Tr );
+use lib qw(.);
+use CsaAgent;
+
 
 #######################################################################
 # Initialize data
 #######################################################################
+
+# The file where ShowGames saves PC status for the current scan cycle
+my $showGamesFile = '../ShowGames/usage.csv';
+#my $showGamesFile = shift @ARGV;
+
+# CsaAgent parameters
+my $csaPort = 8103;
+my $csaPassword = 'CHANGE_ME';
 
 # Hash containing mapping between process "signatures" and the plain-English
 # names of programs
@@ -115,9 +126,39 @@ my @grid = (
     [ 8, 15, 22, 27],
 );
 
-# The file where ShowGames saves PC status for the current scan cycle
-my $showGamesFile = '../ShowGames/usage.csv';
-#my $showGamesFile = shift @ARGV;
+# Station IP addresses
+my @stationIP = (
+    '',                  # No station 0
+    '67.154.136.201',
+    '67.154.136.202',
+    '67.154.136.203',
+    '67.154.136.204',
+    '67.154.136.205',
+    '67.154.136.206',
+    '67.154.136.207',
+    '67.154.136.208',
+    '67.154.136.209',
+    '67.154.136.210',
+    '67.154.136.211',
+    '67.154.136.212',
+    '67.154.136.213',
+    '67.154.136.214',
+    '67.154.136.215',
+    '67.154.136.216',
+    '67.154.136.217',
+    '67.154.136.218',
+    '67.154.136.219',
+    '67.154.136.220',
+    '67.154.136.221',
+    '67.154.136.222',
+    '67.154.136.223',
+    '67.154.136.224',
+    '67.154.136.225',
+    '67.154.136.226',
+    '67.154.136.227',
+);
+
+
 
 
 my (@items, $signature, $station, $state, $name, $icon);
@@ -209,12 +250,14 @@ for (my $row=0; $row < scalar @grid; $row++) {
 	if ($station) {
 	    my $pcName = sprintf("Cyber-%02d", $station);
 	    print td( {width=>'25%'},          # This really ought to be computed, not fixed
-		      checkbox({name=>'actOn', checked=>0, value=>"$station,", label=>$pcName}), br,
+		      checkbox({name=>'actOn', checked=>0,
+                                value=>"$station,", label=>$pcName}), br,
 		      img({src=>"$iconDir/".$stationIcon[$station]}),
-		      span({style=>'vertical-align: top'}, font({size=>'+1'}, i($stationProc[$station]))) ), "\n";
+		      span({style=>'vertical-align: top'},
+                           font({size=>'+1'}, i($stationProc[$station]))) ), "\n";
 	}
 	else {
-	    print td;
+	    print td;   # Blank cell in grid
 	}
     }
     print end_Tr, "\n";
@@ -237,9 +280,26 @@ print p, submit(name=>'Execute'), " ",
 
 if (param()) {
     print hr;
-    print "Received command=", param('command'), br, "\n";
-    print "with arguments '", param('arg1'), "', '", param('arg2'), "', and '", param('arg3'), "'", br, "\n";
-    print "to act on stations: ", param('actOn'), "\n";
+    
+    my $command = param('command');
+    my $arg1    = param('arg1');
+    my $arg2    = param('arg2');
+    my $arg3    = param('arg3');
+    my @actOn   = split /,/, param('actOn');
+    
+    my $csa;
+    foreach my $stn (@actOn) {
+        my $pcName = sprintf("Cyber-%02d", $stn);
+        print h1("Result from $pcName:");
+        
+        $csa = CsaAgent->new($stationIP[$stn], $csaPort, $csaPassword);
+        
+        if ($command eq 'version') {
+            print $csa->version;
+        }
+        print hr;
+    }
+    
 }
 
 
