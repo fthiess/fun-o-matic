@@ -469,24 +469,23 @@ if (param('Execute')) {
     # Turn off output buffering so we get real-time output from here on
     $| = 1;
     
-    print "Working . . .";
+    print "Working . . .", br, start_div({class=>'results'}); 
     $totalStartTime = [gettimeofday];
-
-    print start_div({class=>'results'});
 
     # Some commands that don't interact with CsaAgent run slower
     # if multithreaded (like 'wakeUp') or are dangerous because they
     # use shared data structures (like 'setMode'); so, we catch those
     # here and run them in a single thread, instead
     if ($command eq 'wakeUp') {
-        print br, hr, h1("Results:");
+        print hr, h1("Results:"), start_div({class=>'resultText'});
         foreach my $stn (@actOn) {
             $stn =~ s/,$//;
             print WakeUp( $stationInfo[$stn][2] ), br;
         }
+        print end_div;
     }
     elsif ($command eq 'setMode') {
-        print br, hr;
+        print hr, h1("Result:");
         
         my $newMode;
         if ($arg1 eq 'M') {
@@ -516,7 +515,7 @@ if (param('Execute')) {
         $pcMode->store(*MODES, "Station availability as set by Hog");
         close MODES;
         
-        print "Selected stations now set to $newMode", br;
+        print div({class=>'resultText'}, "Selected stations now set to $newMode"), br;
     }
     
     # Run everything else multi-threaded
@@ -538,15 +537,15 @@ if (param('Execute')) {
         sleep 1 until ThreadsDone();
         
         # Now collect and print results from each thread
-        print br, hr;
+        print hr;
         foreach my $thrRef (@hogThreads) {
             print h1("Result from " . ${$thrRef}[0]);
-            print ${$thrRef}[2]->join;
+            print div({class=>'resultText'}, ${$thrRef}[2]->join);
         }
     }
     
-    print end_div;
-    print i("Total execution time: ", tv_interval( $totalStartTime ), " seconds"), br;
+    print hr, end_div;
+    print br, i("Total execution time: ", tv_interval( $totalStartTime ), " seconds"), br;
     # For some reason we're getting error "xxx.play is not a function, on SOME browsers
     #print javascript( "PlaySound('allDone')" ) if defined $allDoneSnd;
     print javascript( "document.allDone.play()" ) if defined $allDoneSnd;
@@ -748,43 +747,13 @@ sub execMethod {
     elsif ($command eq 'ping') {
         $output = pre( `ping -c 3 $stationInfo[$stn][1]` );
     }
-    ###########################################################
-    elsif ($command eq 'setMode') {
-        
-        my $newMode;
-        
-        if ($arg1 eq 'M') {
-            $newMode = 'Maintenance';
-        }
-        elsif ($arg1 eq 'N') {
-            $newMode = 'No Charge';
-        }
-        else {
-            $newMode = 'Available';
-        }
 
-        my $pcMode = new Config::Properties();
-        
-        open MODES, "< $showGamesDir/$modeFile"
-            or die "unable to open mode file $showGamesDir/$modeFile for writing";
-        $pcMode->load(*MODES);
-        close MODES;
-        
-        open MODES, "> $showGamesDir/$modeFile"
-            or die "unable to open mode file $showGamesDir/$modeFile for writing";
-        $pcMode->setProperty(lc($pcName), $newMode);
-        $pcMode->store(*MODES, "Station availability as set by Hog");
-        close MODES;
-        
-        $output = "$pcName now set to $newMode";
-    }
-    ###########################################################
 
     else {
         $output = "Command not recognized or not implemented by Hog";
     }
 
-    $output .= br . hr . "\n";
+    $output .= br . "\n";
 
     return $output;
 }
