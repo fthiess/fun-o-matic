@@ -9,12 +9,11 @@
 # Note: Because this program uses threading, it's unlikely to work correctly on Windows
 
 # Development Notes:
-# - Vertically align process names in grid when a station has more than one running
-# - Periodically (at ShowGames scan rate) refresh the display, but keep all form settings
+# - Get alignments in grid correct when a station has more than one running
 # - Try to make everything work with Opera, as well as Mozilla
 # - Add logging: record commands issued, stations, time, and user IP address
-# - Improve JavaScript quality
-# - General code review and clean-up
+# - Figure out why completion sound stops playing
+
 
 
 use strict;
@@ -52,7 +51,6 @@ our $allDoneSnd;        # Sound to play when all requested actions are done
 our %icons;             # Icons representing different station states
 our @grid;              # 2D layout of stations into a floor plan grid
 our @stationInfo;       # Names, IP and MAC addresses for each station
-
 
 unless (my $result = do $configFile) {
     die "couldn't read config file $configFile: $@"   if $@;
@@ -93,7 +91,6 @@ my @hogCmds = (
     ['setMode',      "Set station mode", "A=Avail, N=No Chg, M=Mtc", "", ""],
               );
  
-
 my (@sgItems, $signature, $station, $state, $name, $icon, $totalStartTime);
 my $statusTime;
 my (@stationIcon, @stationProc);
