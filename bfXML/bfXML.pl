@@ -1117,16 +1117,18 @@ sub printTime {
 #######################################################################
 # Utility to dump round data to the database
 sub dbWrite {
-    my ($sth1, $sth2, $sth3, $sth4, $sthX, $sth5, $sth7, $sth6, $sth8);
-    my ($aliasID, $ppid, $pLastSeen, $pScore, $pHK, $pBK, $pSK, $pTK, $pDeaths, $pFC, $pFD, $pCTF, $pAlive1, $pAlive2, $pSkill, $pRounds);
+    my ($sth1, $sth2, $sth3, $sth4, $sthX, $sth5, $sth7, $sth6, $sth8, $sth9, $sthA);
+    my ($aliasID, $ppid, $clanID, $pLastSeen, $pScore, $pHK, $pBK, $pSK, $pTK, $pDeaths, $pFC, $pFD, $pCTF, $pAlive1, $pAlive2, $pSkill, $pRounds);
     my $skill;
     my $temp;
     
-    # Don't save anything if there were no human players in the game
+    # Don't bother saving to the database if there were no human players in the game
     return if @players == 0;
 
     my $dbh = DBI->connect("dbi:mysql:$db:$dbServer", $dbUser, $dbPass);
     
+    # We prepare all the queries here so they can be pre-compiled to
+    # improve performance
     $sth1 = $dbh->prepare('INSERT INTO rounds
                                 (logFile, logBaseTime, engine, roundStartTime, roundEndTime, chatLog,
                                  serverName, mod, map, gameMode, timeLimit, scoreLimit,
@@ -1141,12 +1143,12 @@ sub dbWrite {
     $sth2 = $dbh->prepare('SELECT aliasID, playerID
                             FROM aliases
                             WHERE UPPER(alias) = UPPER(?)');
-    $sth3 = $dbh->prepare('SELECT playerID, lastSeen, score, hk, bk, sk, tk,
+    $sth3 = $dbh->prepare('SELECT playerID, clanID, lastSeen, score, hk, bk, sk, tk,
                                 deaths, fc, fd, ctf, aliveTeam1, aliveTeam2,
                                 skill, rounds
                             FROM players
                             WHERE UPPER(name) = UPPER(?)');
-    $sth4 = $dbh->prepare('SELECT playerID, lastSeen, score, hk, bk, sk, tk,
+    $sth4 = $dbh->prepare('SELECT playerID, clanID, lastSeen, score, hk, bk, sk, tk,
                                 deaths, fc, fd, ctf, aliveTeam1, aliveTeam2,
                                 skill, rounds
                             FROM players
@@ -1162,7 +1164,17 @@ sub dbWrite {
                                  score, hk, bk, sk, tk, deaths, fc, fd, ctf,
                                  aliveTeam1, aliveTeam2, skill, station)
                             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-    $sth8 = $dbh->prepare('INSERT INTO kills
+    $sth8 = $dbh->prepare('SELECT lastSeen, score, hk, bk, sk, tk,
+                                deaths, fc, fd, ctf, aliveTeam1, aliveTeam2,
+                                skill, rounds
+                            FROM clans
+                            WHERE clanID = ?');
+    $sth9 = $dbh->prepare('UPDATE clans
+                            SET lastSeen=?, score=?, hk=?, bk=?, sk=?, tk=?,
+                                deaths=?, fc=?, fd=?, ctf=?, aliveTeam1=?, aliveTeam2=?,
+                                skill=?, rounds=?
+                            WHERE clanID = ?');
+    $sthA = $dbh->prepare('INSERT INTO kills
                                 (roundID, timestamp,
                                  killerID, killerCoord,
                                  victimID, victimCoord,
@@ -1238,20 +1250,21 @@ sub dbWrite {
         $temp = $sthX->execute;
         if ($temp == 1) {
             $sthX->bind_col( 1, \$ppid);
-            $sthX->bind_col( 2, \$pLastSeen);
-            $sthX->bind_col( 3, \$pScore);
-            $sthX->bind_col( 4, \$pHK);
-            $sthX->bind_col( 5, \$pBK);
-            $sthX->bind_col( 6, \$pSK);
-            $sthX->bind_col( 7, \$pTK);
-            $sthX->bind_col( 8, \$pDeaths);
-            $sthX->bind_col( 9, \$pFC);
-            $sthX->bind_col(10, \$pFD);
-            $sthX->bind_col(11, \$pCTF);
-            $sthX->bind_col(12, \$pAlive1);
-            $sthX->bind_col(13, \$pAlive2);
-            $sthX->bind_col(14, \$pSkill);
-            $sthX->bind_col(15, \$pRounds);
+            $sthX->bind_col( 2, \$clanID);
+            $sthX->bind_col( 3, \$pLastSeen);
+            $sthX->bind_col( 4, \$pScore);
+            $sthX->bind_col( 5, \$pHK);
+            $sthX->bind_col( 6, \$pBK);
+            $sthX->bind_col( 7, \$pSK);
+            $sthX->bind_col( 8, \$pTK);
+            $sthX->bind_col( 9, \$pDeaths);
+            $sthX->bind_col(10, \$pFC);
+            $sthX->bind_col(11, \$pFD);
+            $sthX->bind_col(12, \$pCTF);
+            $sthX->bind_col(13, \$pAlive1);
+            $sthX->bind_col(14, \$pAlive2);
+            $sthX->bind_col(15, \$pSkill);
+            $sthX->bind_col(16, \$pRounds);
             $sthX->fetch;
             $players[$i]{ppid} = $ppid;  # This is used later when writing the "kills" table
         }
@@ -1260,6 +1273,7 @@ sub dbWrite {
             $sth5->execute;
             $ppid = $dbh->{'mysql_insertid'};  # Caution if porting: MySQL-specific feature
             $players[$i]{ppid} = $ppid;
+            undef $clanID;
             $pLastSeen =0; $pScore = 0; $pHK = 0; $pBK = 0; $pSK = 0; $pTK = 0; $pDeaths = 0;
             $pFC = 0; $pFD = 0; $pCTF = 0; $pAlive1 = 0; $pAlive2 = 0; $pSkill = 0; $pRounds = 0;
         }
@@ -1333,10 +1347,13 @@ sub dbWrite {
         $sth7->bind_param(17, $localKeys{ $players[$i]{keyHash} }, SQL_VARCHAR);
         
         $sth7->execute;
+        
+        # If the player is a member of a clan, update their clan's cumulative stats
+        
     }
-    $sth2->finish; $sth3->finish;  $sth4->finish; $sth5->finish;  $sth7->finish;  $sth6->finish;
-    
- 
+    $sth2->finish; $sth3->finish; $sth4->finish; $sth5->finish;
+    $sth6->finish; $sth7->finish; $sth8->finish; $sth9->finish;
+     
     # Copy all the relevent kill data into the "kills" table
     #my ($killerName, $victimName);
     for (my $i=0; $i<@killData; $i++) {
@@ -1344,17 +1361,17 @@ sub dbWrite {
         my $killerID = $killData[$i][1] < 150 ? $players[$killData[$i][1]]{ppid} : -1;
         my $victimID = $killData[$i][4] < 150 ? $players[$killData[$i][4]]{ppid} : -1;
         
-        $sth8->bind_param( 1, $roundID,         SQL_INTEGER);  # Round ID
-        $sth8->bind_param( 2, $killData[$i][0], SQL_FLOAT);    # Timestamp
-        $sth8->bind_param( 3, $killerID,        SQL_INTEGER);  # Killer ppid
-        $sth8->bind_param( 4, $killData[$i][2], SQL_VARCHAR);  # Killer coord
-        $sth8->bind_param( 5, $victimID,        SQL_INTEGER);  # Victim ppid
-        $sth8->bind_param( 6, $killData[$i][5], SQL_VARCHAR);  # Victim coord
-        $sth8->bind_param( 7, $killData[$i][3], SQL_VARCHAR);  # Weapon
+        $sthA->bind_param( 1, $roundID,         SQL_INTEGER);  # Round ID
+        $sthA->bind_param( 2, $killData[$i][0], SQL_FLOAT);    # Timestamp
+        $sthA->bind_param( 3, $killerID,        SQL_INTEGER);  # Killer ppid
+        $sthA->bind_param( 4, $killData[$i][2], SQL_VARCHAR);  # Killer coord
+        $sthA->bind_param( 5, $victimID,        SQL_INTEGER);  # Victim ppid
+        $sthA->bind_param( 6, $killData[$i][5], SQL_VARCHAR);  # Victim coord
+        $sthA->bind_param( 7, $killData[$i][3], SQL_VARCHAR);  # Weapon
         
-        $sth8->execute;
+        $sthA->execute;
     }
-    $sth8->finish;
+    $sthA->finish;
     
     $dbh->disconnect;
 }
