@@ -17,7 +17,7 @@
 #   - Why doesn't the stand-alone .exe work on a machine other than
 #     the development one?  Missing dependencies?
 #   - Is there anything that can be done to fix Win32::Sound::Volume?
-#   - Add call to return mounted drives and drive information
+#   - Make drives work properly
 #   - Implement getFiles (see notes under that sub)
 #   - Test shutdown
 #   - Check out performance results of turning on wire compression,
@@ -275,37 +275,39 @@ sub shutdown {
 
 #######################################################################
 # drives: Return information about all current drives
+# Something wrong here: volume name came out fine on laptop,
+# but seemingly the same code on Cyber-00 produces nulls.
 sub drives {
-use Data::Dumper;
     my (@roots, @names, @serialNumbers, @fsTypes, @driveTypes);
-    my $type;
+    my $rootPath;
+    my ($volName, $volNameBufSize, $serialNum, $maxNameLen, $fsFlags, $fsType, $fsTypeBufSize);
+    my ($driveType, $type);
     
     @roots= Win32API::File::getLogicalDrives();
-#@roots = ('D:\\'); print "roots=",$roots[0],"\n";
+
     foreach my $rootPath (@roots) {
-Win32API::File::GetVolumeInformation(
-	    $rootPath,
-	    my $volName,
-	    my $volNameBufSize,
-	    my $serialNum,
-	    my $maxNameLen,
-	    my $fsFlags,
-	    my $fsType,
-	    my $fsTypeBufSize ) ;#|| die "Failed to get drive information: $^E";
-print "rootpath=",$rootPath,"\n";
-	my $driveType = Win32API::File::GetDriveType($rootPath);
+	if (not Win32API::File::GetVolumeInformation(
+		$rootPath,
+		$volName, $volNameBufSize,
+		$serialNum,
+		$maxNameLen,
+		$fsFlags,
+		$fsType, $fsTypeBufSize )) {
+	    $volName = "";
+	    $serialNum = "";
+	    $fsType = "";
+	}
+
+	$driveType = Win32API::File::GetDriveType($rootPath);
 	if    ($driveType == DRIVE_UNKNOWN)     {$type = "Unknown";}
-	elsif ($driveType == DRIVE_NO_ROOT_DIR) {$type = "No Root Directory";}
-	elsif ($driveType == DRIVE_REMOVABLE)   {$type = "Removable media";}
-	elsif ($driveType == DRIVE_FIXED)       {$type = "Fixed media";}
-	elsif ($driveType == DRIVE_REMOTE)      {$type = "Remote network share";}
+	elsif ($driveType == DRIVE_NO_ROOT_DIR) {$type = "No Root";}
+	elsif ($driveType == DRIVE_REMOVABLE)   {$type = "Removable";}
+	elsif ($driveType == DRIVE_FIXED)       {$type = "Fixed";}
+	elsif ($driveType == DRIVE_REMOTE)      {$type = "Remote";}
 	elsif ($driveType == DRIVE_CDROM)       {$type = "CDROM";}
 	elsif ($driveType == DRIVE_RAMDISK)     {$type = "RAM Disk";}
 
 print $rootPath, " ", $type, " ", $volName, " ", $serialNum, " ", $fsType, "\n";
-
-
-	
     }
 
     return;
@@ -318,22 +320,22 @@ print $rootPath, " ", $type, " ", $volName, " ", $serialNum, " ", $fsType, "\n";
 #           directories and files contained in "srcPath", creating
 #           new directories under "tgtPath" as needed.
 sub putFiles {
-     (scalar(@_) > 2)  || die "No parameters specified";
-     my ($login, $password, $server, $srcPath, $tgtPath) =
-          @{pop->method}{qw(login password server srcPath tgtPath)};
-     defined $login    || die "No FTP server login specified";
-     defined $password || die "No FTP server password specified";
-     defined $server   || die "No FTP server specified";
-     defined $srcPath  || die "No source path on the server specified";
-     defined $tgtPath  || die "No target path on the agent's machine specified";
+    (scalar(@_) > 2)  || die "No parameters specified";
+    my ($login, $password, $server, $srcPath, $tgtPath) =
+	@{pop->method}{qw(login password server srcPath tgtPath)};
+    defined $login    || die "No FTP server login specified";
+    defined $password || die "No FTP server password specified";
+    defined $server   || die "No FTP server specified";
+    defined $srcPath  || die "No source path on the server specified";
+    defined $tgtPath  || die "No target path on the agent's machine specified";
 
-     my  $ftp = Net::FTP->new("$server");
-     $ftp->login("$login","$password");
-     $ftp->binary;
-     my $content = Utilities::ftpFetch($ftp, $srcPath, $tgtPath, "");
-     $ftp->quit();
+    my  $ftp = Net::FTP->new("$server");
+    $ftp->login("$login","$password");
+    $ftp->binary;
+    my $content = Utilities::ftpFetch($ftp, $srcPath, $tgtPath, "");
+    $ftp->quit();
 
-     return SOAP::Data->name('resultText' => $content);
+    return SOAP::Data->name('resultText' => $content);
 }
 #######################################################################
 
@@ -348,25 +350,28 @@ sub putFiles {
 #   - Can we pass Net::FTP a wildcard to force multiple file transfers,
 #     thus allowing the user to easily choose which behavior they
 #     want, without having to do a lot of coding?
+# *** If srcPath is a file, just get that single file; if it's a
+#     directory, get the whole directory, and recurse.
 sub getFiles {
-     die "CsaAgent getFiles call not yet implemented";
+    die "CsaAgent getFiles call not yet implemented";
 
-     (scalar(@_) > 2)  || die "No parameters specified";
-     my ($login, $password, $server, $srcPath, $tgtPath) =
-          @{pop->method}{qw(login password server srcPath tgtPath)};
-     defined $login    || die "No FTP server login specified";
-     defined $password || die "No FTP server password specified";
-     defined $server   || die "No FTP server specified";
-     defined $srcPath  || die "No source path on the agent's machine specified";
-     defined $tgtPath  || die "No target path on the server specified";
+    (scalar(@_) > 2)  || die "No parameters specified";
+    my ($login, $password, $server, $srcPath, $tgtPath) =
+	@{pop->method}{qw(login password server srcPath tgtPath)};
+    defined $login    || die "No FTP server login specified";
+    defined $password || die "No FTP server password specified";
+    defined $server   || die "No FTP server specified";
+    defined $srcPath  || die "No source path on the agent's machine specified";
+    defined $tgtPath  || die "No target path on the server specified";
 
-     my  $ftp = Net::FTP->new("$server");
-     $ftp->login("$login","$password");
-     $ftp->binary;
-     my $content = Utilities::ftpFetch($ftp, $srcPath, $tgtPath, "");
-     $ftp->quit();
+    my  $ftp = Net::FTP->new("$server");
+    $ftp->login("$login","$password");
+    $ftp->binary;
+    if (-f $srcPath) {}
+    my $content = Utilities::ftpFetch($ftp, $srcPath, $tgtPath, "");
+    $ftp->quit();
 
-     return SOAP::Data->name('resultText' => $content);
+    return SOAP::Data->name('resultText' => $content);
 }
 
 #######################################################################
