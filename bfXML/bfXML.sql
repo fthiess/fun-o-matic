@@ -3,7 +3,7 @@
 # http://www.phpmyadmin.net/ (download page)
 #
 # Host: www.cyberscapearena.net
-# Generation Time: Mar 23, 2004 at 08:56 PM
+# Generation Time: Mar 25, 2004 at 05:16 PM
 # Server version: 3.23.58
 # PHP Version: 4.2.2
 # Database : `bfXML`
@@ -27,10 +27,40 @@ CREATE TABLE aliases (
 # --------------------------------------------------------
 
 #
+# Table structure for table `clans`
+#
+# Creation: Mar 23, 2004 at 09:37 PM
+# Last update: Mar 24, 2004 at 03:26 PM
+#
+
+CREATE TABLE clans (
+  clanID int(11) NOT NULL auto_increment,
+  name varchar(50) NOT NULL default '',
+  members int(11) NOT NULL default '0',
+  lastSeen int(11) default NULL,
+  score int(11) NOT NULL default '0',
+  hk int(11) NOT NULL default '0',
+  bk int(11) NOT NULL default '0',
+  sk int(11) NOT NULL default '0',
+  tk int(11) NOT NULL default '0',
+  deaths int(11) NOT NULL default '0',
+  fc int(11) NOT NULL default '0',
+  fd int(11) NOT NULL default '0',
+  ctf int(11) NOT NULL default '0',
+  aliveTeam1 float NOT NULL default '0',
+  aliveTeam2 float NOT NULL default '0',
+  skill float NOT NULL default '0',
+  rounds int(11) NOT NULL default '0',
+  PRIMARY KEY  (clanID),
+  UNIQUE KEY name (name)
+) TYPE=MyISAM AUTO_INCREMENT=3 ;
+# --------------------------------------------------------
+
+#
 # Table structure for table `kills`
 #
 # Creation: Mar 23, 2004 at 08:54 PM
-# Last update: Mar 23, 2004 at 08:54 PM
+# Last update: Mar 24, 2004 at 03:26 PM
 #
 
 CREATE TABLE kills (
@@ -46,19 +76,20 @@ CREATE TABLE kills (
   KEY roundID (roundID),
   KEY killerID (killerID),
   KEY victimID (victimID)
-) TYPE=MyISAM AUTO_INCREMENT=1 ;
+) TYPE=MyISAM AUTO_INCREMENT=1831 ;
 # --------------------------------------------------------
 
 #
 # Table structure for table `players`
 #
-# Creation: Mar 23, 2004 at 08:54 PM
-# Last update: Mar 23, 2004 at 08:54 PM
+# Creation: Mar 23, 2004 at 09:34 PM
+# Last update: Mar 24, 2004 at 03:26 PM
 #
 
 CREATE TABLE players (
   playerID int(11) NOT NULL auto_increment,
-  name varchar(50) default NULL,
+  name varchar(50) NOT NULL default '',
+  clanID int(11) default NULL,
   lastSeen int(11) default NULL,
   score int(11) NOT NULL default '0',
   hk int(11) NOT NULL default '0',
@@ -71,18 +102,18 @@ CREATE TABLE players (
   ctf int(11) NOT NULL default '0',
   aliveTeam1 float NOT NULL default '0',
   aliveTeam2 float NOT NULL default '0',
-  skill float default NULL,
+  skill float NOT NULL default '0',
   rounds int(11) NOT NULL default '0',
   PRIMARY KEY  (playerID),
   UNIQUE KEY name (name)
-) TYPE=MyISAM AUTO_INCREMENT=1 ;
+) TYPE=MyISAM AUTO_INCREMENT=20 ;
 # --------------------------------------------------------
 
 #
 # Table structure for table `results`
 #
 # Creation: Mar 23, 2004 at 08:54 PM
-# Last update: Mar 23, 2004 at 08:54 PM
+# Last update: Mar 24, 2004 at 03:26 PM
 #
 
 CREATE TABLE results (
@@ -112,14 +143,14 @@ CREATE TABLE results (
   KEY keyHash (keyHash),
   KEY pbGUID (pbGUID),
   KEY gameID (roundID)
-) TYPE=MyISAM AUTO_INCREMENT=1 ;
+) TYPE=MyISAM AUTO_INCREMENT=169 ;
 # --------------------------------------------------------
 
 #
 # Table structure for table `rounds`
 #
 # Creation: Mar 23, 2004 at 08:54 PM
-# Last update: Mar 23, 2004 at 08:54 PM
+# Last update: Mar 24, 2004 at 03:26 PM
 #
 
 CREATE TABLE rounds (
@@ -157,5 +188,5 @@ CREATE TABLE rounds (
   winningTeam int(11) NOT NULL default '0',
   victoryType int(11) NOT NULL default '0',
   PRIMARY KEY  (roundID)
-) TYPE=MyISAM AUTO_INCREMENT=1 ;
+) TYPE=MyISAM AUTO_INCREMENT=15 ;
 
