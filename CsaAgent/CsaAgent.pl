@@ -71,7 +71,7 @@
 
 use strict;
 
-our $VERSION = '2.0.1';
+our $VERSION = '2.0.2a1';
 
 
 #######################################################################
@@ -411,7 +411,7 @@ sub play {
         $soundFile = $envelope->method->{soundFile};
         }
 
-    if (defined $soundFile) {
+    if (defined $soundFile and $soundFile ne '') {
         my $soundPath = "$Bin/Sounds/$soundFile";
 
         -f $soundPath or die "Soundfile $soundFile not found";
@@ -851,6 +851,7 @@ use Win32::API;
     my %tokenCache;
     
     sub authenticate {
+        use Data::Dumper;
         my ($envelope) = shift;
 
         my ($pack, $file, $line, $subname, $hasargs, $wantarray,
@@ -881,11 +882,11 @@ use Win32::API;
                 }
         }
         
-        CsaUtil::syslog(
-            "Authentication failure executing '$subname' command from $main::peerAddr",
-            "alert");
-        CsaUtil::alarm();
-        die "Authentication failure";
+        #CsaUtil::syslog(
+        #    "Authentication failure executing '$subname' command from $main::peerAddr",
+        #    "alert");
+        #CsaUtil::alarm();
+        die "Authentication failure, received token=$authToken, token cache=\n", Dumper(%tokenCache);
     }
 }
 #######################################################################

@@ -9,10 +9,13 @@ use strict;
 use Data::Dumper;
 
 # Test code
-my $obj = CsaAgentAPI->new('192.168.1.103', 8013, 'CHANGE_ME');
+my $obj = CsaAgentAPI->new('67.154.136.227', 8013, 'CHANGE_ME');
 
-my ($success, $answer) = $obj->version;
-print "version: Success=$success, Reply=", $answer->{csaVersion}, "\n";
+my ($success, $answer) = $obj->version1;
+print "version1: Success=$success, Reply=", $answer->{csaVersion}, "\n";
+
+($success, $answer) = $obj->version2;
+print "version2: Success=$success, Reply=$answer\n";
 
 #($success, $answer) = $obj->volume;
 #print "volume: Success=$success, Reply=", $answer->{left}, "/", $answer->{right}, "\n";
@@ -26,7 +29,7 @@ print "authCheck: Success=", $success,
       ", peerIP=",     $answer->{peerIP},
       "\n";
 
-($success, $answer) = $obj->play('ct_fireinhole.wav');
+($success, $answer) = $obj->play('');
 if ($success) {
     print "play succeeded!\n  List of sounds returned:\n";
     foreach my $sound ( @{$answer->{soundList}} ) {
@@ -79,7 +82,7 @@ sub new {
 #######################################################################
 #######################################################################
 #######################################################################
-sub version {
+sub version1 {
     my $self = shift;
     
     my $soapObj = $self->{soapObj};
@@ -92,6 +95,18 @@ sub version {
     return wantarray ? (1, $response->method) : 1;
 }
 
+sub version2 {
+    my $self = shift;
+    
+    my $soapObj = $self->{soapObj};
+
+    my $response = $soapObj->version( Utilities::authentication($self) );
+
+    if ($response->fault) {
+        return wantarray ? (0, $response->faultstring) : 0;
+        }
+    return wantarray ? (1, $response->method->{csaVersion}) : 1;
+}
 #######################################################################
 sub volume {
     my ($self, $volume) = @_;
