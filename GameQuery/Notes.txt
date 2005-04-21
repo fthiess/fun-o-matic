@@ -1,0 +1,11 @@
+
+
+* The CGI program should accept server IP/port as a parameter; that
+  way we can use a single copy of the CGI for multiple servers.
+
+* Maybe the  CGI should accept a parameter that specifies the CSS to
+  use, so you can change "skins" easily.
+
+* All graphics should be specified from CSS and use FIR, both
+  for accessibility, and to maximize ease of skinning.
+
