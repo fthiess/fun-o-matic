@@ -74,7 +74,7 @@ use IO::Socket;
 #   BF2:     29900
 #my $server = 'bf.cyberscapearena.net:23000';
 # List of BF2 servers to test against: http://bfcentral.ca/serverstatus
-my $server = '159.153.1.41:29900';
+my $server = '159.153.141.163:29900';
 
 my $timeout = 5;  # How many seconds to wait for a response before giving up
 
