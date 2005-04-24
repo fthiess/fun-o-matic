@@ -63,7 +63,7 @@
 # - Can't add ^$ to parse regex; what else is in the packet?
 
 # Methods:
-# - new(server)
+# - new(server=>'IP:port', timeout=>'seconds')
 #      Creates GameQuery object bound to particular server
 # - query([wantRules], [wantPlayers], [wantTeams] [,timeout] [,queryID])
 #      
@@ -83,32 +83,39 @@ use IO::Socket;
 #my $server = 'bf.cyberscapearena.net:23000';
 # List of BF2 servers to test against: http://bfcentral.ca/serverstatus
 
-
-sub new {
-
 #######################################################################
-# Connect to server
+# new method: creates new query object bound to a server.
+sub new {
     my $class = shift;
     
-    my $server = shift;
+    my %args = @_;
+    $args{timeout} ||= 5;   # Default timeout is 5 seconds
+    
     
     my $socket = IO::Socket::INET
-                    ->new( PeerAddr => $server,
+                    ->new( PeerAddr => $args{server},
                            Proto    => 'udp',
                            ) or die "Couldn't connect to server: $@";
                     
-    my $self = bless {socket => $socket,
+    my $self = bless {socket  => $socket,
+                      timeout => $args{timeout},
                       }, $class;
   
     return $self;
 }
 
+#######################################################################
+# query method: queries server for status
 sub query {
     my $self = shift;
     
+    my %args = @_;
+    $args{rules}   ||= 1;
+    $args{players} ||= 1;
+    $args{teams}   ||= 1;
+    
     my $socket = $self->{socket};
-    #######################################################################
-    # Send query
+
     my $queryID = 'deadbeef';  # Query ID (server will tag response with same hex ID)
     
     my $query =
@@ -156,13 +163,13 @@ sub query {
     #    parameter has a null value, then there are no bytes in the message for
     #    its value--but the empty space is still followed by the regular x00.
     
-    $response =~ /
+    $response =~ /^
                   \x00                                                   # Header
                   (....)                                                 # Query ID
                   ((?:[^\x00]+ \x00 [^\x00]* \x00)+)               \x00  # Rules
                   (..)((?:[^\x00]+\x00)+) \x00 ((?:[^\x00]*\x00)+) \x00  # Players
                   (.) ((?:[^\x00]+\x00)+) \x00 ((?:[^\x00]*\x00)+)       # Teams
-                  /sx
+                  $/sx
         or die "Improperly formatted response";
     
     my $responseID = unpack('H*', $1);

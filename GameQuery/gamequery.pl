@@ -134,13 +134,13 @@ die "Timed out waiting for response\n" if $timed_out;
 #    parameter has a null value, then there are no bytes in the message for
 #    its value--but the empty space is still followed by the regular x00.
 
-$response =~ /
+$response =~ /^
               \x00                                                   # Header
               (....)                                                 # Query ID
               ((?:[^\x00]+ \x00 [^\x00]* \x00)+)               \x00  # Rules
               (..)((?:[^\x00]+\x00)+) \x00 ((?:[^\x00]*\x00)+) \x00  # Players
               (.) ((?:[^\x00]+\x00)+) \x00 ((?:[^\x00]*\x00)+)       # Teams
-              /sx
+              $/sx
     or die "Improperly formatted response";
 
 my $responseID = unpack('H*', $1);
