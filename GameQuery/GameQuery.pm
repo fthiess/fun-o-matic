@@ -113,26 +113,27 @@ sub query {
     $args{rules}   ||= 1;
     $args{players} ||= 1;
     $args{teams}   ||= 1;
+    $args{queryID} ||= 'deadbeef';  # Query ID (server will tag response with same hex ID)
     
     my $socket = $self->{socket};
-
-    my $queryID = 'deadbeef';  # Query ID (server will tag response with same hex ID)
     
     my $query =
         'FEFD00'.    # GameSpy Query header
-        $queryID.    # Query ID
+        $args{queryID}.    # Query ID
         'FF'.        # Request RULES info ('00' means 'no', 'FF' means 'yes')
         'FF'.        # Request PLAYER info ('00' means 'no', 'FF' means 'yes')
         'FF';        # Request TEAM info ('00' means 'no', 'FF' means 'yes')
     
-    $socket->send( pack('H*', $query) ) or die "Couldn't send request: $!";
+    $self->{socket}
+         ->send( pack('H*', $query) )
+            or die "Couldn't send request: $!";
     
     #######################################################################
     # Receive response
     my $timed_out;
     $SIG{ALRM} = sub { $timed_out = 1 };
     
-    alarm $timeout;
+    alarm $self->{timeout};
     $socket->recv( my $response, 8*1024 ) or die "Error receiving response: $!";
     alarm 0;
     
@@ -174,7 +175,7 @@ sub query {
     
     my $responseID = unpack('H*', $1);
     die "Response ID ($responseID) doesn't match query ID"
-        if $responseID ne lc($queryID);
+        if $responseID ne lc($args{queryID});
     
     my $ruleData       = $2;
     my $playerCount    = unpack('n', $3);   # Convert 2-byte binary to a scalar
@@ -211,6 +212,8 @@ sub query {
     
     # At this point we've loaded everything in the response packet into easy-to-use
     # data structures.
+    
+    return %rules, %players, %teams;
 }
 
 #######################################################################
