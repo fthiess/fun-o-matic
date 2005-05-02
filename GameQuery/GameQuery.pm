@@ -95,7 +95,7 @@ sub new {
     my $socket = IO::Socket::INET
                     ->new( PeerAddr => $args{server},
                            Proto    => 'udp',
-                           ) or die "Couldn't connect to server: $@";
+                           ) or die "Couldn't open socket: $@";
                     
     my $self = bless {socket  => $socket,
                       timeout => $args{timeout},
@@ -105,11 +105,14 @@ sub new {
 }
 
 #######################################################################
-# query method: queries server for status
+# query method: queries server for status, saves results into
+# instance variables
 sub query {
     my $self = shift;
     
     my %args = @_;
+    
+    # Set up default values for parameters
     $args{rules}   ||= 1;
     $args{players} ||= 1;
     $args{teams}   ||= 1;
@@ -117,12 +120,16 @@ sub query {
     
     my $socket = $self->{socket};
     
+    my $rulesFlag   = $args{rules}   ? 'FF' : '00';
+    my $playersFlag = $args{players} ? 'FF' : '00';
+    my $teamsFlag   = $args{teams}   ? 'FF' : '00';
+    
     my $query =
-        'FEFD00'.    # GameSpy Query header
-        $args{queryID}.    # Query ID
-        'FF'.        # Request RULES info ('00' means 'no', 'FF' means 'yes')
-        'FF'.        # Request PLAYER info ('00' means 'no', 'FF' means 'yes')
-        'FF';        # Request TEAM info ('00' means 'no', 'FF' means 'yes')
+        'FEFD00'.        # GameSpy Query header
+        $args{queryID}.  # Query ID
+        $rulesFlag.      # Request RULES info ('00' means 'no', 'FF' means 'yes')
+        $playersFlag.    # Request PLAYER info ('00' means 'no', 'FF' means 'yes')
+        $teamsFlag;      # Request TEAM info ('00' means 'no', 'FF' means 'yes')
     
     $self->{socket}
          ->send( pack('H*', $query) )
@@ -194,10 +201,15 @@ sub query {
     }
     die "Response data appears to be misformatted or corrupted" if $ruleData;
     
-    # Convert player table into a hash of arrays; key is player name, value
-    # is array of player data (we assume first column are player names)
+    # Convert player table into a hash of hashes; key is player name (we
+    # assume first column are player names), value is a hash of parameter/value
+    # pairs for that player
     $cols = scalar(@playerHeadings) - 1;
+    #while ($playerData =~ s/ ([^\x00]+) \x00 ( (?:[^\x00]* \x00){$cols} ) //sx) {
+    #    $players{$1} = [split( /\x00/, $2 )];
+    #}
     while ($playerData =~ s/ ([^\x00]+) \x00 ( (?:[^\x00]* \x00){$cols} ) //sx) {
+        my %data = map split( /\x00/, $2 );
         $players{$1} = [split( /\x00/, $2 )];
     }
     die "Response data appears to be misformatted or corrupted" if $playerData;
@@ -213,33 +225,27 @@ sub query {
     # At this point we've loaded everything in the response packet into easy-to-use
     # data structures.
     
-    return %rules, %players, %teams;
+    return (\%rules, \%players, \%teams);
 }
-
-#######################################################################
-# Print out the results
-
-print "STATUS INFORMATION FOR SERVER $server\n\n";
-
-# Print the server rules
-print "SERVER INFORMATION / RULES:\n\n";
-foreach my $rule (sort keys %rules) {
-    printf "%20s ==> %-s\n", $rule, $rules{$rule};
-}
-
-# Print the player table
-print "\n\nPLAYER INFORMATION:\n\n";
-
-foreach my $player (sort keys %players) {
-    print '';
-}
-
-# Print the team table
-print "\n\nTEAM INFORMATION:\n\n";
 
 
 #######################################################################
-# All done
-exit;
+# accessor methods: returns server data obtained by last call to
+# the query method
+sub rules {
+    my $self = shift;
+    return $self->{rules};
+}
 
+sub players {
+    my $self = shift;
+    return $self->{players};
+}
+
+sub teams {
+    my $self = shift;
+    return $self->{teams};
+}
+    
+1;
 
