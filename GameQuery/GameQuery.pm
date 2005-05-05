@@ -51,22 +51,13 @@
 # - Find out of BF1942 can respond to "new" GameSpy protocol; if not, see
 #   about building-in ability to use the "old" protocol.
 # - Test with BFV servers.
-# - Turn this into an object-oriented module.
 # - Test if data is captured correctly on a server with zero players.
 # - During testing, one of the servers started returning weird stuff--why? I
 #   noticed it because the response ID didn't match, but all the other
 #   data was garbage, too.
-# - Use qr// to compile regexes?
-# - Map?
-# - Are we using the right data structure for the player and team tables?
-#   Would straight arrays be better?
-# - Can't add ^$ to parse regex; what else is in the packet?
-
-# Methods:
-# - new(server=>'IP:port', timeout=>'seconds')
-#      Creates GameQuery object bound to particular server
-# - query([wantRules], [wantPlayers], [wantTeams] [,timeout] [,queryID])
-#      
+# - Build in POD documentation
+# - Improve error handling
+# - Why do ping values always come back as binary 0?
 
 use strict;
 
@@ -74,14 +65,6 @@ package GameQuery;
 
 use IO::Socket;
 
-# Server is specified by an IP address or hostname followed by the server's
-# GameSpy port number, with the two separated by a ":"
-# Default GameSpy internet port numbers:
-#   BF1942:  23000
-#   BFV:     
-#   BF2:     29900
-#my $server = 'bf.cyberscapearena.net:23000';
-# List of BF2 servers to test against: http://bfcentral.ca/serverstatus
 
 #######################################################################
 # new method: creates new query object bound to a server.
@@ -113,9 +96,9 @@ sub query {
     my %args = @_;
     
     # Set up default values for parameters
-    $args{rules}   ||= 1;
-    $args{players} ||= 1;
-    $args{teams}   ||= 1;
+    $args{rules}   = 1 if not defined $args{rules};
+    $args{players} = 1 if not defined $args{players};
+    $args{teams}   = 1 if not defined $args{teams};
     $args{queryID} ||= 'deadbeef';  # Query ID (server will tag response with same hex ID)
     
     my $socket = $self->{socket};
@@ -125,10 +108,10 @@ sub query {
     my $teamsFlag   = $args{teams}   ? 'FF' : '00';
     
     my $query =
-        'FEFD00'.        # GameSpy Query header
+        'FEFD00'      .  # GameSpy Query header
         $args{queryID}.  # Query ID
-        $rulesFlag.      # Request RULES info ('00' means 'no', 'FF' means 'yes')
-        $playersFlag.    # Request PLAYER info ('00' means 'no', 'FF' means 'yes')
+        $rulesFlag    .  # Request RULES info ('00' means 'no', 'FF' means 'yes')
+        $playersFlag  .  # Request PLAYER info ('00' means 'no', 'FF' means 'yes')
         $teamsFlag;      # Request TEAM info ('00' means 'no', 'FF' means 'yes')
     
     $self->{socket}
@@ -149,28 +132,6 @@ sub query {
     #######################################################################
     # Parse the response from server
     
-    # "New" GameSpy Protocol Response Format:
-    # Results header: x00 followed by a 4-byte ID that matches the ID sent in
-    #    the query that requested this response.
-    # One or more of three possible sections (Server Info, Player Table, and Team
-    #    Table, in that order) follows, with x00 between each section and the next,
-    #    but *not* after the final section.
-    # Server Info: key/value pairs, with x00 after each key and each value,
-    #    including the final one.
-    # Player Table: 2-byte binary player count (LSB first), followed by a row of
-    #    column headings, followed by one row of fields of data per player, with
-    #    x00 after each heading or field, including the final one.  Note that
-    #    headings, rows, and fields all run together, with only a single x00
-    #    after each item. You can figure out the number of columns by dividing
-    #    the number of fields by the row count plus 1, or by knowing the correct
-    #    number for a given game in advance.
-    # Team Table: 1-byte binary team count, followed by a table with a row of
-    #    headers followed by one row of data per team, using the same
-    #    structure as the player table.
-    # NOTE: The protocol allows "null" values for some parameters; if a
-    #    parameter has a null value, then there are no bytes in the message for
-    #    its value--but the empty space is still followed by the regular x00.
-    
     $response =~ /^
                   \x00                                                   # Header
                   (....)                                                 # Query ID
@@ -178,7 +139,7 @@ sub query {
                   (..)((?:[^\x00]+\x00)+) \x00 ((?:[^\x00]*\x00)+) \x00  # Players
                   (.) ((?:[^\x00]+\x00)+) \x00 ((?:[^\x00]*\x00)+)       # Teams
                   $/sx
-        or die "Improperly formatted response";
+        or die "Response was misformatted or corrupted";
     
     my $responseID = unpack('H*', $1);
     die "Response ID ($responseID) doesn't match query ID"
@@ -200,32 +161,34 @@ sub query {
         $rules{$1} = $2;
     }
     die "Response data appears to be misformatted or corrupted" if $ruleData;
+    $self->{rules} = \%rules;
     
-    # Convert player table into a hash of hashes; key is player name (we
-    # assume first column are player names), value is a hash of parameter/value
-    # pairs for that player
-    $cols = scalar(@playerHeadings) - 1;
-    #while ($playerData =~ s/ ([^\x00]+) \x00 ( (?:[^\x00]* \x00){$cols} ) //sx) {
-    #    $players{$1} = [split( /\x00/, $2 )];
-    #}
+    # Convert player table into a hash of hashes; key is player name,
+    # value is a hash of parameter/value pairs for that player
+    shift @playerHeadings;             # We assume first column is player name
+    $cols = scalar(@playerHeadings);   # Number of columns after player name
+
     while ($playerData =~ s/ ([^\x00]+) \x00 ( (?:[^\x00]* \x00){$cols} ) //sx) {
-        my %data = map split( /\x00/, $2 );
-        $players{$1} = [split( /\x00/, $2 )];
-    }
+        my %row;
+        @row{@playerHeadings} = split( /\x00/, $2 );
+        $players{$1} = \%row;
+        }
     die "Response data appears to be misformatted or corrupted" if $playerData;
+    $self->{players} = \%players;
     
-    # Convert team table into a hash of arrays; key is team name, value
-    # is array of team data (we assume first column are team names)
-    $cols = scalar(@teamHeadings) - 1;
+    # Convert team table into a hash of hashes; key is team name, value
+    # is a hash of parameter/value pairs for that team
+    shift @teamHeadings;              # We assume first column is team name
+    $cols = scalar(@teamHeadings);    # Number of columns after team name
     while ($teamData =~ s/ ([^\x00]+) \x00 ( (?:[^\x00]* \x00){$cols} ) //sx) {
-        $teams{$1} = [split( /\x00/, $2 )];
+        my %row;
+        @row{@teamHeadings} = split( /\x00/, $2 );
+        $teams{$1} = \%row;
     }
     die "Response data appears to be misformatted or corrupted" if $teamData;
+    $self->{teams} = \%teams;
     
-    # At this point we've loaded everything in the response packet into easy-to-use
-    # data structures.
-    
-    return (\%rules, \%players, \%teams);
+    return;
 }
 
 
@@ -234,17 +197,17 @@ sub query {
 # the query method
 sub rules {
     my $self = shift;
-    return $self->{rules};
+    return %{$self->{rules}};
 }
 
 sub players {
     my $self = shift;
-    return $self->{players};
+    return %{$self->{players}};
 }
 
 sub teams {
     my $self = shift;
-    return $self->{teams};
+    return %{$self->{teams}};
 }
     
 1;

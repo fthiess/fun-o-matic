@@ -9,3 +9,24 @@
 * All graphics should be specified from CSS and use FIR, both
   for accessibility, and to maximize ease of skinning.
 
+# "New" GameSpy Protocol Response Format:
+# Results header: x00 followed by a 4-byte ID that matches the ID sent in
+#    the query that requested this response.
+# One or more of three possible sections (Server Info, Player Table, and Team
+#    Table, in that order) follows, with x00 between each section and the next,
+#    but *not* after the final section.
+# Server Info: key/value pairs, with x00 after each key and each value,
+#    including the final one.
+# Player Table: 2-byte binary player count (LSB first), followed by a row of
+#    column headings, followed by one row of fields of data per player, with
+#    x00 after each heading or field, including the final one.  Note that
+#    headings, rows, and fields all run together, with only a single x00
+#    after each item. You can figure out the number of columns by dividing
+#    the number of fields by the row count plus 1, or by knowing the correct
+#    number for a given game in advance.
+# Team Table: 1-byte binary team count, followed by a table with a row of
+#    headers followed by one row of data per team, using the same
+#    structure as the player table.
+# NOTE: The protocol allows "null" values for some parameters; if a
+#    parameter has a null value, then there are no bytes in the message for
+#    its value--but the empty space is still followed by the regular x00.
