@@ -56,8 +56,9 @@
 #   noticed it because the response ID didn't match, but all the other
 #   data was garbage, too.
 # - Build in POD documentation
+# - Package for CPAN
 # - Improve error handling
-# - Why do ping values always come back as binary 0?
+
 
 use strict;
 
@@ -153,6 +154,9 @@ sub query {
     my @teamHeadings   = split( /\x00/, $7);
     my $teamData       = $8;
     
+    $self->{playerHeadings} = \@playerHeadings;
+    $self->{teamHeadings}   = \@teamHeadings;
+    
     my (%rules, %players, %teams);
     my $cols;
     
@@ -200,9 +204,19 @@ sub rules {
     return %{$self->{rules}};
 }
 
+sub playerHeadings {
+    my $self = shift;
+    return @{$self->{playerHeadings}};
+}
+
 sub players {
     my $self = shift;
     return %{$self->{players}};
+}
+
+sub teamHeadings {
+    my $self = shift;
+    return @{$self->{teamHeadings}};
 }
 
 sub teams {

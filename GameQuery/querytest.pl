@@ -20,14 +20,54 @@ my $addr = shift @ARGV;
 
 my $server = GameQuery->new( server => $addr );
 
-$server->query( players => 0,
-                teams => 1,
-                rules => 0
+$server->query(
+                #players => 1,
+                #teams => 1,
+                #rules => 1
                 );
 
-my %rules   = $server->rules;
-my %players = $server->players;
-my %teams   = $server->teams;
+my %rules          = $server->rules;
+my @playerHeadings = $server->playerHeadings;
+my %players        = $server->players;
+my @teamHeadings   = $server->teamHeadings;
+my %teams          = $server->teams;
 
 
-print '';
+print "STATUS INFORMATION FOR SERVER $addr\n\n";
+
+print "SERVER INFORMATION / RULES:\n\n";
+foreach my $rule (sort keys %rules) {
+    printf "%20s ==> %-s\n", $rule, $rules{$rule};
+}
+
+
+print "\nPLAYER INFORMATION:\n\n";
+if (scalar %players) {
+    print "Player ", (map $_.' ', @playerHeadings), "\n";
+    foreach my $player (sort keys %players) {
+        print $player, ' ';
+        foreach my $column (@playerHeadings) {
+            print $players{$player}->{$column}, ' ';
+        }
+        print "\n";
+    }
+}
+else {
+    print "No players on server\n";
+}
+
+
+print "\nTEAM INFORMATION:\n\n";
+if (scalar %teams) {
+    print "Team ", (map $_.' ', @teamHeadings), "\n";
+    foreach my $team (sort keys %teams) {
+        print $team, ' ';
+        foreach my $column (@teamHeadings) {
+            print $teams{$team}->{$column}, ' ';
+        }
+        print "\n";
+    }
+}
+else {
+    print "No teams on server\n";
+}
