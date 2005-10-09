@@ -68,8 +68,8 @@ sub new
     my $config = {
         # Server root: location on server where CsaSave data is stored.
         # Note that because our FTP server chroots us to CsaSave's home
-        # directory ("/var/CsaSave"), we set the ftp root to "/".
-        "server root" => "/var/FomSaver",
+        # directory ("/var/CsaSave"), we set the server root to "/".
+        "server root" => "/var/CsaSave",
         "ftp root" => ".",
 
         "games" => {
@@ -84,6 +84,17 @@ sub new
                 "manifest" => {
                     "C:\\Program Files\\EA Games\\Battlefield Vietnam\\".
                         "Mods\\BfVietnam\\Settings" => 1,
+                },
+            },
+
+            "Battlefield 2" => {
+                "manifest" => {
+                    "C:\\Documents and Settings\\PCUSER\\My Documents\\".
+                        "Battlefield 2\\Profiles" => 1,
+                    "C:\\Program Files\\EA Games\\Battlefield 2\\".
+                        "gp.info" => 1,
+                    "C:\\Program Files\\EA Games\\Battlefield 2\\".
+                        "mods\\bf2\\Settings\\Usersettings.con" => 1,
                 },
             },
 
@@ -226,12 +237,12 @@ sub new
                 },
             },
             
-            "AIM" => {
-                "manifest" => {
-                    "C:\\Documents and Settings\\PCUSER\\Application Data\\".
-                        "Aim" => 1,
-                },
-            },
+#            "AIM" => {
+#                "manifest" => {
+#                    "C:\\Documents and Settings\\PCUSER\\Application Data\\".
+#                        "Aim" => 1,
+#                },
+#            },
             
             "MSN Messenger" => {
                 "manifest" => {
@@ -247,6 +258,47 @@ sub new
                 },
             },
             
+            "EE2" => {
+                "manifest" => {
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\".
+                        "Sierra\\Empire Earth II\\settings" => 1,
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\".
+                        "Sierra\\Empire Earth II\\savegame_SP" => 1,
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\".
+                        "Sierra\\Empire Earth II\\savegame_MP" => 1,
+                },
+            },
+            
+            "Star Wars Republic Commando" => {
+                "manifest" => {
+                    "C:\\Program Files\\LucasArts\\".
+                        "Star Wars Republic Commando\\GameData\\Save" => 1,
+                },
+            },
+            
+            "Battle for Middle Earth" => {
+                "manifest" => {
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\".
+                        "My Battle for Middle-earth Files" => 1,
+                },
+            },
+
+            "Black & White 2" => {
+                "manifest" => {
+                    "C:\\Documents and Settings\\PCUSER\\My Documents\\".
+                        "Black & White 2" => 1,
+                },
+            },
+            
+            "Roller Coaster Tycoon 3" => {
+                "manifest" => {
+                    "C:\\Documents and Settings\\PCUSER\\My Documents\\".
+                        "RCT3" => 1,
+                    "C:\\Documents and Settings\\PCUSER\\Application Data\\".
+                        "Atari\\RCT3" => 1,
+                },
+            },
+            
         },
     };
 
@@ -255,4 +307,3 @@ sub new
 }
 
 1;
-
