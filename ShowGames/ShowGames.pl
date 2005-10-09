@@ -126,6 +126,7 @@ my %defaultProcesses =
     'c:\windows\lycos-~1.exe' => 1,
     'c:\windows\lycos-~1.scr' => 1,
     'c:\program files\java\j2re1.4.2_04\bin\jucheck.exe' => 1,
+    'c:\program files\alcohol soft\alcohol 120\starwind\starwindservice.exe' => 1,
 );
 
 # read current station availability status
