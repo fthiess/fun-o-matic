@@ -1,6 +1,6 @@
 #!/usr/bin/ruby
 
-# Quickie program to ead ShowGames log files and extract the number of
+# Quickie program to read ShowGames log files and extract the number of
 # minutes of use by hour of the week.
 # F. Thiessen, 6 November 2005
 
@@ -58,12 +58,15 @@ SKIP.each do |date|
   skip_dates.update( date_to_skip => true )
 end
 
-# Load game signature data; there's got to be a better way. . .
+# Load game signature data. These should be the same lists used by ShowGames
+# and Hog, but since they are changing all the time, we need to run them again
+# ourself, since ShowGames logs might contain records for processes that weren't
+# on the "ignore" list at the time the log was made, but are now.
 yaml_docs = []
 File.open('incremental.yaml') do |yf|
   YAML.load_documents(yf) {|ydoc| yaml_docs << ydoc}
 end
-GAME_SIGNATURES   = yaml_docs[0]
+#GAME_SIGNATURES   = yaml_docs[0]  # We don't use this right now
 IGNORE_SIGNATURES = yaml_docs[1]
 
 
@@ -98,7 +101,6 @@ for log_file in LOG_FILES do
         station      = $2    # This is a string, not a number
         process_path = $3
         
-        #timestamp = DateTime.strptime(date_string, '%Y, %j, %m, %d, %H, %M,')
         date_string =~ /^(\d\d\d\d), \d+, (\d+), (\d+), (\d+), (\d+), /
         date_check = DateTime.new($1.to_i, $2.to_i, $3.to_i)
 
