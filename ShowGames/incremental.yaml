@@ -1,0 +1,140 @@
+# Game Signatures
+--- 
+guild wars\gw.exe:                                   Guild Wars
+dawnof~1\w40k.exe:                                   Warhammer
+outlook express\msimn.exe:                           Outlook Express
+realplayer\realplay.exe:                             RealPlayer
+the labyrinth plus! edition\thelabyrinth.exe:        Labyrinth
+launchpad\_aunchpad.exe:                             SOE Launchpad
+day of defeat\hl.exe:                                Day of Defeat
+black & white 2\white.exe:                           B&W2
+half-life 2\hl2.exe:                                 Half Life 2
+half-life\hl.exe:                                    Half Life Engine
+system\armyops.exe:                                  "America's Army"
+command & conquer generals zero hour\generals.exe:   "Gen: Zero Hour"
+warcraft iii\frozen throne.exe:                      Warcraft III
+empire earth ii\ee2.exe:                             Empire Earth 2
+csasave\csasave.exe:                                 CsaSave
+the battle for middle-earth (tm)\lotrbfme.exe:       Battle for ME
+kazaa k++\kazaa.kpp:                                 Kazaa
+mirc\mirc.exe:                                       MIRC
+lostcoast\hl2.exe:                                   HL2 Lost Coast
+battlefield 2\bf2.exe:                               Battlefield 2
+world of warcraft\wow.exe:                           World of Warcraft
+csbin\ts2bodyshop.exe:                               Sims 2 Bodyshop
+starwarsgalaxies\swgclient_r.exe:                    Star Wars Gal
+messenger\ypager.exe:                                Yahoo Messenger
+limeshop\limeshop.exe:                               Limewire
+quickt~1\quicktimeplayer.exe:                        QuickTime Player
+rise of nations\nations.exe:                         Rise of Nations
+winmx\winmx.exe:                                     WinMX
+rag doll kung fu\rag_doll_kung_fu_steam.exe:         RD Kung Fu
+battlefield 2 demo\bf2.exe:                          BF2 Demo
+system\server.exe:                                   AA Server
+nwn\nwmain.exe:                                      Neverwinter Nights
+gamedata\battlefrontII.exe:                          SWBF2
+counter-strike\cstrike.exe:                          Counter-Strike
+"sid meier's pirates!\\pirates!.exe":                Pirates!
+aim\aimwdi~1.exe:                                    AIM
+counter-strike\hl.exe:                               Counter-Strike
+internet explorer\iexplore.exe:                      Internet Explorer
+morpheus\morpheus.exe:                               Morepheus
+tsbin\sims2.exe:                                     Sims 2
+everquest\eqgame.exe:                                EverQuest
+warcraft iii\war3.exe:                               Warcraft III
+half-life 2 deathmatch\hl2.exe:                      HL2 Deathmatch
+starwarsgalaxies\swgclientsetup_r.exe:               SWG Setup
+rise of nations\patriots.exe:                        RoN Expansion
+starcraft\starcraft.exe:                             StarCraft
+messen~1\ypager.exe:                                 Yahoo Messenger
+doom 3\doom3.exe:                                    Doom 3
+accessories\wordpad.exe:                             Wordpad
+gamesp~1\aphex.exe:                                  GameSpy Arcade
+bittorrent\btdownloadgui.exe:                        BitTorrent
+command and conquer generals\generals.exe:           "C&C: Generals"
+counter-strike source\hl2.exe:                       "CS: Source"
+reader\acrord32.exe:                                 Acrobat Reader
+battlefield vietnam\bfvietnam.exe:                   "BF: Vietnam"
+condition zero deleted scenes\hl.exe:                CSCZ Del Scenes
+halo\halo.exe:                                       Halo
+bearshare\bearshare.exe:                             BearShare
+everquest ii\everquest2.exe:                         Everquest II
+ventrilo\ventrilo.exe:                               Ventrilo
+gamedata\battlefront.exe:                            SW Battlefront
+aliens vs. predator 2\lithtech.exe:                  AVP2
+battlefield 1942\bf1942.exe:                         "BF: 1942"
+teamspeak2_rc2\teamspeak.exe:                        TeamSpeak
+msn messenger\msnmsgr.exe:                           MSN Messenger
+gamespy arcade\aphex.exe:                            GameSpy Arcade
+joint operations typhoon rising\jointops.exe:        Joint Ops
+system\l2.exe:                                       Lineage II
+halo custom edition\haloce.exe:                      Halo CE
+system\swrepubliccommando.exe:                       SW Repub Cmdo
+system\ut2003.exe:                                   UT2003
+diablo ii\game.exe:                                  Diablo II
+kazaa\kazaa.exe:                                     Kazaa
+opposing force\hl.exe:                               Opposing Force
+launchpad\launchpad.exe:                             SOE Launchpad
+city of heroes\cityofheroes.exe:                     City of Heros
+ricochet\hl.exe:                                     Ricochet
+renegade\game.exe:                                   C&C Renegade
+source dedicated server\srcds.exe:                   Source Ded Srvr
+day of defeat source\hl2.exe:                        DoD:S
+everquest\_verquest.exe:                             EverQuest
+desktop\morpheus.exe:                                Morepheus
+command and conquer generals\blitzkrieg2.exe:        Blitzkreig2
+team fortress classic\hl.exe:                        TFC
+planetside\planetside.exe:                           PlanetSide
+kazaa lite k++\kazaa.kpp:                            Kazaa
+condition zero\hl.exe:                               CS Condition Zero
+kazaa lite k++\kazaalite.kpp:                        Kazaa
+system32\notepad.exe:                                Notepad
+deathmatch classic\hl.exe:                           Deathmatch
+hyperbowl\hyperbowl.exe:                             Hyperbowl
+aim\aim.exe:                                         AIM
+windows media player\wmplayer.exe:                   Win Media Player
+#
+# Ignore Signatures
+---
+_$df\frzstate2k.exe: 1
+battlefield 1942\blackscreen.exe: 1
+battlefield vietnam\blackscreen.exe: 1
+bin\bash.exe: 1
+bin\cygrunsrv.exe: 1
+bin\jucheck.exe: 1
+bin\jusched.exe: 1
+bin\pdkdebug.exe: 1
+bin\ssh.exe: 1
+install c-0\df5serv.exe: 1
+messen~1\ymsgr_tray.exe: 1
+renegade\game2.exe: 1
+rise of nations\rise.exe: 1
+rise of nations\thrones.exe: 1
+sbin\inetd.exe: 1
+sbin\sshd.exe: 1
+starwind\starwindservice.exe: 1
+steam\lsclient.exe: 1
+steam\steam.exe: 1
+system32\alg.exe: 1
+system32\ati2sgag.exe: 1
+system32\aticav~1.scr: 1
+system32\ctfmon.exe: 1
+system32\defrag.exe: 1
+system32\dfrgntfs.exe: 1
+system32\dpnsvr.exe: 1
+system32\dwwin.exe: 1
+system32\logonui.exe: 1
+system32\logon.scr: 1
+system32\macromed\flash\getflash.exe: 1
+system32\ntvdm.exe: 1
+system32\rundll32.exe: 1
+system32\taskmgr.exe: 1
+system32\umgr32.exe: 1
+system32\userinit.exe: 1
+system32\wdfmgr.exe: 1
+system32\wisptis.exe: 1
+system32\wuauclt.exe: 1
+updater\wcmdmgr.exe: 1
+windows\explorer.exe: 1
+windows\sysupd.exe: 1
+system32\savedump.exe: 1
