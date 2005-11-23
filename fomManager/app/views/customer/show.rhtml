@@ -1,0 +1,19 @@
+<h1>Customer Information for <%= @customer.display_name %></h1>
+
+<%= start_form_tag :action => 'create' %>
+  <%= render_partial 'form' %>
+  
+  <% if @user %>
+	  <div class="entry"><label for="user_login_name">Login Name</label><br />
+	  <%= text_field 'user', 'login_name' %></div>
+
+	  <div class="entry"><label for="user_email_address">Email Address</label><br />
+	  <%= text_field 'user', 'email_address' %></div><br />
+	<% end %>
+
+<%= end_form_tag %>
+	
+<%= link_to 'Edit', :action => 'edit', :id => @customer %> |
+<%= link_to 'History', :action => 'history_player', :id => @customer %> |
+<%= link_to 'Customer List', :action => 'list' %> |
+<%= link_to 'Main View', :controller => 'player', :action => 'grid' %>

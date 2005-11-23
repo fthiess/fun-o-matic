@@ -1,0 +1,15 @@
+<p>Your account has not been activated yet! Before you can use your account,
+you must click on the activation link contained in the email message sent
+to you when you signed up for your account.</p>
+
+<p>If you have not received the email with the activation link, you can
+wait for it to arrive (usually it takes only a few minutes from the time
+you request an account), or you may create a new account by going back
+to the <%= link_to 'account creation page', :action => 'new' %>.</p>
+
+<p>If you choose to create another account, please be aware that you must
+give a valid email address, or you will never receive the web link you
+need to activate your account. Also, please note that you will not be able
+to create another account with  the same login name ("<%= @user.login_name %>")
+until this account expires unactivated in
+<%= distance_of_time_in_words(Time.now, @user.created_on + ACTIVATION_TIME_LIMIT) %>.</p>

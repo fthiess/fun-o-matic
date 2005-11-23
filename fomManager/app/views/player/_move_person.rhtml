@@ -1,0 +1,19 @@
+<%# Removes a player DOM object from its old position, then redisplays it. 
+    This partial is rendered into a "seat_xx" container %>
+<%# Locals: player:      player object to move
+            old_station  station player is moving from
+            bumped       true if another player was bumped out of the new station %>
+<%# Do an AJAX call to rerender the no-station bin if the player came from it,
+    or if we bumped another player into it %>
+<% if old_station == 0 or bumped %>
+	<%= javascript_tag( remote_function(:url    => {:controller => 'player',
+                                                  :action     => 'station',
+                                                  :id         => 0},
+                                      :update => 'seat_0') ) %>
+<% else %>
+  <%# If player didn't come from the no-station bin, we cheat and just wipe
+      out the node content (cheaper than an AJAX call) %>
+  <%= javascript_tag( update_element_function("seat_#{old_station}", :content => '') ) %>
+<% end %>
+<%# Render the player into its new location   %>
+<%= render :partial => 'person', :locals => {:player => player} %>

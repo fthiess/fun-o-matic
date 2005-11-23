@@ -1,0 +1,274 @@
+FOMMANAGER THINGS TO DO:
+
+
+BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
+-----------------------
+* Customer show/edit don't check for multi-model errors correctly
+* Selection of default payor for an account
+* Selection of an account to transfer time to
+* Create/edit customer form--what should they have for editing login_name
+  and password?
+* Put tool-bar (or tabs?) across the top for common functions
+* grid_checkout and grid_add_time need to send Javascript back to client
+  that causes them to redirect to the appropriate page.
+* Setup production environment; probably Lighttpd/MySQL on Dewey.
+
+  
+
+BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
+-------------------------------------------------------------
+* When doing a check-in or drag-and-drop checkout on the grid,
+  there's no flash message (and old flash messages never go away)
+* Finish code to wire up bulk anonymous friend check-ins.
+* Admin interface:
+  - Audit fomManager journal
+    o Check-ins / check-outs don't match
+    o transfer-ins / transfer-outs don't match
+    o computed balances don't match saved balances
+    o Archive journal and disabled customers
+  - Ban/unban customer
+  - Disable/re-enable customer
+  - Reset customer password (same as self-help function)
+  - Add/edit employees, change priviledge levels
+  - Merge accounts (should this be a management or staff function?)
+  - Import accounts from CSV
+* Additional staff-level functions:
+  - Display historical view: who was in store at a particular time
+  - Display accounts not yet activated, with time until expiration
+* Error checking. Example: displaying customers with non-existent ids.
+* Allow negative delta times
+* Time rules: Give customer 1-5 minutes on either side of check-in/out
+* Round off times, round times off to nearest 5 minutes.
+* Check-in (and check-in anon) need to create TWO journal entries: one for
+  checkin, one for add time.
+* How should telephone numbers be saved? Formatted, or just as strings of
+  digits, which we later format using a helper method?
+* Time balances should reflect BOTH the time in the database, as well as
+  time they've used if they're AND any other players with same payor that
+  are currently checked in.
+* How does the grid display get updated? Do we gave it auto-reload every
+  5 minutes? Do we have observers(?) periodically redraw each cell?
+* Sessions might be expiring too early, after just a few hours.
+* See if there are places we should use collections with partials.
+* Consider combining checkin_select and checkin_form--as customers are clicked
+  on in the selection list, we could use AJAX to populate their data in a
+  check-in form on the same page?
+* Modify error_messages_for to become error_messages_for_multiple; use it
+  to display errors on login form.
+* In-place editing of player comments doesn't work when the comment field
+  is empty--any way around this?
+* History "Player" vs. "Payor" views is confusing. Maybe rename? Maybe use
+  tab appearance?
+* Figure out how to migrate current PHP-Nuke site to either a new CMS
+  or to hack it to use fomManager for authentication and user management.
+  CMS alternatives: Plone, or a very simple Rails CMS we would do ourselves.
+  Hacking PHP-Nuke: modify modules/Your_Account to do a web services query
+  to fomManager for authentication.
+* Set up schema migrations.
+* Make simple toolbar into a more complex toolbar widget (maybe from dojo?)
+* Consider shifting images to use http://www.kanthak.net/opensource/file_column.
+  I don't like that it stores images in the file system, nor that where it
+  stores them is inaccessible to the asset_timestamping plugin. I do like that
+  it has easy RMagick integration for resizing.
+* Customer.photo_image_tag should add the asset_timestamping feature; it
+  can't just use image_tag because that's not available in a model.
+* "javascript_include_tag :defaults" is causing application.js to be loaded
+  14 times. Why?
+
+
+
+BEFORE 1.0 RELEASE (Release as public open source project)
+----------------------------------------------------------
+* Security: set attribute bulk access
+* Security: escape user text with h() (how do we make it work in models & controllers?)
+  And: it generally would be better to escape text once, when it's saved, rather
+  than every time it's read out and displayed. . . how do we do that?
+* Refactor add time
+* Tag searches
+* Check for standards validation
+* Clean up user interfaces & CSS
+* Simple cash register: you enter hours and deal/rate, fomManager
+  calculates cost for you and logs it.
+* Think through things like add_time/add_time_now et al; a better way?
+* Transaction protection
+* Should we allow nils in data fields in Customer?
+* Paginate account history.
+* Make sure no links cause destructive actions
+* Change templates to end most lines with -%> to clean up HTML output.
+* Consider changing GRID and STATION_INFO config to be in YAML
+* After resetting a password, the next time that user logs in they should be
+  taken immediately to the change password page, with a flash that asks them
+  to please change their password--and maybe fills in their temporary password
+  automatically.
+* We've got the random_string utility function defined in application.rb
+  (so it can be used by controllers), and in users.rb (so it can be used
+  in the User model). Is there a way to define it once so it can be used by
+  both controllers and models?
+* Add cafe logo to appropriate pages
+* Add in IE7 hacks
+* Logging
+* Add province, country, address2, etc. to customer creation pages.
+* Make sure we're using alt in image_tags, etc. for accessibility.
+* Is there a way to do a "database-down" check, so that if the DBMS is
+  offline you can display a message to that effect, rather than dying?
+* Don't display "move" journal entries in account history; they don't
+  affect account balance.
+* Allow customer selection using customer ID, in addition to last name
+  and login name. (Some customers will remember their ID if that helps
+  them check in faster, and it will provide easy upgrade to barcode IDs.)
+* Web services interface for authentication (needed for CMS integration).
+  Possibly include interfaces for user management functions (new user,
+  forgotten password, change password, etc.).
+* Need to parameterize grid view so that it can produce two versions of
+  itself: one that's for use by attendent, the other than has no AJAX functions,
+  and is display-only.
+* Add some more fields to user or customer: website, AIM, YIM, MSNM, etc.
+* See if we can make customer selection widget respond to double-clicking
+  on a customer name, instead of requiring the "Select" button to be pushed.
+* Normal logging records POSTed parameters--including each user's password
+  when they login! Make sure that logging level is reduced in production
+  environment!
+* Unit tests!
+* Reconsider the name "Player" for models/controllers/etc. Is it confusing?
+* Does acts_as_taggable need a garbage collection system to clean out
+  orphan tags?
+* Review database schema; do we have indexes and foreign keys the way we want?
+
+
+
+FOR FUTURE RELEASES
+-------------------
+* Context menus on grid display?
+* Web services interfaces for login, logout, and maybe center
+  status. The login/logout functions will be used by the desktop login client.
+* Consider moving to PostgreSQL
+* Themes
+* Use Rico LiveGrid for transactions?
+* Optimize (I suspect we'd be suprised at the number of queries being made)
+* Business rules (ex: don't allow checkin if less than 30 min remaining)
+* Set up tests
+* Add RDoc features to comments
+* Worry about an attacker resetting other people's passwords.
+* Consider a different type of history display, that combines check-in/check-outs
+  and transfer-in/trasnfer-outs to just show visits, instead of journal entries.
+* I18n. Means using l8n of strings and Unicode (can we do it in Ruby?), as well
+  as variable (and multiple?) currencies, using config settings for time/money
+  displays, modify address/telephone info.
+* Allow arbitrary (non-grid) layouts of stations in game center.
+* COPPA compliance (under-13 customers need special treatment)
+* Better algorithm for picking temporary passwords
+  (look at http://sourceforge.net/projects/pwgen,
+  http://www.caliban.org/ruby/ruby-password.shtml, and
+  http://www.adel.nursat.kz/apg/).
+* Use CAPTCHA for account creation; see http://rubyforge.org/projects/captcha
+  and http://frankhale.org/CAPTCHA_RoR_Tutorial.html, or
+  http://tagifieds.com/permatags/josh/ror-captcha-howto.
+* MAILING LIST MANAGER:
+  * Each email needs to be sent separately, not one email with hundreds
+    of recipients
+  * Each email needs a tracking header (X-) to link bounces to users
+  * User uses FCKEditor (or dojo editor) to compose message; we then
+    automatically "flatten" it to text, and send a multi-part
+    HTML/text message. See
+    http://www.fckeditor.net/ and
+    http://www.joshuamcharles.com/rails/fckeditor.html
+  * Use logo in HTML part as a webbug. Look
+    at http://www.phpopentracker.de/en/index.php for ideas.
+  * Unsubscribe link in messages--must use a perpetually-valid
+    cryptographic hash for authentication; we don't want to require
+    unsubscribers to log in, and we don't want to track codes for every
+    user and every email ever sent. Hash should be based only on data
+    in the URL, since anything else (name, for example) could be changed
+    in the database after the mail is sent. Maybe something like:
+       base/unsubscribe/<user id>/<date issued>/<hash id+date+salt>
+  * Can ActionMailer control envelope address so we can do VERP?
+    See http://cr.yp.to/proto/verp.txt
+  * Consider doing AJAX progress bar to show mailing status?
+  * Consider putting bar code images in emails--could be used, for example,
+    for coupons, including for initial free hour upon signup. The bar code
+    could be used to more easily link the customer with their user data,
+    and to make fraud harder.
+* INTEGRATION WITH HOG
+  * Phase 1: Display ShowGames info (colored icon, program running)
+  * Phase 2: Send commands to fomAgent
+* Integrate with Totals
+* Consider putting configuration and certain templates (for example for email)
+  in a database, so basic parameters can be customized without needing to
+  edit the code.
+* Implement and use Double Metaphone, replacing regular Metaphone.
+* Generation of bar coded coupons, and ability to enter coupon ID in to
+  give customer more game time. FomManager should track the coupon IDs
+  so the same individual can't (for example) use the same coupon twice.
+  Ability to generate bar codes could be used in several ways:
+  -- Email custom-coded coupons to customers;
+  -- Cut-and-paste codes onto gift certificates and printed coupons
+  -- Bar codes for customer ID cards: for cache, and to speed check-in; could
+     combine with photo captured from a webcam.
+  To do all this, we'd probably need to port the Perl Barcode or
+  GD::Barcode libraries.
+* Unique cafe identification: if we're going to do bar codes, part of the
+  code will have to be a unique cafe identifier. This might be used as
+  part of a web services interface, too. The unique identification info
+  would need to be combined with customer ID to create an ID code that
+  couldn't be mistaken at another game center as being one of theirs.
+* Do a dirt-simple CMS in Rails, either as an interface to fomManager, or as a
+  standalone app, to replace PHP-Nuke. Functions needed:
+  - Login / user management (could be via fomManager web services)
+  - News stories; front page and archive
+  - Static content pages (prices, games, etc.)
+  - Syndication feeds
+  Everything else is optional (discussion forums, photo gallery, event calendar)
+
+
+  
+FOR FAR FUTURE RELEASES:
+------------------------
+* Multiple game centers
+
+
+
+FOMMANAGER KNOWN BUGS:
+----------------------
+* 
+
+
+
+Notes:
+---------
+
+* Consider creating a table widget: displays data in a tabular format, adding
+  goodies like alternate row shading, sortable columns, etc.
+
+We're assuming starting balance, before first journal entry, is zero. So, if
+you do some check-ins and check-outs, and delete all journal entries, you'll
+be screwed up. Maybe the model should check?
+
+Eventually we'll want to archive the journal--so we need a way to initialize
+account balances. Maybe just another entry type? ("initial_balance"?)
+
+---------
+
+How is the object named inside of a partial when you call render_partial?
+
+It's named after th..\app\views\player\grid.rhtmle partial. The cleanest way to do it is:
+
+render_partial('foo', nil, {'var1' => value1, 'var2' => value2, ..., varN => valueN })
+
+and then use var1 through varN in the partial. If you cal
+ render_partial("user", foo) to pass foo into a the _user.rhtml partial, within
+ the partial you will refer to foo as user. That is, rendering a partial called
+ user will have user as the object.
+
+---------
+
+We're using the asset_timestamping plugin, checked out from:
+http://svn.aviditybytes.com/rails/plugins/asset_timestamping
+This is supposed to automagically change the output of AssetTagHelpers
+
+---------
+
+@post_pages, @posts = paginate :posts, 
+            :conditions => [ "tags.name = ?", params[:id] ],
+            :joins => 'LEFT JOIN `posts_tags` on posts.id = posts_tags.post_id LEFT JOIN `tags` on posts_tags.tag_id = tags.id',
+            :order => 'posts.id desc'
+

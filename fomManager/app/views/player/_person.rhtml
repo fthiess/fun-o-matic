@@ -1,0 +1,20 @@
+<%# Does initial display of a draggable player DOM object and player's data %>
+<%# Locals: player %>
+<%# player_xx is a container holding an icon and player name that can be dragged %>
+<div class="players" id="player_<%= player.id %>" title="<%= player.icon_name %>"
+     ondblclick="location.href='<%= url_for :controller => 'customer',
+                                            :action     => 'history_player',
+                                            :id         => player.customer.id %>'">
+	<%= image_tag 'person' %>
+	<%= player.customer.short_name %>
+	<div class="player_time"><%= image_tag 'time' %>
+		<%= color_time( display_time(player.time_left), player.time_left ) %>
+	</div>
+	<% if not player.comments.blank? %>
+		<div class="grid_comments">
+			<% @player = player  # in_place_editor_field only works with instances %>
+			<%= in_place_editor_field :player, :comments %>
+		</div>
+	<% end %>
+<%= draggable_element "player_#{player.id}", :revert => true %>
+</div>

@@ -1,0 +1,245 @@
+body {
+	font-family: Verdana, Arial, Helvetica, sans-serif;
+}
+
+/* Form formatting */
+
+form .entry{
+	font-size: 10px;
+	color: #4799CC;
+	font-size: 10px;
+	font-weight: bold;
+	line-height: 8px;
+	text-transform: uppercase;
+}
+
+.entry {
+	float: left;
+	margin-bottom: 6px;
+	width: 225px;
+}
+
+form br {
+	clear: both;
+}
+
+label {
+	display: block;
+}
+
+input {
+	border: 1px solid #CCC;
+	font-size: 14px;
+}
+
+textarea {
+	color: black;
+	font: normal 12px Verdana, Arial, Helvetica, sans-serif;
+	border: 1px solid #CCC;
+}
+
+input:focus, textarea:focus {
+	border-color: #C68040;
+}
+
+/* Formatting for alternate rows of tables */
+
+.odd {
+	background-color: #f7f9fa;
+}
+
+/* Time remaining formatting */
+
+.time-le15 {
+	color: blue;
+}
+
+.time-le5 {
+	color: orange;
+}
+
+.time-le0 {
+	color: red;
+}
+
+/* Action result formatting */
+
+.notice {
+  width: 600px;
+  padding: 7px;
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+  background-color: #f0f0f0;
+  font-weight: bold;
+}
+
+.notice-done {
+	background-color: #9CFFA5;
+}
+
+.notice-warn {
+	background-color: #FCFF9C;
+}
+
+.notice-failed {
+	background-color: #FFA99C;
+}
+
+.notice-denied {
+	background-color: #FFA99C;
+}
+
+.notice-info {
+	background-color: #9CDBFF;
+}
+
+/* Name formatting */
+
+.anon-name {
+	color: blue;
+}
+
+.banned-name {
+	color: red;
+}
+
+/* Grid */
+
+#grid {
+	table-layout: fixed;
+	width: 800px;
+	background-color: #BFBBD9;
+}
+
+#grid td {
+	border: 1px outset #B8B4DE;
+	width: 25%;
+}
+
+.stationName {
+	font: normal 12px Arial, sans-serif;
+	float: left;
+}
+
+.stationIcon {
+	float: left;
+	clear: both;
+}
+
+.procList {
+	float: right;
+	text-align: right;
+	font-size: 120%;
+	font-style: italic;
+}
+
+.seats {
+	display: block;
+}
+
+.players {
+	font-size: 80%;
+	cursor: move;
+	margin-left: 1.5em;
+}
+
+#grid .players {
+	padding-left: 4em;
+}
+
+#grid .grid_comments {
+	font-style: italic;
+}
+
+#seat_0 {
+	width: 400px;
+	padding-top: 0.1em;
+	float: left;
+}
+
+.noStationBin {
+	background-color: #BFBBD9;
+}
+
+#seat_0 div {
+	list-style-type: none;
+	margin-left: 0.5em;
+	padding-left: 0.5em;
+}
+
+.station-active {
+	background-color: #8F8BBE;
+}
+
+.noStationBin-active {
+	background-color: #8F8BBE;
+}
+
+/* Customer selection subpanel
+   Originally from Thomas Fuchs http://script.aculo.us */
+
+#selectSubPanel {
+  position: absolute;
+  width: 300px;
+  height: 350px;
+  margin-left: 50px;
+  z-index: 101;
+  border-top: 1px solid #ddd;
+  border-left: 1px solid #ddd;
+  border-right: 1px solid #ddd;
+  border-bottom: 1px solid #ddd;
+  background: url(/images/panel-bkrnd.gif) #f5f5f5;
+}
+
+#selectSubPanel div {
+  padding: 8px
+}
+
+#selectSubPanel div a {
+  float: right;
+  text-decoration: none;
+}
+
+#id {
+	width: 20em;
+}
+
+
+/* Auto-complete menu formatting */
+
+div.auto_complete {
+  width: 350px;
+  background: #fff;
+  text-transform: none;
+  color:black;
+	font-size: 8px;
+	font-weight: normal;
+}
+
+div.auto_complete ul {
+  border:1px solid #888;
+  margin:0;
+  padding:0;
+  width:100%;
+  list-style-type:none;
+}
+
+div.auto_complete ul li {
+  margin:0;
+  padding:3px;
+}
+
+div.auto_complete ul li.selected { 
+  background-color: #ffb; 
+}
+
+div.auto_complete ul strong.highlight { 
+  color: #800; 
+  margin:0;
+  padding:0;
+}
+
+/* Other Stuff */
+.customer_photo {
+	float: right;
+}

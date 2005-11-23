@@ -1,0 +1,8 @@
+<h1>Homepage for <%= @customer.display_name %></h1>
+
+<p>Display player account and history information here</p>
+
+<%= link_to 'Home', :action => 'index' %> |
+<%= link_to 'Change Account Info', :action => 'edit' %> |
+<%= link_to 'Change Password', :action => 'password' %> |
+<%= link_to 'Log Out', :controller => 'logout' %>

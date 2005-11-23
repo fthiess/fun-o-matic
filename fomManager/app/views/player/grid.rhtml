@@ -1,0 +1,83 @@
+<%# Display game center status in graphical grid form %>
+<h1>Customers in Game Center <%= Time.now.strftime("%a %I:%M%p") %></h1>
+
+<%# Display the main gamestation grid %>
+<table id="grid">
+  <% for row in GRID %>
+    <tr>
+      <% for station in row %>
+        <% if station != 0 %>
+        	<td id="station_<%= station %>">
+        	<div class="stationName"><%= STATION_INFO[station][0] %></div>
+        	<%= image_tag 'station.gif', :class => 'stationIcon' %>
+        	<%# seat_xx containers--each can hold a player and their data %>
+        	<div class="seats" id="seat_<%= station %>">
+        	  <% if @seat[station] %>
+					    <%= render :partial => 'person', :locals => {:player => @seat[station]} %>
+						<% end %>
+					</div>
+					<%= drop_receiving_element "station_#{station}", 
+                :update   => "seat_#{station}", :url => { :action => "grid_drop", :where => station },
+                :accept   => "players", :hoverclass => "station-active",
+                :after    => 'Element.hide(element)',
+                :loading  => "appear('indicator')",
+                :complete => "fade('indicator')" %>
+				<% else %>
+					<td>
+				<% end %>
+        </td>
+      <% end %>
+    </tr>
+  <% end %>
+</table>
+
+<%# AJAX "Busy" indicator; we're not using the automatic one (in application.js)
+because it seems glitchy; so we set the :loading and :complete callbacks
+on each drop_receiving_element, instead. %>
+<div style="height:40px;padding-top:10px;">
+<p id="indicator" style="display:none;margin-top:0px;">
+  <%= image_tag "indicator.gif" %> Updating...
+</p>
+</div>
+
+
+<%# Bin for players not assigned to a station, and action icons %>
+<div class="noStationBin", id="seat_0">
+	<%= render :partial => 'nostation', :locals => { :no_station => @no_station } %>
+</div>
+<%= image_tag "check_out", :id => 'checkoutBin' %>
+<%= image_tag "add_time", :id => 'addtimeBin' %>
+<%= image_tag "show", :id => 'showBin' %>
+
+<%= drop_receiving_element "seat_0", 
+			:update => "seat_0", :url => { :action => "grid_drop", :where => 0 },
+			:accept => "players", :hoverclass => "noStationBin-active",
+			:after => 'Element.hide(element)',
+      :loading  => "appear('indicator')",
+      :complete => "fade('indicator')" %>
+
+<%= drop_receiving_element "checkoutBin", 
+			:update => "noStationBin", :url => { :action => "grid_checkout" },
+			:accept => "players", :hoverclass => "noStationBin-active",
+			:after => 'Element.hide(element)',
+      :loading  => "appear('indicator')",
+      :complete => "fade('indicator')" %>
+
+<%= drop_receiving_element "addtimeBin", 
+			:url => { :action => "grid_addtime" },
+			:accept => "players", :hoverclass => "noStationBin-active",
+      :loading  => "appear('indicator')",
+      :complete => "fade('indicator')" %>
+
+<%= drop_receiving_element "showBin", 
+			:url => { :action => "grid_show" },
+			:accept => "players", :hoverclass => "noStationBin-active",
+      :loading  => "appear('indicator')",
+      :complete => "fade('indicator')" %>
+
+<%# Links to other functions (replace with menu bar, later) %>
+<br />
+<%= link_to 'Check-In an Existing Customer', :action => 'checkin_select' %><br />
+<%= link_to 'Check-In an Anonymous Customer', :action => 'checkin_anon' %><br />
+<%= link_to 'Create a New Customer', :controller => 'customer', :action => 'new' %><br />
+<%= link_to 'Customer List', :controller => 'customer', :action => 'list' %><br />

@@ -1,0 +1,17 @@
+<h1>Check Customer Out and Transfer Time to Another</h1>
+
+Customer to check out: <%= @player.customer.display_name %><br />
+Time Remaining: <%= color_time(display_time(@time_remaining), @time_remaining) %><br />
+
+
+Select amount of time to transfer<br />
+
+Select account to receive transfer<br />
+
+<%= start_form_tag :action => 'transfer_now', :id => @player %>
+  <div class="entry"><label>Time to transfer (+/-)</label><br />
+	<%= select_hour 0 %> : <%= select_minute 0, :minute_step => 15 %></div>
+	<br />
+	<%= submit_tag 'Transfer Only' %>
+	<%= submit_tag 'Transfer and Check-Out' %>
+<%= end_form_tag %>

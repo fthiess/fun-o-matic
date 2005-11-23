@@ -1,0 +1,21 @@
+<h1>Password Reset</h1>
+
+<p><strong>Please enter your user name:</strong></p>
+
+<%= form_tag %>
+  <table>
+    <tr>
+      <td>User name:</td>
+      <td><%= text_field_tag("login_name") %></td>
+		</tr>
+		<tr>
+		  <td></td>
+		    <td><input type="submit" value=" Reset Password " /></td>
+			</tr>
+	</table>
+<%= end_form_tag %>
+<%= focus 'login_name' %>
+
+<p>When you click the "Reset Password" button, your password will be changed
+to a new randomly-chosen password; the new password will be emailed to the
+email address we have on file for you.</p>

@@ -1,0 +1,16 @@
+<%= error_messages_for 'employee' %>
+
+<!--[form:employee]-->
+<p><label for="employee_real_name">Real name</label><br/>
+<%= text_field 'employee', 'real_name'  %></p>
+
+<p><label for="employee_login_name">Login name</label><br/>
+<%= text_field 'employee', 'login_name'  %></p>
+
+<p><label for="employee_password_hash">Password hash</label><br/>
+<%= password_field 'employee', 'password_hash'  %></p>
+
+<p><label for="employee_comments">Comments</label><br/>
+<%= text_area 'employee', 'comments'  %></p>
+<!--[eoform:employee]-->
+

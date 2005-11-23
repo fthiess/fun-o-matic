@@ -1,0 +1,20 @@
+<h1>Editing customer</h1>
+
+<%= start_form_tag({:action => 'update', :id => @customer}, :multipart => true) %>
+	<%= render_partial 'form' %>
+	Upload Photo: <%= file_field 'customer', 'pix' %><br />
+	
+	<% if @user %>
+	  <div class="entry"><label for="user_login_name">Login Name</label><br />
+	  <%= text_field 'user', 'login_name' %></div>
+
+	  <div class="entry"><label for="user_email_address">Email Address</label><br />
+	  <%= text_field 'user', 'email_address' %></div><br />
+	<% end %>
+	
+  <%= submit_tag 'Save' %>
+<%= end_form_tag %>
+
+<%= link_to 'Show', :action => 'show', :id => @customer %> |
+<%= link_to 'Customer List', :action => 'list' %> |
+<%= link_to 'Main View', :controller => 'player', :action => 'grid' %>

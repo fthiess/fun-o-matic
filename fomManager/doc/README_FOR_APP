@@ -1,0 +1,8 @@
+Use this README file to introduce your application and point to useful places in the API for learning more.
+Run "rake appdoc" to generate API documentation for your models and controllers.
+
+NOTE: In config directory, copy database-example.yml to database.yml, then
+edit the file to set the correct database access information.
+
+Dependencies:
+* Gem acts_as_taggable

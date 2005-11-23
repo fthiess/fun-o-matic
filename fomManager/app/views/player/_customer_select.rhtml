@@ -1,0 +1,33 @@
+<%# Reusable "widget" for selecting a customer based on either last
+    name or login name. Invoke with:
+			render :partial => 'customer_select', :object => 'action_name'
+		where action_name is the action the selected customer id should be
+		POSTed to. %>
+<%= start_form_tag({:action=> customer_select},
+                   :name => 'searchForm',
+                   :onsubmit => "return false") %>
+	<%# Is there a better way to attach labels to radio buttons? %>
+	<%= radio_button_tag :search_type, "login_name",
+                       'checked',
+                       :onchange => "clearAndFocus('name')" %>Login Name<br />
+	<%= radio_button_tag :search_type, "last_name",
+                       false,
+                       :onchange => "clearAndFocus('name')" %>Last Name<br />
+  <%= radio_button_tag :search_type, "first_name",
+                       false,
+                       :onchange => "clearAndFocus('name')" %>First Name<br />
+	<br />
+	<div class="entry"><label for="customer_login_name">Name</label><br />
+	<%= text_field_tag :name %></div>
+	<%= observe_field :name,
+	                  :frequency => 0.5,
+	                  :with      => "'name='+$('name').value+'&'+
+                                   'search_type='+getCheckedValue(document.searchForm.search_type)",
+	                  :update    => :id,
+	                  :url       => {:action => :auto_customer_search } %>
+	<br /><br />
+	<%= select_tag "id", {}, :size => 10 %>
+	<br /><br />
+	<%= submit_tag "Select", :onclick => action %>
+<%= end_form_tag %>
+<%= focus :name %>

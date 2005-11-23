@@ -1,0 +1,99 @@
+class CustomerController < ApplicationController
+	# The Customer controller handles actions related to the Customer model
+
+	before_filter :authorize_employee
+
+  def index
+    list
+    render :action => 'list'
+  end
+
+  def list
+    # We used to have ""login_name ASC" as a sort criteria, but now it's in a different table
+    @customer_pages, @customers = paginate :customer,
+                                           :conditions => "disabled_on IS NULL AND is_anonymous = 0",
+                                           :order_by => "last_name, first_name ASC",
+    																			 :per_page => 20
+  end
+
+  def show
+    @customer = Customer.find(params[:id])
+    @user = @customer.user
+  end
+
+  def history_player
+    # Display the history of actions by this player
+    @customer = Customer.find(params[:id])
+    @journal_entries = JournalEntry.find(:all,
+                                         :conditions => [ "customer_id LIKE ?", @customer.id],
+                                         :order => "created_on ASC")
+    @alt_view = "Payor"
+    @alt_action = :history_payor
+    render :action => 'history'
+  end
+
+  def history_payor
+    # Display the history of actions charged to this player
+   	@customer = Customer.find(params[:id])
+    @journal_entries = JournalEntry.find(:all,
+                                         :conditions => [ "payor_id LIKE ?", @customer.id],
+                                         :order => "created_on ASC")
+    @alt_view = "Player"
+    @alt_action = :history_player
+    render :action => 'history'
+  end
+
+  def new
+    @customer = Customer.new
+  end
+
+  def create
+    @customer = Customer.new(params[:customer])
+    @customer.mailing_list = 0
+    @customer.time_balance = 0
+    if @customer.save
+      flash[:notice] = "#{@customer.display_name} successfully created."
+      flash[:notice_type] = 'done'
+      redirect_to :controller => 'player', :action => 'list'
+    else
+      render :action => 'new'
+    end
+  end
+
+  def edit
+    @customer = Customer.find(params[:id])
+    @user = @customer.user
+  end
+
+  def update
+    @customer = Customer.find(params[:id])
+    # This next isn't right--how do we validate BOTH models, and not let anything change
+    # if EITHER fails? Nested transactions?  How do you manually rollback a transaction?
+    if @customer.update_attributes(params[:customer]) and @customer.user.update_attributes(params[:user])
+      flash[:notice] = "#{@customer.display_name} successfully updated."
+      flash[:notice_type] = 'done'
+      redirect_to :action => 'show', :id => @customer
+    else
+      render :action => 'edit'
+    end
+  end
+
+  ###################################################################
+  
+  def photo
+    # Display a customer photo stored in the database
+    photo = Photo.find(params['id'])
+    send_data photo.image,
+              :type        => photo.content_type,
+              :disposition => 'inline'
+ 	end
+
+  ###################################################################
+  # AJAX methods -- called from inside of webpages
+  
+  in_place_edit_for :customer, :comments
+  auto_complete_for :customer, :city
+  auto_complete_for :customer, :school
+
+
+end

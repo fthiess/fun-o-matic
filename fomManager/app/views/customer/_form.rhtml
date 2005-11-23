@@ -1,0 +1,49 @@
+<%= error_messages_for 'customer' %>
+
+<!--[form:customer]-->
+<div class="entry"><label for="customer_last_name">Last name</label><br />
+<%= text_field 'customer', 'last_name' %></div>
+
+<div class="entry"><label for="customer_first_name">First name</label><br />
+<%= text_field 'customer', 'first_name' %></div>
+
+<div class="entry"><label for="payor_name">Default Payor</label><br />
+<%= text_field_tag 'payor_name',
+                   @customer.default_payor.display_name,
+                   :disabled => true,
+                   :size => 30 %>
+<%= link_to_function "Change payor", "new Effect.SlideDown('selectSubPanel');clearAndFocus('name')" %>
+</div><br />
+
+<div class="entry"><label for="customer_street_address">Street address</label><br />
+<%= text_field 'customer', 'street_address' %></div>
+
+<div class="entry"><label for="customer_city">City</label><br />
+<%= text_field_with_auto_complete :customer, :city, {}, :skip_style => true %></div>
+
+<div class="entry"><label for="customer_state">State</label><br />
+<%= text_field 'customer', 'state' %></div>
+
+<div class="entry"><label for="customer_zip">Zip</label><br />
+<%= text_field 'customer', 'zip' %></div><br />
+
+<div class="entry"><label for="customer_telephone">Telephone</label><br />
+<%= text_field 'customer', 'telephone' %></div><br />
+
+<div class="entry"><label for="customer_school">School</label><br />
+<%= text_field_with_auto_complete :customer, :school, {}, :skip_style => true %></div>
+
+<div class="entry"><label for="customer_grad_year">Grad year</label><br />
+<%= text_field 'customer', 'grad_year' %></div>
+
+<div class="entry"><label for="customer_tag_string">Tags</label><br />
+<%= text_field 'customer', 'tag_string' %></div><br />
+
+<div class="entry"><label for="photo">Photo</label><br />
+<%= @customer.photo_image_tag %></div>
+
+<div class="entry"><label for="customer_comments">Comments</label><br />
+<%= text_area 'customer', 'comments', 'cols' => 70 %></div><br />
+
+<br />
+<!--[eoform:customer]-->

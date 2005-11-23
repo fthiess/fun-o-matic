@@ -1,0 +1,33 @@
+<h1>Customer Check-In</h1>
+
+Customer: <%= @customer.display_name %><br />
+Time Balance: <%= color_time(display_time(@customer.default_payor.time_balance), @customer.default_payor.time_balance) %><br /><br />
+
+Time used will be charged to: 
+<%= text_field_tag 'payor_name',
+                   @customer.default_payor.display_name,
+                   :disabled => true,
+                   :size => 30 %>
+<%= link_to_function "Change payor", "new Effect.SlideDown('selectSubPanel');clearAndFocus('name')" %>
+
+<div id="selectSubPanel" style="display:none;"><div>
+<%= link_to_function "[X]", "new Effect.SlideUp('selectSubPanel')" %>
+<%= customer_select '', "panelSelect()" %>
+</div></div>
+
+<br /><br /><br />
+<%= start_form_tag({:action => 'checkin', :id => @customer}) %>
+	<%= hidden_field_tag :payor, @customer.default_payor.id %>
+	<div class="entry"><label>Time to add to account</label><br />
+		<%= select_hour 0 %> : <%= select_minute 0, :minute_step => 15 %></div>
+	<div class="entry"><label>Anon Friends</label><br />
+	<%= select_tag :friends, options_for_select(0..30, @params[:friends])  %></div>
+	<br />
+	<div class="entry">
+	<label for="player_comments">Comments</label><br/>
+	<%= text_field 'player', 'comments', "size" => 50 %></div><br />
+  <%= submit_tag 'Check-In Customer Now' %>
+<%= end_form_tag %>
+
+<br /><br />
+<%= link_to 'Main View', grid_url %>

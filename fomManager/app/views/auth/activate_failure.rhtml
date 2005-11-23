@@ -1,0 +1,11 @@
+<p>We're sorry, there is no account corresponding to your
+activation request. Your activation request has failed.</p>
+
+<p>You may have mis-typed the activation web address; it is also
+possible that you waited too long after creating your account to
+activate it. Any account that is not activated within
+<%= distance_of_time_in_words(ACTIVATION_TIME_LIMIT) %> of
+being created is automatically deleted.</p>
+
+<p>If you would like an account, please revisit the
+<%= link_to 'account creation page', :action => 'new' %>.</p>

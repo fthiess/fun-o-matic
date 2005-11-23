@@ -1,0 +1,11 @@
+<h1>Create a New Customer</h1>
+
+<%= start_form_tag({:action => 'create'}, :multipart => true) %>
+<%= start_form_tag :action => 'create' %>
+	<%= render_partial 'form' %>
+	Upload Photo: <%= file_field 'customer', 'pix' %><br />
+  <%= submit_tag "Create" %>
+<%= end_form_tag %>
+
+<%= link_to 'Back', :action => 'list' %>
+<%= focus 'customer_last_name' %>

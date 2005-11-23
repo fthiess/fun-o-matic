@@ -1,0 +1,3 @@
+AuthMailer#reminder
+
+Find me in app/views/auth_mailer/reminder.rhtml

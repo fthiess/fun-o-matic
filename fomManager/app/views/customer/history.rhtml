@@ -1,0 +1,45 @@
+<h1>Account History for <%= @customer.display_name %></h1>
+<div class="customer_photo"><%= @customer.photo_image_tag %></div>
+
+Account Created on: <%= display_date(@customer.created_on) %><br />
+Website Registration on: <%= display_date(@customer.user.created_on) if @customer.has_user? %><br />
+Default Payor: <%= link_to @customer.default_payor.display_name, :action => 'history_payor', :id => @customer.default_payor %></td>
+<br /><br /><br />
+
+<%= link_to "Switch to #{@alt_view} View", :action => @alt_action, :id => @customer %><br />
+
+<table>
+	<tr>
+		<th>Type</th>
+		<% if @alt_view == 'Payor' %>
+			<th>Paid By</th>
+		<% else %>
+			<th>Player</th>
+		<% end %>
+	  <th>When</th>
+	  <th>Change</th>
+	  <% if @alt_view == 'Player' %><th>Balance</th><% end %>
+	  <th>Comments</th>
+	</tr>
+	<% balance = 0 %>
+	<% for entry in @journal_entries %>
+		<tr class=<%= cycle('odd', 'even') %>>
+			<td><%= entry.entry_type %></td>
+			<% if @alt_view == 'Payor' %>
+				<td><%= link_to entry.payor.display_name, :action => 'history_payor', :id => entry.payor %></td>
+			<% else %>
+				<td><%= link_to entry.customer.display_name, :action => 'history_player', :id => entry.customer %></td>
+			<% end %>
+		  <td><%= display_date(entry.created_on) %></td>
+		  <% if @alt_view == 'Player' %><td><%= display_time(entry.time_balance_delta) %></td><% end %>
+		  <td><%= color_time(display_time(balance += entry.time_balance_delta), balance) %></td>
+		  <td><%= h(entry.comments) %></td>
+		</tr>
+	<% end %>
+</table>
+
+<br /><br />
+<%= link_to 'Show', :action => 'show', :id => @customer %> |
+<%= link_to 'Edit', :action => 'edit', :id => @customer %> |
+<%= link_to 'Customer List', :action => 'list' %> |
+<%= link_to 'Main View', :controller => 'player', :action => 'grid' %>

@@ -1,0 +1,21 @@
+Dear <%= @user.customer.full_name %>:
+
+Someone (probably you) requested that your account password be reset
+at <%= CAFE_WEBSITE %>. The request was made from network
+address <%= @ip_address %>.
+
+We have changed your password as shown below:
+
+Account name: <%= @user.login_name %>
+New Password: <%= @temporary_password %>
+
+Please login using this information and change your password to something
+else as soon as possible.
+
+You may login at the following web address:
+   <%= @login_url %>
+
+Best regards,
+
+<%= CAFE_NAME %>
+<%= CAFE_EMAIL %>

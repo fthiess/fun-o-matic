@@ -1,0 +1,26 @@
+Dear <%= @user.customer.full_name %>:
+
+Someone (probably you) requested that a login account be created for you at
+<%= CAFE_WEBSITE %>, using the login name "<%= @user.login_name %>".
+
+The request was made from network address <%= @ip_address %>.
+
+If you did not request an account you may ignore this message and the new
+account will be deleted shortly.
+
+
+If you did request this account, you must now activate it before it can be
+used.
+
+To activate your account, please click on the link below, or copy it into
+your web browser:
+<%= @activation_url %>
+
+If this account is not activated within <%=
+distance_of_time_in_words(Time.now, @user.created_on + ACTIVATION_TIME_LIMIT) %>,
+the account will be automatically deleted.
+
+Thank you,
+
+<%= CAFE_NAME %>
+<%= CAFE_EMAIL %>
