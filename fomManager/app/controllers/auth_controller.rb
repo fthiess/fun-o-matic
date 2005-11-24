@@ -24,8 +24,9 @@ class AuthController < ApplicationController
 		      session[:user_address] = request.remote_ip
 		      session[:expiration]   = Time.now + SESSION_EXPIRE  # OBSOLETE
 		    
-		      # Establish "home" page based on authority level
+		      # Establish "home" page and menu based on authority level
 		      # WORK NEEDED: This ought to be configured from environment.rb
+		      session[:priviledge_level] = @user.priviledge_level
 		      if @user.priviledge_level < 20      # User is a member
 		        session[:home] = {:controller => 'member'}
 				  elsif @user.priviledge_level < 30   # User is an employee

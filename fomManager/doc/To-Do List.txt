@@ -12,6 +12,10 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 * grid_checkout and grid_add_time need to send Javascript back to client
   that causes them to redirect to the appropriate page.
 * Setup production environment; probably Lighttpd/MySQL on Dewey.
+* Sort out how priviledge levels, home page, and menus should work. Right
+  now, we sometimes check User.find_by_id(session[:user_id]).priviledge_level,
+  and sometimes session[:priviledge_level].
+* Refactor code in every layout that displays top-of-page menu.
 
   
 

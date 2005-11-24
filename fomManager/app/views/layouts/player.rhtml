@@ -12,6 +12,11 @@
 </head>
 <body>
 
+<%# This is kind of crude; is there a better way? %>
+<% for item in MENUS[session[:priviledge_level]] %>
+<%= link_to item[0], item[1] %> | 
+<% end %>
+
 <p><%= display_alert(flash[:notice_type], flash[:notice]) %></p>
 
 <%= @content_for_layout %>

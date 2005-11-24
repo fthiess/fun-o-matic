@@ -75,9 +75,3 @@ on each drop_receiving_element, instead. %>
       :loading  => "appear('indicator')",
       :complete => "fade('indicator')" %>
 
-<%# Links to other functions (replace with menu bar, later) %>
-<br />
-<%= link_to 'Check-In an Existing Customer', :action => 'checkin_select' %><br />
-<%= link_to 'Check-In an Anonymous Customer', :action => 'checkin_anon' %><br />
-<%= link_to 'Create a New Customer', :controller => 'customer', :action => 'new' %><br />
-<%= link_to 'Customer List', :controller => 'customer', :action => 'list' %><br />

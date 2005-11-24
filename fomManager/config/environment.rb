@@ -132,3 +132,33 @@ RANDOM_ALPHABET       = ('a'..'z').to_a + ('0'..'9').to_a  # For passwords, etc.
 ACTIVATION_TIME_LIMIT = 24.hours   # After which unactivated accounts are deleted
 
 UNSUBSCRIBE_SALT      = 'CHANGE_ME'  # Something random, but unchanging
+
+# Menus displayed across the top of each page; the keys in this hash are
+# the priviledge level for which each menu will be displayed. The arrays for
+# each menu item are the parameters that will be fed to the link_to helper.
+MENUS = {10 => [['Home', {:controller => 'member'}],
+                ['Account History', {:action => 'edit'}],
+                ['Change My Info', {:controller => 'member', :action => 'edit'}],
+                ['Change My Password', {:controller => 'member', :action => 'password'}],
+                ['Log Out', {:controller => 'logout'}],
+                ],
+         20 => [['Grid', {:controller => 'player', :action => 'grid'}],
+                ['Check-In Existing', {:controller => 'player', :action => 'checkin_select'}],
+                ['Check-In Anon', {:controller => 'player', :action => 'checkin_anon'}],
+                ['New Cust', {:controller => 'customer', :action => 'new'}],
+                ['Cust List', {:controller => 'customer', :action => 'list'}],
+                ['Change My Info', {:controller => 'member', :action => 'edit'}],
+                ['Change My Password', {:controller => 'member', :action => 'password'}],
+                ['Log Out', {:controller => 'logout'}],
+                ],
+         30 => [['Grid', {:controller => 'player', :action => 'grid'}],
+                ['Check-In Existing', {:controller => 'player', :action => 'checkin_select'}],
+                ['Check-In Anon', {:controller => 'player', :action => 'checkin_anon'}],
+                ['New Cust', {:controller => 'customer', :action => 'new'}],
+                ['Cust List', {:controller => 'customer', :action => 'list'}],
+                ['Change My Info', {:controller => 'member', :action => 'edit'}],
+                ['Change My Password', {:controller => 'member', :action => 'password'}],
+                ['Log Out', {:controller => 'logout'}],
+                ],
+       }
+
