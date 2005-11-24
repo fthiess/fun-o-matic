@@ -11,20 +11,22 @@ development:
 test:
   adapter: mysql
   database: fomManager_test
-  socket: /path/to/your/mysql.sock
+  host: localhost
   username: root
   password:
 
 production:
   adapter: mysql
   database: fomManager_production
-  socket: /path/to/your/mysql.sock
-  username: root
-  password: 
+#  socket: /path/to/your/mysql.sock
+  host: 127.0.0.1
+  username: fomManager
+  password: whatever
 
 demo:
   adapter: mysql
   database: fomManager_dev
-  socket: /var/lib/mysql/mysql.sock
+#  socket: /var/lib/mysql/mysql.sock
+  host: 127.0.0.1
   username: fomManager
   password: whatever
