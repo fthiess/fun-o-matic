@@ -10,7 +10,7 @@
   </tr>
   <% row = 0 %>
   <% for @player in @players %>
-    <tr class=<%= cycle('odd', 'even') %>>
+    <tr class="<%= cycle('odd', 'even') %>">
 	    <td><%= @player.station %></td>
 	    <td><%= @player.customer.display_name %></td>
 	    <td><%= @player.check_in_on.strftime("%a %I:%M%p") %></td>

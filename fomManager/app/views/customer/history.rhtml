@@ -23,7 +23,7 @@ Default Payor: <%= link_to @customer.default_payor.display_name, :action => 'his
 	</tr>
 	<% balance = 0 %>
 	<% for entry in @journal_entries %>
-		<tr class=<%= cycle('odd', 'even') %>>
+		<tr class="<%= cycle('odd', 'even') %>">
 			<td><%= entry.entry_type %></td>
 			<% if @alt_view == 'Payor' %>
 				<td><%= link_to entry.payor.display_name, :action => 'history_payor', :id => entry.payor %></td>
