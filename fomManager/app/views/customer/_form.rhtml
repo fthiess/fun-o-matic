@@ -14,6 +14,16 @@
                    :size => 30 %>
 <%= link_to_function "Change payor", "new Effect.SlideDown('selectSubPanel');clearAndFocus('name')" %>
 </div><br />
+<%= hidden_field_tag :payor, @customer.default_payor.id %>
+
+<div id="selectSubPanel" style="display:none;"><div>
+<%= link_to_function "[X]", "new Effect.SlideUp('selectSubPanel')" %>
+<%# 1. customer_select is a helper for player, not customer %>
+<%# 2. Can't have a form (customer_select) inside a form %>
+<%# 3. Did we really factor customer_select out correctly? %>
+<%# 4. customer_select should really include sub panel as part of helper %>
+<%= customer_select '', "panelSelect()" %>
+</div></div>
 
 <div class="entry"><label for="customer_street_address">Street address</label><br />
 <%= text_field 'customer', 'street_address' %></div>

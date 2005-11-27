@@ -126,6 +126,7 @@ BAD_WORDS = bad_words
 CAFE_NAME    = 'Cyberscape Arena'
 CAFE_EMAIL   = 'info@cyberscapearena.com'
 CAFE_WEBSITE = 'cyberscapearena.com'
+CAFE_LOGO    = 'cafe_logo.png'
 
 SESSION_EXPIRE        = 12.hours           # Maximum lifetime of a session
 RANDOM_ALPHABET       = ('a'..'z').to_a + ('0'..'9').to_a  # For passwords, etc.

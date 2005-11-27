@@ -6,6 +6,7 @@
 <%= start_form_tag({:action=> customer_select},
                    :name => 'searchForm',
                    :onsubmit => "return false") %>
+  <p>Search by:</p>
 	<%# Is there a better way to attach labels to radio buttons? %>
 	<%= radio_button_tag :search_type, "login_name",
                        'checked',
@@ -16,8 +17,11 @@
   <%= radio_button_tag :search_type, "first_name",
                        false,
                        :onchange => "clearAndFocus('name')" %>First Name<br />
+	<%= radio_button_tag :search_type, "tags",
+                       false,
+                       :onchange => "clearAndFocus('name')" %>Tags<br />
 	<br />
-	<div class="entry"><label for="customer_login_name">Name</label><br />
+	<div class="entry"><label for="customer_login_name">Search for</label><br />
 	<%= text_field_tag :name %></div>
 	<%= observe_field :name,
 	                  :frequency => 0.5,

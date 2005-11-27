@@ -1,9 +1,9 @@
 /*
 MySQL Backup
-Source Host:           localhost
-Source Server Version: 4.1.13a-nt
+Source Host:           dewey.cyberscapearena.net
+Source Server Version: 4.1.14
 Source Database:       fommanager_dev
-Date:                  2005/11/20 22:08:05
+Date:                  2005/11/27 12:56:38
 */
 
 SET FOREIGN_KEY_CHECKS=0;
@@ -108,9 +108,8 @@ CREATE TABLE `players` (
   CONSTRAINT `players_ibfk_1` FOREIGN KEY (`customer_id`) REFERENCES `customers` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='InnoDB free: 4096 kB; InnoDB free: 3072 kB; InnoDB free: 307';
 #----------------------------
-# Records for table players
+# No records for table players
 #----------------------------
-
 
 #----------------------------
 # Table structure for sessions

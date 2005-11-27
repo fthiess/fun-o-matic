@@ -5,22 +5,21 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 -----------------------
 * Customer show/edit don't check for multi-model errors correctly
 * Selection of default payor for an account
-* Selection of an account to transfer time to
-* Create/edit customer form--what should they have for editing login_name
-  and password?
-* Put tool-bar (or tabs?) across the top for common functions
+* Selection of an account to transfer time to at checkout
+* Ability to arbitrarily transfer time--when customer isn't checked in.
 * grid_checkout and grid_add_time need to send Javascript back to client
   that causes them to redirect to the appropriate page.
-* Setup production environment; probably Lighttpd/MySQL on Dewey.
-* Sort out how priviledge levels, home page, and menus should work. Right
-  now, we sometimes check User.find_by_id(session[:user_id]).priviledge_level,
-  and sometimes session[:priviledge_level].
-* Refactor code in every layout that displays top-of-page menu.
 
-  
+
 
 BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 -------------------------------------------------------------
+* Other than finding them in the master customer list, how do you select
+  a customer to edit? Maybe we should have a generic "Select Customer"
+  function that, once the customer is selected, it displays their info
+  page and offers buttons that let you do different things to them?
+* Spiff-up the menu across the top of the page; change it to a toolbar
+  or tabs?
 * When doing a check-in or drag-and-drop checkout on the grid,
   there's no flash message (and old flash messages never go away)
 * Finish code to wire up bulk anonymous friend check-ins.
@@ -69,15 +68,17 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
   Hacking PHP-Nuke: modify modules/Your_Account to do a web services query
   to fomManager for authentication.
 * Set up schema migrations.
-* Make simple toolbar into a more complex toolbar widget (maybe from dojo?)
 * Consider shifting images to use http://www.kanthak.net/opensource/file_column.
   I don't like that it stores images in the file system, nor that where it
   stores them is inaccessible to the asset_timestamping plugin. I do like that
   it has easy RMagick integration for resizing.
 * Customer.photo_image_tag should add the asset_timestamping feature; it
   can't just use image_tag because that's not available in a model.
-* "javascript_include_tag :defaults" is causing application.js to be loaded
-  14 times. Why?
+* Sort out how priviledge levels, home page, and menus should work. Right
+  now, we sometimes check User.find_by_id(session[:user_id]).priviledge_level,
+  and sometimes session[:priviledge_level].
+* Factor out code in every layout that displays top-of-page menu.
+* Make error pages in production environment more helpful.
 
 
 

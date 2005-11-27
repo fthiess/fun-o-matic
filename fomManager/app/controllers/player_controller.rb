@@ -293,6 +293,13 @@ class PlayerController < ApplicationController
 														name + "%" ],
 					 :order      => "c.first_name ASC",
 					 :limit      => 10)
+		  elsif @search_type == "tags"
+		    @matches = Customer.find_tagged_with(
+           :any => name,                                                       # Not sure if this is correct syntax
+					 :joins      => "AS c LEFT JOIN users AS u ON u.customer_id = c.id", # not sure if tags work with joins
+				   :conditions => "c.disabled_on IS NULL AND c.is_anonymous = 0",
+					 :order      => "c.first_name ASC",
+					 :limit      => 10)
       end
       render :partial => 'customer_search_auto'
     end
@@ -310,8 +317,8 @@ class PlayerController < ApplicationController
     # NEED SOME ERROR CHECKING HERE! Not just for security, but also in case
     # a second user has changed the state from what's shown in the browser.
     # Some other outstanding issues:
-    # 3. Change CSS for bin so time shows up on same line?
-    # 5. Check that we're not dropping player on same station they start from
+    # 1. Change CSS for bin so time shows up on same line?
+    # 2. Check that we're not dropping player on same station they start from
     player_id = params[:id].split("_")[1]   # Get record ID from DOM ID
     player = Player.find(player_id)         # player object who's icon is being dragged
     start_station = player.station          # where the icon was picked up
