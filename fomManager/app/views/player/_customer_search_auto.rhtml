@@ -1,10 +1,10 @@
 <%# Fills in select list using different formats based on type of search %>
 <% for match in @matches do -%>
-	<% if @search_type == "login_name" -%>
-  	<option class="match" value="<%= match.id %>"><%= match.user.login_name -%> (<%= match.last_name -%>, <%= match.first_name -%>)</option>
-	<% elsif @search_type == "last_name" -%>
-	  <option class="match" value="<%= match.id %>"><%= match.last_name -%>, <%= match.first_name -%> (<%= match.login_name -%>)</option>
-	<% elsif @search_type == "first_name" -%>
-	  <option class="match" value="<%= match.id %>"><%= match.first_name -%>, <%= match.last_name -%> (<%= match.login_name -%>)</option>
-	<% end -%>
+<% if @search_type == "login_name" -%>
+<option class="match" value="<%= match.id %>"><%= match.user.login_name -%> (<%= match.last_name -%>, <%= match.first_name -%>)</option>
+<% elsif @search_type == "last_name" or @search_type == "tags" -%>
+<option class="match" value="<%= match.id %>"><%= match.last_name -%>, <%= match.first_name -%> (<%= match.login_name -%>)</option>
+<% elsif @search_type == "first_name" -%>
+<option class="match" value="<%= match.id %>"><%= match.first_name -%>, <%= match.last_name -%> (<%= match.login_name -%>)</option>
+<% end -%>
 <% end -%>
