@@ -4,6 +4,11 @@
 # (Use only when you can't set environment variables through your web/app server)
 # ENV['RAILS_ENV'] = 'production'
 
+# Slight performance gain by only loading the database adaptor we're
+# going to use.
+# http://railsexpress.de/blog/articles/2005/11/29/dont-load-stuff-you-dont-need
+RAILS_CONNECTION_ADAPTERS = %w(mysql)
+
 # Bootstrap the Rails environment, frameworks, and default configuration
 require File.join(File.dirname(__FILE__), 'boot')
 

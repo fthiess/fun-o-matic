@@ -142,6 +142,9 @@ BEFORE 1.0 RELEASE (Release as public open source project)
 * Does acts_as_taggable need a garbage collection system to clean out
   orphan tags?
 * Review database schema; do we have indexes and foreign keys the way we want?
+* Change grid tooltips to use http://tooltip.crtx.org/.
+* Change error pages to use techniques like
+  http://www.alistapart.com/articles/perfect404.
 
 
 
