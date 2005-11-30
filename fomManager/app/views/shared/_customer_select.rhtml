@@ -28,7 +28,7 @@
 	                  :with      => "'name='+$('name').value+'&'+
                                    'search_type='+getCheckedValue(document.searchForm.search_type)",
 	                  :update    => :id,
-	                  :url       => {:action => :auto_customer_search } %>
+	                  :url       => {:controller => 'player', :action => :auto_customer_search } %>
 	<br /><br />
 	<%= select_tag "id", {}, :size => 10 %>
 	<br /><br />

@@ -9,9 +9,6 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 * Ability to arbitrarily transfer time--when customer isn't checked in.
 * grid_checkout and grid_add_time need to send Javascript back to client
   that causes them to redirect to the appropriate page.
-* When running over a LAN (but not over the internet) from Dewey,
-  customer selection AJAX select box contents are all run together
-  with no HTML to separate them.
 
 
 

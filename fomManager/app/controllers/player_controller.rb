@@ -301,7 +301,7 @@ class PlayerController < ApplicationController
 					 :order      => "c.first_name ASC",
 					 :limit      => 10)
       end
-      render :partial => 'customer_search_auto'
+      render :partial => 'shared/customer_search_auto'
     end
   end
   
