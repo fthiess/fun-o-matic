@@ -3,8 +3,8 @@ FOMMANAGER THINGS TO DO:
 
 BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 -----------------------
-* Customer show/edit don't check for multi-model errors correctly
-* Selection of default payor for an account
+* Customer show/edit don't check for multi-model errors correctly; if you
+  change user parameters, you don't get errors.
 * Selection of an account to transfer time to at checkout
 * Ability to arbitrarily transfer time--when customer isn't checked in.
 * grid_checkout and grid_add_time need to send Javascript back to client
@@ -80,6 +80,8 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
   and sometimes session[:priviledge_level].
 * Factor out code in every layout that displays top-of-page menu.
 * Make error pages in production environment more helpful.
+* Seems strange that customer/show form (etc.?) lets you edit fields, even though
+  they are never saved. Should we disable the fields?
 
 
 
@@ -142,6 +144,8 @@ BEFORE 1.0 RELEASE (Release as public open source project)
 * Change grid tooltips to use http://tooltip.crtx.org/.
 * Change error pages to use techniques like
   http://www.alistapart.com/articles/perfect404.
+* Redirect_tos at the end of each action should probably go to :home_url,
+  instead of :grid_url.
 
 
 

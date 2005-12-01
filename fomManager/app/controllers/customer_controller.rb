@@ -51,10 +51,14 @@ class CustomerController < ApplicationController
     @customer = Customer.new(params[:customer])
     @customer.mailing_list = 0
     @customer.time_balance = 0
+    if params[:payor] != 0
+    	@customer.default_payor_id = params[:payor]
+  	end
+  	
     if @customer.save
       flash[:notice] = "#{@customer.display_name} successfully created."
       flash[:notice_type] = 'done'
-      redirect_to :controller => 'player', :action => 'list'
+      redirect_to :grid_url
     else
       render :action => 'new'
     end
@@ -64,15 +68,27 @@ class CustomerController < ApplicationController
     @customer = Customer.find(params[:id])
     @user = @customer.user
   end
-
-  def update
+  
+	def update
     @customer = Customer.find(params[:id])
     # This next isn't right--how do we validate BOTH models, and not let anything change
     # if EITHER fails? Nested transactions?  How do you manually rollback a transaction?
-    if @customer.update_attributes(params[:customer]) and @customer.user.update_attributes(params[:user])
-      flash[:notice] = "#{@customer.display_name} successfully updated."
-      flash[:notice_type] = 'done'
-      redirect_to :action => 'show', :id => @customer
+    # Besides, this is all unspeakably horrible--need to rethink!
+    params[:customer][:default_payor_id] = params[:payor]
+    success = false
+    if @customer.update_attributes(params[:customer])
+      if not @customer.user.nil?
+        if @customer.user.update_attributes(params[:user])
+          success = true
+        end
+        success = false
+      end
+			success = true
+    end
+    if success
+    	flash[:notice] = "#{@customer.display_name} successfully updated."
+			flash[:notice_type] = 'done'
+			redirect_to :action => 'show', :id => @customer
     else
       render :action => 'edit'
     end
