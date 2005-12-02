@@ -295,10 +295,11 @@ class PlayerController < ApplicationController
 					 :limit      => 10)
 		  elsif @search_type == "tags"
 		    @matches = Customer.find_tagged_with(
-           :any => name,                                                       # Not sure if this is correct syntax
-					 :joins      => "AS c LEFT JOIN users AS u ON u.customer_id = c.id", # not sure if tags work with joins
-				   :conditions => "c.disabled_on IS NULL AND c.is_anonymous = 0",
-					 :order      => "c.first_name ASC",
+           :all => name,
+           # Joins don't seem to work; is there an alternative?
+					 #:joins      => "AS c LEFT JOIN users AS u ON u.customer_id = c.id", # not sure if tags work with joins
+				   :conditions => "disabled_on IS NULL AND is_anonymous = 0",
+					 :order      => "first_name ASC",
 					 :limit      => 10)
       end
       render :partial => 'shared/customer_search_auto'

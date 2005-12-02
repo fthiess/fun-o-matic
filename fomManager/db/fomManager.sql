@@ -1,9 +1,9 @@
 /*
 MySQL Backup
-Source Host:           dewey.cyberscapearena.net
-Source Server Version: 4.1.14
+Source Host:           localhost
+Source Server Version: 4.1.13a-nt
 Source Database:       fommanager_dev
-Date:                  2005/11/28 20:18:24
+Date:                  2005/12/01 21:30:25
 */
 
 SET FOREIGN_KEY_CHECKS=0;

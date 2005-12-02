@@ -22,14 +22,18 @@
                        :onchange => "clearAndFocus('name')" %>Tags<br />
 	<br />
 	<div class="entry"><label for="name">Search for</label><br />
-	<%= text_field_tag :name %></div>
+	<%= text_field_tag :name %></div><br />
+	<div style="height:40px;padding-top:10px;">
+	  <p id="indicator" style="display:none;margin-top:0px;"><%= image_tag "indicator.gif" %> Updating...</p>
+	</div>
 	<%= observe_field :name,
 	                  :frequency => 0.5,
 	                  :with      => "'name='+$('name').value+'&'+
                                    'search_type='+getCheckedValue(document.searchForm.search_type)",
 	                  :update    => :id,
-	                  :url       => {:controller => 'player', :action => :auto_customer_search } %>
-	<br /><br />
+	                  :url       => {:controller => 'player', :action => :auto_customer_search },
+                    :loading  => "appear('indicator')",
+                    :complete => "fade('indicator')" %>
 	<%= select_tag "id", {}, :size => 10 %>
 	<br /><br />
 	<%= submit_tag "Select", :onclick => action %>

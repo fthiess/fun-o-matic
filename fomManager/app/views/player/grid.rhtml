@@ -56,6 +56,10 @@ on each drop_receiving_element, instead. %>
       :loading  => "appear('indicator')",
       :complete => "fade('indicator')" %>
 
+<%# The following three drop locations need to send us to a new web page; we
+    can do that by using something like
+       location.href = '(%= url_for :controller => 'customer' %)'
+%>
 <%= drop_receiving_element "checkoutBin", 
 			:update => "noStationBin", :url => { :action => "grid_checkout" },
 			:accept => "players", :hoverclass => "noStationBin-active",

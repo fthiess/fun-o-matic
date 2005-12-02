@@ -82,6 +82,8 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 * Make error pages in production environment more helpful.
 * Seems strange that customer/show form (etc.?) lets you edit fields, even though
   they are never saved. Should we disable the fields?
+* player/auto_customer_search is generating a render error, saying it
+  can't find views/player/auto_customer_search.rhtml.
 
 
 
