@@ -45,10 +45,6 @@ on each drop_receiving_element, instead. %>
 <div class="noStationBin", id="seat_0">
 	<%= render :partial => 'nostation', :locals => { :no_station => @no_station } %>
 </div>
-<%= image_tag "check_out", :id => 'checkoutBin' %>
-<%= image_tag "add_time", :id => 'addtimeBin' %>
-<%= image_tag "show", :id => 'showBin' %>
-
 <%= drop_receiving_element "seat_0", 
 			:update     => "seat_0",
 			:url        => { :action => "grid_drop", :where => 0 },
@@ -58,23 +54,23 @@ on each drop_receiving_element, instead. %>
       :loading    => "appear('indicator')",
       :complete   => "fade('indicator')" %>
 
+<%# These are non-AJAX drop receiving elements; they just transfers us to the
+    appropriate new page with the appropriate parameters %>
+<%= image_tag "check_out", :id => 'checkoutBin' %>
 <%= drop_receiving_element "checkoutBin", 
-			:update     => "noStationBin",
-			:url        => { :action => "grid_checkout" },
 			:accept     => "players",
 			:hoverclass => "noStationBin-active",
-			:after      => 'Element.hide(element)',
-      :loading    => "appear('indicator')",
-      :complete   => "fade('indicator')" %>
+      :onDrop     => "function(element){location.href = \"" +
+                     url_for(:action => 'checkout') + "/\" + encodeURIComponent(element.id)}" %>
 
-<%# These are non-AJAX drop receiving elements; they just transfers us to the
-    appropriate page action with the appropriate parameters %>
+<%= image_tag "add_time", :id => 'addtimeBin' %>
 <%= drop_receiving_element "addtimeBin", 
 			:accept     => "players",
 			:hoverclass => "noStationBin-active",
       :onDrop     => "function(element){location.href = \"" +
                      url_for(:action => 'add_time') + "/\" + encodeURIComponent(element.id)}" %>
 
+<%= image_tag "show", :id => 'showBin' %>
 <%= drop_receiving_element "showBin", 
 			:accept     => "players",
 			:hoverclass => "noStationBin-active",

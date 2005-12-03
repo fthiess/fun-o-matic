@@ -47,11 +47,6 @@ class PlayerController < ApplicationController
     player = Player.find(params[:id])
     render :partial => 'person', :locals => { :player => player }
   end
-
-  def grid_checkout
-    player_id = params[:id].split("_")[1]
-    redirect_to :action => 'checkout', :id => player_id
-  end
   
 	###################################################################
 	# Check-in methods
@@ -157,31 +152,38 @@ class PlayerController < ApplicationController
   ###################################################################
 
   def checkout
-		@player = Player.find(params[:id])
-		@customer = @player.customer
+  	player_id = params[:id].split("_")[1]
+		@player = Player.find(player_id)
 		time_delta = @player.check_in_on - Time.now  # Negative means time used; had .int on Time.now, but doesn't work
-    @time_remaining = @player.payor.time_balance + time_delta
-    @player.payor.update_attribute(:time_balance, @time_remaining)
+		@time_remaining = @player.payor.time_balance + time_delta
+		
+    #if request.post? or @time_remaining < 5.minutes
+    if true       # Temporary until we decide if we want to do check out xfers
+      # It's either a POST or customers has nothing left to
+      # transfer, so complete the checkout.
+		  @customer = @player.customer
+      @player.payor.update_attribute(:time_balance, @time_remaining)
 
-		journalize( @player, :entry_type         => 'check_out',
-		                     :time_balance_delta => time_delta,
-		                     :new_station        => 0,
-		                     :comments           => @player.comments )
+		  journalize( @player, :entry_type         => 'check_out',
+		                       :time_balance_delta => time_delta,
+		                       :new_station        => 0,
+		                       :comments           => @player.comments )
 
-		@player.destroy
+		  @player.destroy
 
-		flash[:notice] = 'Customer %s checked out; time remaining: %s' %
-		# We can't use application helpers because they're only available in views
-		# Maybe the solution is to make display_name a method of Customer?
-										 #[ display_name(@customer),
-										 #color_time(display_time(@time_remaining), @time_remaining) ]
-										 [ @customer.display_name,
-										  @time_remaining ]
-		flash[:notice_type] = 'done'
-		if @customer.is_anonymous?
-		  @customer.update_attribute(:disabled_on, Time.now)
-		end
-		redirect_to grid_url
+		  flash[:notice] = 'Customer %s checked out; time remaining: %s' %
+		  # We can't use application helpers because they're only available in views
+		  # Maybe the solution is to make display_name a method of Customer?
+										   #[ display_name(@customer),
+										   #color_time(display_time(@time_remaining), @time_remaining) ]
+										   [ @customer.display_name,
+										    @time_remaining ]
+		  flash[:notice_type] = 'done'
+		  if @customer.is_anonymous?
+		    @customer.update_attribute(:disabled_on, Time.now)
+		  end
+		  redirect_to grid_url
+    end
 	end
 
 	###################################################################
@@ -189,7 +191,6 @@ class PlayerController < ApplicationController
   def add_time
     # We can be called normally ("add_time/2"), or by Javascript on the
     # grid ("add_time/player_2"), so this turns everything into a player id
-    #player_id = params[:id].gsub(/^(player_)?(.*)/, '\2')
     player_id = params[:id].split("_")[1]
     
     @player = Player.find(player_id)

@@ -5,7 +5,6 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 -----------------------
 * Customer show/edit don't check for multi-model errors correctly; if you
   change user parameters, you don't get errors.
-* Selection of an account to transfer time to at checkout
 * Ability to arbitrarily transfer time--when customer isn't checked in.
 * grid_checkout needs to send Javascript back to client
   that causes it to redirect to a checkout page that asks if we want
@@ -86,6 +85,9 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 * player/auto_customer_search is generating a render error, saying it
   can't find views/player/auto_customer_search.rhtml.
 * Factor view layouts.
+* If you try to check in someone who's already checked in, things break
+* What should we do if we try to check out someone who has negative time?
+  Better to disallow it? Reset to zero? Or do it and carry over the deficit?
 
 
 
