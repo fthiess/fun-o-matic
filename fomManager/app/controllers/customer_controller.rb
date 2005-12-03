@@ -22,8 +22,17 @@ class CustomerController < ApplicationController
   end
 
   def history_player
-    # Display the history of actions by this player
-    @customer = Customer.find(params[:id])
+    # Display the history of actions by this player. The "id" parameter for this
+    # action can either be a customer id number, or it can be a string of the
+    # form "player_##", where "##" is a player id number. The later form is
+    # used when invoking this action from Javascript on the grid display.
+    if params[:id].starts_with?('player_')
+    	player_id = params[:id].split("_")[1]
+    	@customer = Player.find(player_id).customer
+		else
+    	@customer = Customer.find(params[:id])
+    end
+    
     @journal_entries = JournalEntry.find(:all,
                                          :conditions => [ "customer_id LIKE ?", @customer.id],
                                          :order => "created_on ASC")

@@ -67,19 +67,17 @@ on each drop_receiving_element, instead. %>
       :loading    => "appear('indicator')",
       :complete   => "fade('indicator')" %>
 
-<%# This is a non-AJAX drop receiving element; it just transfers us to the
-    addtime action %>
+<%# These are non-AJAX drop receiving elements; they just transfers us to the
+    appropriate page action with the appropriate parameters %>
 <%= drop_receiving_element "addtimeBin", 
 			:accept     => "players",
 			:hoverclass => "noStationBin-active",
       :onDrop     => "function(element){location.href = \"" +
-                     url_for(:action => 'add_time') + "/\" + encodeURIComponent(element.id)}",
-			:after      => 'Element.hide(element)' %>
+                     url_for(:action => 'add_time') + "/\" + encodeURIComponent(element.id)}" %>
 
 <%= drop_receiving_element "showBin", 
-			:url        => { :action => "grid_show" },
 			:accept     => "players",
 			:hoverclass => "noStationBin-active",
-      :loading    => "appear('indicator')",
-      :complete   => "fade('indicator')" %>
-
+      :onDrop     => "function(element){location.href = \"" +
+                     url_for(:controller => 'customer', :action => 'history_player') +
+                     "/\" + encodeURIComponent(element.id)}" %>

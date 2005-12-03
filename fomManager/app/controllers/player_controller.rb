@@ -52,12 +52,6 @@ class PlayerController < ApplicationController
     player_id = params[:id].split("_")[1]
     redirect_to :action => 'checkout', :id => player_id
   end
-
-  def grid_show
-    player_id = params[:id].split("_")[1]         # Get player record ID from DOM ID
-    customer = Player.find(player_id).customer    # customer object who's player icon is being dragged
-    # Problem is that now we want to abort the AJAX and redirect to a new webpage--how?
-  end
   
 	###################################################################
 	# Check-in methods
