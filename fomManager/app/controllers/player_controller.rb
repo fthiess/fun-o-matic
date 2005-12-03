@@ -197,7 +197,11 @@ class PlayerController < ApplicationController
 	###################################################################
 	
   def add_time
-    @player = Player.find(params[:id])
+    # We can be called normally ("add_time/2"), or by Javascript on the
+    # grid ("add_time/player_2"), so this turns everything into a player id
+    player_id = params[:id].gsub(/^(player_)?(.*)/, '\2')
+    
+    @player = Player.find(player_id)
     @customer = @player.customer   
     @time_remaining = @player.payor.time_balance - (Time.now - @player.check_in_on)
   end

@@ -50,32 +50,36 @@ on each drop_receiving_element, instead. %>
 <%= image_tag "show", :id => 'showBin' %>
 
 <%= drop_receiving_element "seat_0", 
-			:update => "seat_0", :url => { :action => "grid_drop", :where => 0 },
-			:accept => "players", :hoverclass => "noStationBin-active",
-			:after => 'Element.hide(element)',
-      :loading  => "appear('indicator')",
-      :complete => "fade('indicator')" %>
+			:update     => "seat_0",
+			:url        => { :action => "grid_drop", :where => 0 },
+			:accept     => "players",
+			:hoverclass => "noStationBin-active",
+			:after      => 'Element.hide(element)',
+      :loading    => "appear('indicator')",
+      :complete   => "fade('indicator')" %>
 
-<%# The following three drop locations need to send us to a new web page; we
-    can do that by using something like
-       location.href = '(%= url_for :controller => 'customer' %)'
-%>
 <%= drop_receiving_element "checkoutBin", 
-			:update => "noStationBin", :url => { :action => "grid_checkout" },
-			:accept => "players", :hoverclass => "noStationBin-active",
-			:after => 'Element.hide(element)',
-      :loading  => "appear('indicator')",
-      :complete => "fade('indicator')" %>
+			:update     => "noStationBin",
+			:url        => { :action => "grid_checkout" },
+			:accept     => "players",
+			:hoverclass => "noStationBin-active",
+			:after      => 'Element.hide(element)',
+      :loading    => "appear('indicator')",
+      :complete   => "fade('indicator')" %>
 
+<%# This is a non-AJAX drop receiving element; it just transfers us to the
+    addtime action %>
 <%= drop_receiving_element "addtimeBin", 
-			:url => { :action => "grid_addtime" },
-			:accept => "players", :hoverclass => "noStationBin-active",
-      :loading  => "appear('indicator')",
-      :complete => "fade('indicator')" %>
+			:accept     => "players",
+			:hoverclass => "noStationBin-active",
+      :onDrop     => "function(element){location.href = \"" +
+                     url_for(:action => 'add_time') + "/\" + encodeURIComponent(element.id)}",
+			:after      => 'Element.hide(element)' %>
 
 <%= drop_receiving_element "showBin", 
-			:url => { :action => "grid_show" },
-			:accept => "players", :hoverclass => "noStationBin-active",
-      :loading  => "appear('indicator')",
-      :complete => "fade('indicator')" %>
+			:url        => { :action => "grid_show" },
+			:accept     => "players",
+			:hoverclass => "noStationBin-active",
+      :loading    => "appear('indicator')",
+      :complete   => "fade('indicator')" %>
 
