@@ -40,6 +40,7 @@ class PlayerController < ApplicationController
         @seat[player.station] = player
       end
     end
+    render :layout => 'player_grid'  # Special layout includes meta "refresh"
   end
 
   def render_player
@@ -50,11 +51,6 @@ class PlayerController < ApplicationController
   def grid_checkout
     player_id = params[:id].split("_")[1]
     redirect_to :action => 'checkout', :id => player_id
-  end
-
-  def grid_addtime
-    player_id = params[:id].split("_")[1]
-    redirect_to :action => 'add_time', :id => player_id
   end
 
   def grid_show
@@ -199,7 +195,8 @@ class PlayerController < ApplicationController
   def add_time
     # We can be called normally ("add_time/2"), or by Javascript on the
     # grid ("add_time/player_2"), so this turns everything into a player id
-    player_id = params[:id].gsub(/^(player_)?(.*)/, '\2')
+    #player_id = params[:id].gsub(/^(player_)?(.*)/, '\2')
+    player_id = params[:id].split("_")[1]
     
     @player = Player.find(player_id)
     @customer = @player.customer   

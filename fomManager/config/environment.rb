@@ -141,6 +141,8 @@ ACTIVATION_TIME_LIMIT = 24.hours   # After which unactivated accounts are delete
 
 UNSUBSCRIBE_SALT      = 'CHANGE_ME'  # Something random, but unchanging
 
+GRID_REFRESH = 5.minutes  # How frequently grid display will auto-refresh
+
 # Menus displayed across the top of each page; the keys in this hash are
 # the priviledge level for which each menu will be displayed. The arrays for
 # each menu item are the parameters that will be fed to the link_to helper.
