@@ -51,6 +51,22 @@ class PlayerController < ApplicationController
 	###################################################################
 	# Check-in methods
 	
+	def action_select
+  	# Temporary while we're working on it; original was checkin_select
+		# Just render checkin_select if accessed via GET
+  	return if request.get?
+  	
+  	# If accessed via POST then user has already selected a customer
+  	@customer = Customer.find(params[:id])
+  	if @customer.banned_on?
+      flash[:notice] = "Not checked in: #{@customer.full_name} is banned."
+      flash[:notice_type] = 'failed'
+      redirect_to grid_url
+    else
+  		render :action => 'checkin_form'
+		end
+	end
+	
 	def checkin_select
 		# Just render checkin_select if accessed via GET
   	return if request.get?
@@ -268,34 +284,30 @@ class PlayerController < ApplicationController
       elsif @search_type == "last_name"
 		    @matches = Customer.find(
            :all,
-					 :joins      => "AS c LEFT JOIN users AS u ON u.customer_id = c.id",
-				   :conditions => [ "(LOWER(c.last_name_metaphone) LIKE ? OR
-                              LOWER(c.last_name) LIKE ?)
-															  AND c.disabled_on IS NULL
-															  AND c.is_anonymous = 0",
+				   :conditions => [ "(LOWER(last_name_metaphone) LIKE ? OR
+                              LOWER(last_name) LIKE ?)
+															  AND disabled_on IS NULL
+															  AND is_anonymous = 0",
 													  "%" + Metaphone::metaphone_word(name) + "%",
 														name + "%" ],
-					 :order      => "c.last_name ASC",
+					 :order      => "last_name ASC",
 					 :limit      => 10)
 		  elsif @search_type == "first_name"
 		    @matches = Customer.find(
            :all,
-					 :joins      => "AS c LEFT JOIN users AS u ON u.customer_id = c.id",
-				   :conditions => [ "(LOWER(c.first_name_metaphone) LIKE ? OR
-                              LOWER(c.first_name) LIKE ?)
-															  AND c.disabled_on IS NULL
-															  AND c.is_anonymous = 0",
+				   :conditions => [ "(LOWER(first_name_metaphone) LIKE ? OR
+                              LOWER(first_name) LIKE ?)
+															  AND disabled_on IS NULL
+															  AND is_anonymous = 0",
 													  "%" + Metaphone::metaphone_word(name) + "%",
 														name + "%" ],
-					 :order      => "c.first_name ASC",
+					 :order      => "first_name ASC",
 					 :limit      => 10)
 		  elsif @search_type == "tags"
 		    @matches = Customer.find_tagged_with(
            :all => name,
-           # Joins don't seem to work; is there an alternative?
-					 #:joins      => "AS c LEFT JOIN users AS u ON u.customer_id = c.id", # not sure if tags work with joins
 				   :conditions => "disabled_on IS NULL AND is_anonymous = 0",
-					 :order      => "first_name ASC",
+					 :order      => "last_name ASC",
 					 :limit      => 10)
       end
       render :partial => 'shared/customer_search_auto'

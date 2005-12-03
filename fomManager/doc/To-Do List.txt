@@ -6,22 +6,17 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 * Customer show/edit don't check for multi-model errors correctly; if you
   change user parameters, you don't get errors.
 * Ability to arbitrarily transfer time--when customer isn't checked in.
-* grid_checkout needs to send Javascript back to client
-  that causes it to redirect to a checkout page that asks if we want
-  to transfer any time.
 
 
 
 BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 -------------------------------------------------------------
-* Other than finding them in the master customer list, how do you select
-  a customer to edit? Maybe we should have a generic "Select Customer"
-  function that, once the customer is selected, it displays their info
-  page and offers buttons that let you do different things to them?
+* Time balances should reflect BOTH the time in the database, as well as
+  time they've used if they're AND any other players with same payor that
+  are currently checked in.
+* Time rules: Give customer 1-5 minutes on either side of check-in/out
 * Spiff-up the menu across the top of the page; change it to a toolbar
   or tabs?
-* When doing a check-in or drag-and-drop checkout on the grid,
-  there's no flash message (and old flash messages never go away)
 * Finish code to wire up bulk anonymous friend check-ins.
 * Admin interface:
   - Audit fomManager journal
@@ -41,22 +36,13 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
   - Display accounts not yet activated, with time until expiration
 * Error checking. Example: displaying customers with non-existent ids.
 * Allow negative delta times
-* Time rules: Give customer 1-5 minutes on either side of check-in/out
 * Round off times, round times off to nearest 5 minutes.
 * Check-in (and check-in anon) need to create TWO journal entries: one for
   checkin, one for add time.
 * How should telephone numbers be saved? Formatted, or just as strings of
   digits, which we later format using a helper method?
-* Time balances should reflect BOTH the time in the database, as well as
-  time they've used if they're AND any other players with same payor that
-  are currently checked in.
-* How does the grid display get updated? Do we gave it auto-reload every
-  5 minutes? Do we have observers(?) periodically redraw each cell?
 * Sessions might be expiring too early, after just a few hours.
 * See if there are places we should use collections with partials.
-* Consider combining checkin_select and checkin_form--as customers are clicked
-  on in the selection list, we could use AJAX to populate their data in a
-  check-in form on the same page?
 * Modify error_messages_for to become error_messages_for_multiple; use it
   to display errors on login form.
 * In-place editing of player comments doesn't work when the comment field
@@ -73,13 +59,13 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
   I don't like that it stores images in the file system, nor that where it
   stores them is inaccessible to the asset_timestamping plugin. I do like that
   it has easy RMagick integration for resizing.
+* Consider using Rails built-in caching for images.
 * Customer.photo_image_tag should add the asset_timestamping feature; it
   can't just use image_tag because that's not available in a model.
 * Sort out how priviledge levels, home page, and menus should work. Right
   now, we sometimes check User.find_by_id(session[:user_id]).priviledge_level,
   and sometimes session[:priviledge_level].
 * Factor out code in every layout that displays top-of-page menu.
-* Make error pages in production environment more helpful.
 * Seems strange that customer/show form (etc.?) lets you edit fields, even though
   they are never saved. Should we disable the fields?
 * player/auto_customer_search is generating a render error, saying it

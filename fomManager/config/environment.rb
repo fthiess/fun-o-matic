@@ -45,8 +45,8 @@ Rails::Initializer.run do |config|
   # going to use.
   # http://railsexpress.de/blog/articles/2005/11/29/dont-load-stuff-you-dont-need
   # This appears to be the correct way to do this, but generates an "already
-  # initialized constant" warning--see Rails bug #2346.
-  config.connection_adapters = %w(mysql)
+  # initialized constant" warning--see Rails bug #2346. Don't use until fixed.
+  #config.connection_adapters = %w(mysql)
 
   config.action_mailer.delivery_method = :smtp
   config.action_mailer.raise_delivery_errors = false
@@ -153,7 +153,7 @@ MENUS = {10 => [['Home', {:controller => 'member'}],
                 ['Log Out', {:controller => 'logout'}],
                 ],
          20 => [['Grid', {:controller => 'player', :action => 'grid'}],
-                ['Check-In Existing', {:controller => 'player', :action => 'checkin_select'}],
+                ['Cust Action', {:controller => 'player', :action => 'action_select'}],
                 ['Check-In Anon', {:controller => 'player', :action => 'checkin_anon'}],
                 ['New Cust', {:controller => 'customer', :action => 'new'}],
                 ['Cust List', {:controller => 'customer', :action => 'list'}],
@@ -162,7 +162,7 @@ MENUS = {10 => [['Home', {:controller => 'member'}],
                 ['Log Out', {:controller => 'logout'}],
                 ],
          30 => [['Grid', {:controller => 'player', :action => 'grid'}],
-                ['Check-In Existing', {:controller => 'player', :action => 'checkin_select'}],
+                ['Cust Action', {:controller => 'player', :action => 'action_select'}],
                 ['Check-In Anon', {:controller => 'player', :action => 'checkin_anon'}],
                 ['New Cust', {:controller => 'customer', :action => 'new'}],
                 ['Cust List', {:controller => 'customer', :action => 'list'}],
