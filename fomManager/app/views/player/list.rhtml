@@ -17,7 +17,6 @@
 	    <td><%= color_time( @player.time_up_on.strftime("%a %I:%M%p"), @player.time_left ) %></td>
 	    <td><%= in_place_editor_field :player, :comments %></td>
       <td><%= link_to 'Show', :controller => 'customer', :action => 'show', :id => @player.customer %></td>
-      <td><%= link_to 'Edit', :controller => 'customer', :action => 'edit', :id => @player.customer %></td>
       <td><%= link_to 'Add Time', :action => 'add_time', :id => @player %></td>
       <td><%= link_to 'Xfer', :action => 'transfer', :id => @player %></td>
       <td><%= link_to 'Check-Out', :action => 'checkout', :id => @player %></td>
@@ -28,11 +27,3 @@
 
 <%= link_to 'Previous page', { :page => @player_pages.current.previous } if @player_pages.current.previous %>
 <%= link_to 'Next page', { :page => @player_pages.current.next } if @player_pages.current.next %> 
-
-<br />
-
-<%= link_to 'Check-In an Existing Customer', :action => 'checkin_select' %><br />
-<%= link_to 'Check-In an Anonymous Customer', :action => 'checkin_anon' %><br />
-<%= link_to 'Create a New Customer', :controller => 'customer', :action => 'new' %><br />
-<%= link_to 'Customer List', :controller => 'customer', :action => 'list' %><br />
-<%= link_to 'Main View', :controller => 'player', :action => 'grid' %><br />

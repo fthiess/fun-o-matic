@@ -14,10 +14,11 @@
 			<td><%= color_time(display_time(@customer.default_payor.time_balance), @customer.default_payor.time_balance) %></td>
 			<td><%= in_place_editor_field :customer, :comments %></td>
 			<td><%= link_to 'Show', :action => 'show', :id => @customer %></td>
-			<td><%= link_to 'Edit', :action => 'edit', :id => @customer %></td>
 			<td><%= link_to 'History', :action => 'history_player', :id => @customer %></td>
       <% if not @customer.banned_on? %>
-      	<td><%= link_to 'Check-In', :controller => 'player', :action => 'checkin_form', :id => @customer %></td>
+      	<td><%= link_to 'Check-In',
+                        {:controller => 'player', :action => 'checkin_select', :id => @customer},
+                        :post => true %></td>
       <% end %>
     </tr>
 	<% end %>
@@ -26,4 +27,3 @@
 
 <%= link_to 'Previous page', { :page => @customer_pages.current.previous } if @customer_pages.current.previous %>
 <%= link_to 'Next page', { :page => @customer_pages.current.next } if @customer_pages.current.next %> 
-

@@ -168,7 +168,7 @@ class PlayerController < ApplicationController
   ###################################################################
 
   def checkout
-  	player_id = params[:id].split("_")[1]
+  	player_id = params[:id].split("_")[-1]
 		@player = Player.find(player_id)
 		time_delta = @player.check_in_on - Time.now  # Negative means time used; had .int on Time.now, but doesn't work
 		@time_remaining = @player.payor.time_balance + time_delta
@@ -205,32 +205,34 @@ class PlayerController < ApplicationController
 	###################################################################
 	
   def add_time
-    # We can be called normally ("add_time/2"), or by Javascript on the
-    # grid ("add_time/player_2"), so this turns everything into a player id
-    player_id = params[:id].split("_")[1]
-    
+    # We can be called normally ("add_time/17"), or by Javascript on the
+    # grid ("add_time/player_17"), so this turns everything into a player id
+    player_id = params[:id].split("_")[-1]
     @player = Player.find(player_id)
-    @customer = @player.customer   
-    @time_remaining = @player.payor.time_balance - (Time.now - @player.check_in_on)
-  end
-
-  def add_time_now    
-    @player = Player.find(params[:id])
-		# Should we change player comments?
     
-		# If the customer added time to their account, journal it and add to account
-		time_delta = get_time_to_add()
-		if time_delta != 0
-			@player.payor.time_balance += time_delta
-			@player.payor.save
+    if request.get?
+      # Come here if it's a GET--just display the dialog page
+      @customer = @player.customer   
+      @time_remaining = @player.payor.time_balance - (Time.now - @player.check_in_on)
+    else
+      # Come here if it's a POST--go ahead and add the time
+      
+      # Should we change player comments?
+    
+		  # If the customer added time to their account, journal it and add to account
+		  time_delta = get_time_to_add()
+		  if time_delta != 0
+			  @player.payor.time_balance += time_delta
+			  @player.payor.save
 
-			journalize( @player, :entry_type         => 'add_time',
-		                       :time_balance_delta => time_delta,
-		                       :comments           => params[:player][:comments] )
+			  journalize( @player, :entry_type         => 'add_time',
+		                         :time_balance_delta => time_delta,
+		                         :comments           => params[:player][:comments] )
 
-			flash[:notice] =  "Time added to account of #{@player.payor.display_name}."
-			flash[:notice_type] = 'done'
-      redirect_to grid_url
+			  flash[:notice] =  "Time added to account of #{@player.payor.display_name}."
+			  flash[:notice_type] = 'done'
+        redirect_to grid_url
+      end
 		end
   end
   

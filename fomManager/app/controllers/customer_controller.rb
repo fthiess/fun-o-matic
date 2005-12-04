@@ -27,7 +27,7 @@ class CustomerController < ApplicationController
     # form "player_##", where "##" is a player id number. The later form is
     # used when invoking this action from Javascript on the grid display.
     if params[:id].starts_with?('player_')
-    	player_id = params[:id].split("_")[1]
+    	player_id = params[:id].split("_")[-1]
     	@customer = Player.find(player_id).customer
 		else
     	@customer = Customer.find(params[:id])
