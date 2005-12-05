@@ -5,30 +5,34 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 -----------------------
 * Customer show/edit don't check for multi-model errors correctly; if you
   change user parameters, you don't get errors.
-* Ability to arbitrarily transfer time--when customer isn't checked in.
-
+* Revamp customer_select into action_select, and allow the following actions:
+  - Staff:
+    o Check-in
+    o Transfer time from
+    o Show
+    o Add Time to
+  - Administrators:
+    o Ban/unban customer
+    o Disable customer (probably no re-enable)
+    o Change priviledge level
+    o Merge from
+    o Time balance correction
 
 
 BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 -------------------------------------------------------------
-* Time balances should reflect BOTH the time in the database, as well as
-  time they've used if they're AND any other players with same payor that
-  are currently checked in.
-* Time rules: Give customer 1-5 minutes on either side of check-in/out
+* Time rules: Give customer 1-5 minutes on either side of check-in/out,
+  round times off to nearest 5 minutes.
 * Spiff-up the menu across the top of the page; change it to a toolbar
   or tabs?
 * Finish code to wire up bulk anonymous friend check-ins.
 * Admin interface:
+  - List customers with extra fields displayed
   - Audit fomManager journal
     o Check-ins / check-outs don't match
     o transfer-ins / transfer-outs don't match
     o computed balances don't match saved balances
     o Archive journal and disabled customers
-  - Ban/unban customer
-  - Disable/re-enable customer
-  - Reset customer password (same as self-help function)
-  - Add/edit employees, change priviledge levels
-  - Merge accounts (should this be a management or staff function?)
   - Import accounts from CSV
   - Change account balances
 * Additional staff-level functions:
@@ -36,7 +40,6 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
   - Display accounts not yet activated, with time until expiration
 * Error checking. Example: displaying customers with non-existent ids.
 * Allow negative delta times
-* Round off times, round times off to nearest 5 minutes.
 * Check-in (and check-in anon) need to create TWO journal entries: one for
   checkin, one for add time.
 * How should telephone numbers be saved? Formatted, or just as strings of
@@ -49,6 +52,9 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
   is empty--any way around this?
 * History "Player" vs. "Payor" views is confusing. Maybe rename? Maybe use
   tab appearance?
+* Consider reversing order of customer history displays--most recent first,
+  on top. That way the top (most recent) entries could be based on the current
+  balance, and are likely to be more accurate, rather than the other way around.
 * Figure out how to migrate current PHP-Nuke site to either a new CMS
   or to hack it to use fomManager for authentication and user management.
   CMS alternatives: Plone, or a very simple Rails CMS we would do ourselves.
@@ -65,6 +71,9 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 * Sort out how priviledge levels, home page, and menus should work. Right
   now, we sometimes check User.find_by_id(session[:user_id]).priviledge_level,
   and sometimes session[:priviledge_level].
+* Photos are stored in a separate table so they don't have to be fetched every
+  time we fetch a customer record. . . but they seem to be fetched every
+  time, anyway.  Why?
 * Factor out code in every layout that displays top-of-page menu.
 * Seems strange that customer/show form (etc.?) lets you edit fields, even though
   they are never saved. Should we disable the fields?
@@ -74,6 +83,12 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 * If you try to check in someone who's already checked in, things break
 * What should we do if we try to check out someone who has negative time?
   Better to disallow it? Reset to zero? Or do it and carry over the deficit?
+* Are we being consistent in what parameter is passed to various actions?
+  Sometimes we use customer ID, sometimes player ID, and sometimes we allow
+  either (with player ID prefixed by "player_").
+* When checking a customer out, the flash message displays their time remaining
+  in seconds.
+* Make customer select subpanel so it focuses when the panel is opened.
 
 
 
@@ -143,31 +158,6 @@ BEFORE 1.0 RELEASE (Release as public open source project)
 
 FOR FUTURE RELEASES
 -------------------
-* Context menus on grid display?
-* Web services interfaces for login, logout, and maybe center
-  status. The login/logout functions will be used by the desktop login client.
-* Consider moving to PostgreSQL
-* Themes
-* Use Rico LiveGrid for transactions?
-* Optimize (I suspect we'd be suprised at the number of queries being made)
-* Business rules (ex: don't allow checkin if less than 30 min remaining)
-* Set up tests
-* Add RDoc features to comments
-* Worry about an attacker resetting other people's passwords.
-* Consider a different type of history display, that combines check-in/check-outs
-  and transfer-in/trasnfer-outs to just show visits, instead of journal entries.
-* I18n. Means using l8n of strings and Unicode (can we do it in Ruby?), as well
-  as variable (and multiple?) currencies, using config settings for time/money
-  displays, modify address/telephone info.
-* Allow arbitrary (non-grid) layouts of stations in game center.
-* COPPA compliance (under-13 customers need special treatment)
-* Better algorithm for picking temporary passwords
-  (look at http://sourceforge.net/projects/pwgen,
-  http://www.caliban.org/ruby/ruby-password.shtml, and
-  http://www.adel.nursat.kz/apg/).
-* Use CAPTCHA for account creation; see http://rubyforge.org/projects/captcha
-  and http://frankhale.org/CAPTCHA_RoR_Tutorial.html, or
-  http://tagifieds.com/permatags/josh/ror-captcha-howto.
 * MAILING LIST MANAGER:
   * Each email needs to be sent separately, not one email with hundreds
     of recipients
@@ -193,14 +183,15 @@ FOR FUTURE RELEASES
     for coupons, including for initial free hour upon signup. The bar code
     could be used to more easily link the customer with their user data,
     and to make fraud harder.
+* COPPA compliance (under-13 customers need special treatment). Probably
+  requires asking for customer's year of birth and refusing them if they
+  are too young. We could do some kind of parent-permission thing, but it's
+  probably not worth that much work.
+* Web services interfaces for login, logout, and maybe center
+  status. The login/logout functions will be used by the desktop login client.
 * INTEGRATION WITH HOG
   * Phase 1: Display ShowGames info (colored icon, program running)
-  * Phase 2: Send commands to fomAgent
-* Integrate with Totals
-* Consider putting configuration and certain templates (for example for email)
-  in a database, so basic parameters can be customized without needing to
-  edit the code.
-* Implement and use Double Metaphone, replacing regular Metaphone.
+  * Phase 2: Send commands to fomAgent* Context menus on grid display?
 * Generation of bar coded coupons, and ability to enter coupon ID in to
   give customer more game time. FomManager should track the coupon IDs
   so the same individual can't (for example) use the same coupon twice.
@@ -211,6 +202,33 @@ FOR FUTURE RELEASES
      combine with photo captured from a webcam.
   To do all this, we'd probably need to port the Perl Barcode or
   GD::Barcode libraries.
+* Use CAPTCHA for account creation; see http://rubyforge.org/projects/captcha
+  and http://frankhale.org/CAPTCHA_RoR_Tutorial.html, or
+  http://tagifieds.com/permatags/josh/ror-captcha-howto.
+* Consider moving to PostgreSQL
+* Themes
+* Use Rico LiveGrid for transactions?
+* Optimize (I suspect we'd be suprised at the number of queries being made)
+* Business rules (ex: don't allow checkin if less than 30 min remaining)
+* Set up tests
+* Add RDoc features to comments
+* Worry about an attacker resetting other people's passwords.
+* Consider a different type of history display, that combines check-in/check-outs
+  and transfer-in/trasnfer-outs to just show visits, instead of journal entries.
+* I18n. Means using l8n of strings and Unicode (can we do it in Ruby?), as well
+  as variable (and multiple?) currencies, using config settings for time/money
+  displays, modify address/telephone info.
+* Allow arbitrary (non-grid) layouts of stations in game center.
+* Better algorithm for picking temporary passwords
+  (look at http://sourceforge.net/projects/pwgen,
+  http://www.caliban.org/ruby/ruby-password.shtml, and
+  http://www.adel.nursat.kz/apg/).
+* Integrate with Totals
+* Consider putting configuration and certain templates (for example for email)
+  in a database, so basic parameters can be customized without needing to
+  edit the code.
+* Implement and use Double Metaphone, replacing regular Metaphone. And/or,
+  turn our phonetic matching code into a Rails plug-in.
 * Unique cafe identification: if we're going to do bar codes, part of the
   code will have to be a unique cafe identifier. This might be used as
   part of a web services interface, too. The unique identification info
@@ -279,3 +297,13 @@ This is supposed to automagically change the output of AssetTagHelpers
             :joins => 'LEFT JOIN `posts_tags` on posts.id = posts_tags.post_id LEFT JOIN `tags` on posts_tags.tag_id = tags.id',
             :order => 'posts.id desc'
 
+---------
+
+When I do
+  Player.find_by_payor(payor)
+where payor is a Customer object, I get "undefined method 'find_by_payor'". When
+I do
+  Player.find_by_payor_id(payor_id)
+it works.
+
+Is this a bug in Rails?

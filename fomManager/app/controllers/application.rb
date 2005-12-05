@@ -66,6 +66,7 @@ class ApplicationController < ActionController::Base
     return true
   end
 
+  
   ###################################################################
   
   def random_string( length, alphabet = RANDOM_ALPHABET )

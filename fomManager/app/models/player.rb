@@ -5,15 +5,25 @@ class Player < ActiveRecord::Base
   validates_uniqueness_of :customer_id
 
 
+  def time_left
+    # Pseudo-attribute that calculates and returns the amount of time
+    # (in seconds) remaining in the account being charted to by a player
+    # (not necessarily the player's own account). Takes into account
+    # any other players charging to that same account, too.
+    balance = self.payor.time_balance
+    players = Player.find_all_by_payor_id(self.payor.id)
+    players.each do |player|
+      used = Time.now - player.check_in_on
+      balance -= used
+    end
+    return balance / players.length
+  end
+  
   def time_up_on
     # Pseudo-attribute that calculates and returns when a player's time will
-    # be up.
-    return self.check_in_on + self.payor.time_balance
-  end
-
-  def time_left
-    # Pseudo-attribute that calculates and returns how much time a player has left.
-    return self.time_up_on - Time.now
+    # be up. Calculation takes into account which account the player's time
+    # is being charged to, and any other players charging to that same account.
+    return Time.now + self.time_left
   end
 
   def icon_name

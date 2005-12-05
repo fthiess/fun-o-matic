@@ -52,19 +52,6 @@ class PlayerController < ApplicationController
 	# Check-in methods
 	
 	def action_select
-  	# Temporary while we're working on it; original was checkin_select
-		# Just render checkin_select if accessed via GET
-  	return if request.get?
-  	
-  	# If accessed via POST then user has already selected a customer
-  	@customer = Customer.find(params[:id])
-  	if @customer.banned_on?
-      flash[:notice] = "Not checked in: #{@customer.full_name} is banned."
-      flash[:notice_type] = 'failed'
-      redirect_to grid_url
-    else
-  		render :action => 'checkin_form'
-		end
 	end
 	
 	def checkin_select
