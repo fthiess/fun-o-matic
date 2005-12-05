@@ -86,9 +86,10 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 * Are we being consistent in what parameter is passed to various actions?
   Sometimes we use customer ID, sometimes player ID, and sometimes we allow
   either (with player ID prefixed by "player_").
-* When checking a customer out, the flash message displays their time remaining
-  in seconds.
 * Make customer select subpanel so it focuses when the panel is opened.
+* The display_time, color_time, and display_date helpers are duplicated in
+  both application.rb and application_helper.rb, because they are needed by
+  BOTH controllers and views. How can avoid this duplication?
 
 
 

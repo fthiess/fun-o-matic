@@ -148,7 +148,7 @@ class PlayerController < ApplicationController
     	
 			flash[:notice] ="Anonymous customer #{@customer.display_name} checked in."
 			flash[:notice_type] = 'done'
-			redirect_to :action => 'list'
+			redirect_to grid_url
 		end
   end
   
@@ -177,10 +177,10 @@ class PlayerController < ApplicationController
 		  flash[:notice] = 'Customer %s checked out; time remaining: %s' %
 		  # We can't use application helpers because they're only available in views
 		  # Maybe the solution is to make display_name a method of Customer?
-										   #[ display_name(@customer),
-										   #color_time(display_time(@time_remaining), @time_remaining) ]
 										   [ @customer.display_name,
-										    @time_remaining ]
+										     color_time(display_time(@time_remaining), @time_remaining) ]
+										   #[ @customer.display_name,
+										   #  @time_remaining ]
 		  flash[:notice_type] = 'done'
 		  if @customer.is_anonymous?
 		    @customer.update_attribute(:disabled_on, Time.now)

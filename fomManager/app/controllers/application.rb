@@ -66,6 +66,39 @@ class ApplicationController < ActionController::Base
     return true
   end
 
+  ###################################################################
+  # The following are copied verbatim from application_helper.rb.
+  # How can we avoid this duplication? The problem is that these formatting
+  # helpers are needed in BOTH views and controllers.
+  
+  def display_time(seconds)
+	  # Displays a time measured in seconds at the equivalent hours:minutes.
+	  # We can't use standard time functions, because the number of hours might
+	  # be more than 24.
+	  sign = seconds > -1 ? "+" : "-"
+	  sign = "" if seconds == 0
+	  hours = (seconds.abs / 3600).to_i
+	  minutes = ((seconds.abs - 3600 * hours) / 60).to_i
+	  
+	  return '%s%d:%02d' % [sign, hours, minutes]
+	end
+
+	def color_time(text, seconds)
+	  # Add a span around some text with its class set based on seconds remaining
+	  spanclass = "time-gt15"
+	  spanclass = "time-le15" if seconds <= 15 * 60
+	  spanclass = "time-le5"  if seconds <= 5 * 60
+	  spanclass = "time-le0"  if seconds <= 0
+
+	  return "<span class=\"#{spanclass}\">#{text}</span>"
+	end
+
+	def display_date(date)
+	  # Display a date in a standard format; just change the format in the code here
+	  # to cause all date formats in the application to change.
+		return if date.nil?
+		return date.strftime("%Y-%b-%d %a %I:%M%p")
+	end
   
   ###################################################################
   
