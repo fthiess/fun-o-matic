@@ -17,14 +17,18 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
     o Change priviledge level
     o Merge from
     o Time balance correction
+* Customer history display (for customers logging in to their account)
+* Customer "Change My Info" screen
+* Time balance display in customer list: is it correct? It should be based
+  on time_balance less time used any anyone who is checked in.
+* Flash display when customer is checked out shows payor's remaining time,
+  not theirs; is that what we want?
 
 
 BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 -------------------------------------------------------------
 * Time rules: Give customer 1-5 minutes on either side of check-in/out,
   round times off to nearest 5 minutes.
-* Spiff-up the menu across the top of the page; change it to a toolbar
-  or tabs?
 * Finish code to wire up bulk anonymous friend check-ins.
 * Admin interface:
   - List customers with extra fields displayed
@@ -35,21 +39,12 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
     o Archive journal and disabled customers
   - Import accounts from CSV
   - Change account balances
-* Additional staff-level functions:
-  - Display historical view: who was in store at a particular time
-  - Display accounts not yet activated, with time until expiration
-* Error checking. Example: displaying customers with non-existent ids.
-* Allow negative delta times
 * Check-in (and check-in anon) need to create TWO journal entries: one for
   checkin, one for add time.
 * How should telephone numbers be saved? Formatted, or just as strings of
   digits, which we later format using a helper method?
-* Sessions might be expiring too early, after just a few hours.
-* See if there are places we should use collections with partials.
 * Modify error_messages_for to become error_messages_for_multiple; use it
   to display errors on login form.
-* In-place editing of player comments doesn't work when the comment field
-  is empty--any way around this?
 * History "Player" vs. "Payor" views is confusing. Maybe rename? Maybe use
   tab appearance?
 * Consider reversing order of customer history displays--most recent first,
@@ -61,11 +56,32 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
   Hacking PHP-Nuke: modify modules/Your_Account to do a web services query
   to fomManager for authentication.
 * Set up schema migrations.
+* If you try to check in someone who's already checked in, things break
+* What should we do if we try to check out someone who has negative time?
+  Better to disallow it? Reset to zero? Or do it and carry over the deficit?
+* Paginate customer history displays
+
+
+
+AFTER 0.1 BETA RELEASE (Not needed before going live)
+-----------------------------------------------------
+* Spiff-up the menu across the top of the page; change it to a toolbar
+  or tabs?
+* Factor out code in every layout that displays top-of-page menu.
+* Factor view layouts.
+* Additional staff-level functions:
+  - Display historical view: who was in store at a particular time
+  - Display accounts not yet activated, with time until expiration
+* Error checking. Example: displaying customers with non-existent ids.
+* See if there are places we should use collections with partials.
+* In-place editing of player comments doesn't work when the comment field
+  is empty--any way around this?
 * Consider shifting images to use http://www.kanthak.net/opensource/file_column.
   I don't like that it stores images in the file system, nor that where it
   stores them is inaccessible to the asset_timestamping plugin. I do like that
   it has easy RMagick integration for resizing.
 * Consider using Rails built-in caching for images.
+* Resize photos to standard dimensions (maybe just specify size in HTML?)
 * Customer.photo_image_tag should add the asset_timestamping feature; it
   can't just use image_tag because that's not available in a model.
 * Sort out how priviledge levels, home page, and menus should work. Right
@@ -74,15 +90,8 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 * Photos are stored in a separate table so they don't have to be fetched every
   time we fetch a customer record. . . but they seem to be fetched every
   time, anyway.  Why?
-* Factor out code in every layout that displays top-of-page menu.
 * Seems strange that customer/show form (etc.?) lets you edit fields, even though
   they are never saved. Should we disable the fields?
-* player/auto_customer_search is generating a render error, saying it
-  can't find views/player/auto_customer_search.rhtml.
-* Factor view layouts.
-* If you try to check in someone who's already checked in, things break
-* What should we do if we try to check out someone who has negative time?
-  Better to disallow it? Reset to zero? Or do it and carry over the deficit?
 * Are we being consistent in what parameter is passed to various actions?
   Sometimes we use customer ID, sometimes player ID, and sometimes we allow
   either (with player ID prefixed by "player_").
@@ -90,11 +99,12 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 * The display_time, color_time, and display_date helpers are duplicated in
   both application.rb and application_helper.rb, because they are needed by
   BOTH controllers and views. How can avoid this duplication?
+* Make it look pretty: work on CSS.
 
 
 
-BEFORE 1.0 RELEASE (Release as public open source project)
-----------------------------------------------------------
+BEFORE 1.0 RELEASE (Released as public open source project)
+-----------------------------------------------------------
 * Security: set attribute bulk access
 * Security: escape user text with h() (how do we make it work in models & controllers?)
   And: it generally would be better to escape text once, when it's saved, rather

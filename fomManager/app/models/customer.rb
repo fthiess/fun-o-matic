@@ -31,7 +31,6 @@ class Customer < ActiveRecord::Base
   
   validates_format_of    :zip,       :with => %r{(^\d{5}(-\d{4})?$)|(^$)}
   validates_format_of    :telephone, :with => %r{(^(\+\d+-)?(\(\d{3}\)|\d{3}-)\d{3}-\d{4}$)|(^$)}
-  #validates_format_of    :grad_year, :with => %r{(^\d{4}$)|(^$)}
 
   
   def login_name

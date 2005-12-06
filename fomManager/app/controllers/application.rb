@@ -83,12 +83,12 @@ class ApplicationController < ActionController::Base
 	  return '%s%d:%02d' % [sign, hours, minutes]
 	end
 
-	def color_time(text, seconds)
+	def color_time(text, time)
 	  # Add a span around some text with its class set based on seconds remaining
 	  spanclass = "time-gt15"
-	  spanclass = "time-le15" if seconds <= 15 * 60
-	  spanclass = "time-le5"  if seconds <= 5 * 60
-	  spanclass = "time-le0"  if seconds <= 0
+	  spanclass = "time-le15" if time <= 15.minutes
+	  spanclass = "time-le5"  if time <= 5.minutes
+	  spanclass = "time-le0"  if time <= 0
 
 	  return "<span class=\"#{spanclass}\">#{text}</span>"
 	end

@@ -175,12 +175,8 @@ class PlayerController < ApplicationController
 		  @player.destroy
 
 		  flash[:notice] = 'Customer %s checked out; time remaining: %s' %
-		  # We can't use application helpers because they're only available in views
-		  # Maybe the solution is to make display_name a method of Customer?
 										   [ @customer.display_name,
 										     color_time(display_time(@time_remaining), @time_remaining) ]
-										   #[ @customer.display_name,
-										   #  @time_remaining ]
 		  flash[:notice_type] = 'done'
 		  if @customer.is_anonymous?
 		    @customer.update_attribute(:disabled_on, Time.now)
