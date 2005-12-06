@@ -1,6 +1,14 @@
 require 'metaphone'
 
 class Customer < ActiveRecord::Base
+  # Objects of this ActiveRecord model class represent game center customers
+  # and keeps track of their personal information. These objects do NOT
+  # contain any information about the customer's login account, since
+  # only some customers will create a login--look in the User model for
+  # that information. They also do not contain dynamic information related
+  # to a customer's current visit to the cafe--look at the Player model
+  # for that information.
+  
   has_one    :player,           :dependent => true
   has_one    :photo,            :dependent => true
   has_one    :user,             :dependent => true

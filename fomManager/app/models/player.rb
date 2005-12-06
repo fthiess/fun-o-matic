@@ -1,4 +1,8 @@
 class Player < ActiveRecord::Base
+  # Objects of this ActiveRecord model class represent customers who are
+  # currently checked in at the cafe, and store dynamic information related
+  # to this specific visit.
+  
   belongs_to :customer
   belongs_to :payor, :class_name => "Customer", :foreign_key => "payor_id"
   
@@ -7,7 +11,7 @@ class Player < ActiveRecord::Base
 
   def time_left
     # Pseudo-attribute that calculates and returns the amount of time
-    # (in seconds) remaining in the account being charted to by a player
+    # (in seconds) remaining in the account being charged to by a player
     # (not necessarily the player's own account). Takes into account
     # any other players charging to that same account, too.
     balance = self.payor.time_balance

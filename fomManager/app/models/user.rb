@@ -1,6 +1,13 @@
 require "digest/sha1"
 
 class User < ActiveRecord::Base
+  # Objects of this ActiveRecord model class represent login accounts created
+  # by customers. Note that a specific customer might have just a login
+  # account (usually true only if they've never saved cafe carryover time),
+  # or just a regular customer account (if they've never created a login
+  # account), or both--in which case the customer's Customer object and
+  # User object will be linked together.
+  
 	set_primary_key 'user_id'    # See Rails Ticket #2447
   
   belongs_to :customer
