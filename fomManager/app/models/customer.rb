@@ -118,6 +118,21 @@ class Customer < ActiveRecord::Base
    return self.tag_names.join(' ')
 	end
 	
+	def total_time_remaining
+    # Pseudo-attribute that calculates and returns the amount of time
+    # (in seconds) remaining in a customer account. Takes into account
+    # any other players charging to that same account, too; the time
+    # returned is the total time remaining unused in the account.
+    # WORK NEEDED: factor common code out of Player.time_left
+    # and Customer.total_time_remaining.
+  	balance = self.time_balance
+    players = Player.find_all_by_payor_id(self.id)
+    players.each do |player|
+      used = Time.now - player.check_in_on
+      balance -= used
+    end
+    return balance
+  end
 	
 	private
 

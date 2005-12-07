@@ -11,18 +11,13 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
     o Transfer time from
     o Show
     o Add Time to
+    o Time balance correction
   - Administrators:
     o Ban/unban customer
     o Disable customer (probably no re-enable)
     o Change priviledge level
     o Merge from
-    o Time balance correction
-* Customer history display (for customers logging in to their account)
 * Customer "Change My Info" screen
-* Time balance display in customer list: is it correct? It should be based
-  on time_balance less time used any anyone who is checked in.
-* Flash display when customer is checked out shows payor's remaining time,
-  not theirs; is that what we want?
 
 
 BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
@@ -45,11 +40,6 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
   digits, which we later format using a helper method?
 * Modify error_messages_for to become error_messages_for_multiple; use it
   to display errors on login form.
-* History "Player" vs. "Payor" views is confusing. Maybe rename? Maybe use
-  tab appearance?
-* Consider reversing order of customer history displays--most recent first,
-  on top. That way the top (most recent) entries could be based on the current
-  balance, and are likely to be more accurate, rather than the other way around.
 * Figure out how to migrate current PHP-Nuke site to either a new CMS
   or to hack it to use fomManager for authentication and user management.
   CMS alternatives: Plone, or a very simple Rails CMS we would do ourselves.
@@ -61,6 +51,15 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
   Better to disallow it? Reset to zero? Or do it and carry over the deficit?
 * Paginate customer history displays
 * Factor time_left and total_time_remaining pseudo-attributes of Player model.
+* Customer history displays
+  o Consider reversing order of customer history displays--most recent first,
+    on top. That way the top (most recent) entries could be based on the current
+    balance, and are likely to be more accurate, rather than the other way
+    around.
+  o History "Player" vs. "Payor" views is confusing. Maybe rename? Maybe use
+    tab appearance?
+	o Customer history display (for customers logging in to their account)
+	o Change staff history hisplay; only show events affecting time balance.
 
 
 

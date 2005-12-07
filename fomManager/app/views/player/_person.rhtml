@@ -3,7 +3,7 @@
 <%# player_xx is a container holding an icon and player name that can be dragged %>
 <div class="players" id="player_<%= player.id %>" title="<%= player.icon_name %>"
      ondblclick="location.href='<%= url_for :controller => 'customer',
-                                            :action     => 'history_player',
+                                            :action     => 'show',
                                             :id         => player.customer.id %>'">
 	<%= image_tag 'person' %>
 	<%= player.customer.short_name %>

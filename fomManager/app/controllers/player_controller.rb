@@ -157,19 +157,16 @@ class PlayerController < ApplicationController
   def checkout
   	player_id = params[:id].split("_")[-1]
 		@player = Player.find(player_id)
+		payor = @player.payor
 		time_delta = @player.check_in_on - Time.now  # Negative means time used; had .int on Time.now, but doesn't work
-		@time_remaining = @player.payor.time_balance + time_delta
-		
-		# We have to calculate the time remaining to display now, before
-		# the Player object is destroyed at check-out.
-		total_time_remaining = @player.total_time_remaining
+		@time_remaining = payor.time_balance + time_delta
 		
     #if request.post? or @time_remaining < 5.minutes
     if true       # Temporary until we decide if we want to do check out xfers
       # It's either a POST or customers has nothing left to
       # transfer, so complete the checkout.
 		  @customer = @player.customer
-      @player.payor.update_attribute(:time_balance, @time_remaining)
+      payor.update_attribute(:time_balance, @time_remaining)
 
 		  journalize( @player, :entry_type         => 'check_out',
 		                       :time_balance_delta => time_delta,
@@ -178,6 +175,7 @@ class PlayerController < ApplicationController
 
 		  @player.destroy
 
+		  total_time_remaining = payor.total_time_remaining
 		  flash[:notice] = '%s checked out; time remaining in charged account: %s' %
 										   [ @customer.display_name,
 										     color_time(display_time(total_time_remaining), total_time_remaining) ]

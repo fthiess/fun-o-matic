@@ -17,6 +17,7 @@ class CustomerController < ApplicationController
   end
 
   def show
+    # Show customer information.
     @customer = Customer.find(params[:id])
     @user = @customer.user
   end

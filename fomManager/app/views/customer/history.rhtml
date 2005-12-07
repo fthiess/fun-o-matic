@@ -3,7 +3,10 @@
 
 Account Created on: <%= display_date(@customer.created_on) %><br />
 Website Registration on: <%= display_date(@customer.user.created_on) if @customer.has_user? %><br />
-Default Payor: <%= link_to @customer.default_payor.display_name, :action => 'history_payor', :id => @customer.default_payor %></td>
+<% total_time_remaining = @customer.total_time_remaining %>
+Own Account Current Balance: <%= color_time(display_time(total_time_remaining), total_time_remaining) %><br />
+Default Payor: <%= link_to @customer.default_payor.display_name, :action => 'history_payor', :id => @customer.default_payor %><br />
+
 <br /><br /><br />
 
 <%= link_to "Switch to #{@alt_view} View", :action => @alt_action, :id => @customer %><br />
