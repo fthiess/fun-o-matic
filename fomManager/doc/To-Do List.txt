@@ -60,6 +60,7 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 * What should we do if we try to check out someone who has negative time?
   Better to disallow it? Reset to zero? Or do it and carry over the deficit?
 * Paginate customer history displays
+* Factor time_left and total_time_remaining pseudo-attributes of Player model.
 
 
 
@@ -216,7 +217,8 @@ FOR FUTURE RELEASES
 * Use CAPTCHA for account creation; see http://rubyforge.org/projects/captcha
   and http://frankhale.org/CAPTCHA_RoR_Tutorial.html, or
   http://tagifieds.com/permatags/josh/ror-captcha-howto.
-* Consider moving to PostgreSQL
+* Consider moving to PostgreSQL; it reputedly has better write peformance,
+  may do better for an application like fomManager. Try some benchmarks?
 * Themes
 * Use Rico LiveGrid for transactions?
 * Optimize (I suspect we'd be suprised at the number of queries being made)
@@ -237,7 +239,8 @@ FOR FUTURE RELEASES
 * Integrate with Totals
 * Consider putting configuration and certain templates (for example for email)
   in a database, so basic parameters can be customized without needing to
-  edit the code.
+  edit the code. Look at using Rails' "Liquid" templates for this, at
+  http://home.leetsoft.com/liquid.
 * Implement and use Double Metaphone, replacing regular Metaphone. And/or,
   turn our phonetic matching code into a Rails plug-in.
 * Unique cafe identification: if we're going to do bar codes, part of the

@@ -160,6 +160,10 @@ class PlayerController < ApplicationController
 		time_delta = @player.check_in_on - Time.now  # Negative means time used; had .int on Time.now, but doesn't work
 		@time_remaining = @player.payor.time_balance + time_delta
 		
+		# We have to calculate the time remaining to display now, before
+		# the Player object is destroyed at check-out.
+		total_time_remaining = @player.total_time_remaining
+		
     #if request.post? or @time_remaining < 5.minutes
     if true       # Temporary until we decide if we want to do check out xfers
       # It's either a POST or customers has nothing left to
@@ -174,9 +178,9 @@ class PlayerController < ApplicationController
 
 		  @player.destroy
 
-		  flash[:notice] = 'Customer %s checked out; time remaining: %s' %
+		  flash[:notice] = '%s checked out; time remaining in charged account: %s' %
 										   [ @customer.display_name,
-										     color_time(display_time(@time_remaining), @time_remaining) ]
+										     color_time(display_time(total_time_remaining), total_time_remaining) ]
 		  flash[:notice_type] = 'done'
 		  if @customer.is_anonymous?
 		    @customer.update_attribute(:disabled_on, Time.now)
