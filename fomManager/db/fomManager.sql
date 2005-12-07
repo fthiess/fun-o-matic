@@ -3,7 +3,7 @@ MySQL Backup
 Source Host:           localhost
 Source Server Version: 4.1.13a-nt
 Source Database:       fommanager_dev
-Date:                  2005/12/01 21:30:25
+Date:                  2005/12/07 12:54:22
 */
 
 SET FOREIGN_KEY_CHECKS=0;
@@ -25,13 +25,22 @@ CREATE TABLE `customers` (
   `default_payor_id` int(11) default '0',
   `time_balance` int(11) NOT NULL default '0',
   `free_hour_used_on` datetime default NULL,
-  `street_address` varchar(30) default NULL,
+  `street_address_1` varchar(30) default NULL,
+  `street_address_2` varchar(30) default NULL,
   `city` varchar(30) default NULL,
-  `state` char(2) default NULL,
+  `state` varchar(30) default NULL,
   `zip` varchar(10) default NULL,
+  `country` varchar(30) default NULL,
   `telephone` varchar(15) default NULL,
   `school` varchar(20) default NULL,
   `grad_year` int(11) default NULL,
+  `website` varchar(50) default NULL,
+  `icq_account` varchar(30) default NULL,
+  `aim_account` varchar(30) default NULL,
+  `yim_account` varchar(30) default NULL,
+  `msnm_account` varchar(30) default NULL,
+  `jabber_account` varchar(30) default NULL,
+  `googletalk_account` varchar(30) default NULL,
   `comments` mediumtext,
   `created_on` datetime NOT NULL default '0000-00-00 00:00:00',
   `banned_on` datetime default NULL,

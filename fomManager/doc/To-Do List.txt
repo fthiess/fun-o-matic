@@ -60,6 +60,8 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
     tab appearance?
 	o Customer history display (for customers logging in to their account)
 	o Change staff history display; only show events affecting time balance.
+* Add supplementary information into Customer model: IM accounts, website,
+  etc.
 
 
 
@@ -260,6 +262,8 @@ FOR FUTURE RELEASES
   to change it without re-validating. But to do so gets really complicated.
   So, for now people must validate their address when creating a user account,
   but once created, they can change it to anything they want, valid or not.
+* Consider letting customers pick avatars, and use the avatar icons instead
+  of generic icons in the grid display.
 
 
   
