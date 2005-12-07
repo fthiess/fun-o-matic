@@ -35,9 +35,32 @@ class MemberController < ApplicationController
 
   def edit
     # Change account particulars
-    @customer = User.find(session[:user_id]).customer
+    @user = User.find(session[:user_id])
+    @customer = @user.customer
   end
 
   def update
+  	@user = User.find(params[:id])
+  	@customer = @user.customer
+    # This next isn't right--how do we validate BOTH models, and not let anything change
+    # if EITHER fails? Nested transactions?  How do you manually rollback a transaction?
+    # Besides, this is all unspeakably horrible--need to rethink!
+    success = false
+    if @customer.update_attributes(params[:customer])
+      if not @customer.user.nil?
+        if @customer.user.update_attributes(params[:user])
+          success = true
+        end
+        success = false
+      end
+			success = true
+    end
+    if success
+    	flash[:notice] = "Your information has been successfully updated."
+			flash[:notice_type] = 'done'
+			redirect_to session[:home]
+    else
+      render :action => 'edit'
+    end
   end
 end

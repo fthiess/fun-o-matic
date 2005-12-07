@@ -3,8 +3,9 @@ FOMMANAGER THINGS TO DO:
 
 BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 -----------------------
-* Customer show/edit don't check for multi-model errors correctly; if you
-  change user parameters, you don't get errors.
+* customer/show and customer/edit don't check for multi-model errors correctly;
+  if you change user parameters, you don't get errors. (See if this applies
+  to member/edit, too).
 * Revamp customer_select into action_select, and allow the following actions:
   - Staff:
     o Check-in
@@ -17,7 +18,6 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
     o Disable customer (probably no re-enable)
     o Change priviledge level
     o Merge from
-* Customer "Change My Info" screen
 
 
 BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
@@ -59,7 +59,7 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
   o History "Player" vs. "Payor" views is confusing. Maybe rename? Maybe use
     tab appearance?
 	o Customer history display (for customers logging in to their account)
-	o Change staff history hisplay; only show events affecting time balance.
+	o Change staff history display; only show events affecting time balance.
 
 
 
@@ -256,6 +256,10 @@ FOR FUTURE RELEASES
   Everything else is optional (discussion forums, photo gallery, event calendar)
 * For player times remaining shown on grid, consider using Javascript to
   make the times dynamically count down.
+* If customer wants to change their email address, they should NOT be able
+  to change it without re-validating. But to do so gets really complicated.
+  So, for now people must validate their address when creating a user account,
+  but once created, they can change it to anything they want, valid or not.
 
 
   

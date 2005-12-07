@@ -1,0 +1,44 @@
+<h1>Edit Member Information</h1>
+
+<p>You may edit your personal account information on this page. Change
+any items you wish to, then press the "Update" button at the bottom of
+the page.</p>
+
+<%= start_form_tag :action => 'update', :id => @user %>
+
+<%= error_messages_for 'customer' %>
+<%= error_messages_for 'user' %>
+
+<div class="entry"><label for="user_login_name">Login name</label><br />
+<%= text_field 'user', 'login_name' %></div><br />
+
+<div class="entry"><label for="user_email_address">Email address</label><br />
+<%= text_field 'user', 'email_address' %></div><br />
+
+<div class="entry"><label for="customer_street_address">Street address</label><br />
+<%= text_field 'customer', 'street_address' %></div>
+
+<div class="entry"><label for="customer_city">City</label><br />
+<%= text_field_with_auto_complete :customer, :city, {}, :skip_style => true %></div>
+
+<div class="entry"><label for="customer_state">State/Province</label><br />
+<%= text_field 'customer', 'state' %></div>
+
+<div class="entry"><label for="customer_zip">Zip</label><br />
+<%= text_field 'customer', 'zip' %></div><br />
+
+<div class="entry"><label for="customer_telephone">Telephone</label><br />
+<%= text_field 'customer', 'telephone' %></div><br />
+
+<div class="entry"><label for="customer_school">School</label><br />
+<%= text_field_with_auto_complete :customer, :school, {}, :skip_style => true %></div>
+
+<div class="entry"><label for="customer_grad_year">Grad year</label><br />
+<%= text_field 'customer', 'grad_year' %></div><br />
+
+<%= submit_tag "Update" %>
+<%= end_form_tag %>
+<%= focus 'customer_last_name' %>
+
+
+
