@@ -236,7 +236,7 @@ class PlayerController < ApplicationController
     if request.get?
       # Come here if it's a GET--just display the dialog page
       @customer = @player.customer   
-      @time_remaining = @player.total_time_remaining
+      @time_remaining = @customer.total_time_remaining
     else
       # Come here if it's a POST--go ahead and add the time
       
