@@ -3,9 +3,9 @@
 			render :partial => 'customer_select', :object => 'action_name'
 		where action_name is the action the selected customer id should be
 		POSTed to. %>
-<%= start_form_tag({:action=> customer_select},
-                   :name => 'searchForm',
-                   :onsubmit => "return false") %>
+<%= start_form_tag({:action   => customer_select},
+                    :name     => 'searchForm',
+                    :onsubmit => "return false") %>
   <p>Search by:</p>
 	<%# Is there a better way to attach labels to radio buttons? %>
 	<%= radio_button_tag :search_type, "login_name",

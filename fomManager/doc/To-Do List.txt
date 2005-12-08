@@ -18,22 +18,15 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
     o Disable customer (probably no re-enable)
     o Change priviledge level
     o Merge from
+* Convert player/add_time into customer/add_time
 
 
 BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 -------------------------------------------------------------
+* How do you convert an anonymous player into a regular customer?
 * Time rules: Give customer 1-5 minutes on either side of check-in/out,
   round times off to nearest 5 minutes.
 * Finish code to wire up bulk anonymous friend check-ins.
-* Admin interface:
-  - List customers with extra fields displayed
-  - Audit fomManager journal
-    o Check-ins / check-outs don't match
-    o transfer-ins / transfer-outs don't match
-    o computed balances don't match saved balances
-    o Archive journal and disabled customers
-  - Import accounts from CSV
-  - Change account balances
 * Check-in (and check-in anon) need to create TWO journal entries: one for
   checkin, one for add time.
 * How should telephone numbers be saved? Formatted, or just as strings of
@@ -49,9 +42,8 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 * If you try to check in someone who's already checked in, things break
 * What should we do if we try to check out someone who has negative time?
   Better to disallow it? Reset to zero? Or do it and carry over the deficit?
-* Paginate customer history displays
-* Factor time_left and total_time_remaining pseudo-attributes of Player model.
 * Customer history displays
+  o Paginate
   o Consider reversing order of customer history displays--most recent first,
     on top. That way the top (most recent) entries could be based on the current
     balance, and are likely to be more accurate, rather than the other way
@@ -60,13 +52,23 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
     tab appearance?
 	o Customer history display (for customers logging in to their account)
 	o Change staff history display; only show events affecting time balance.
-* Add supplementary information into Customer model: IM accounts, website,
-  etc.
+* Add supplementary information into customer info forms: IM accounts, website,
+  etc. (the necessary fields have already been added to Customer).
 
 
 
 AFTER 0.1 BETA RELEASE (Not needed before going live)
 -----------------------------------------------------
+* Admin interface:
+  - List customers with extra fields displayed
+  - Audit fomManager journal
+    o Check-ins / check-outs don't match
+    o transfer-ins / transfer-outs don't match
+    o computed balances don't match saved balances
+    o Archive journal and disabled customers
+  - Import accounts from CSV
+  - Change account balances
+* Factor time_left and total_time_remaining pseudo-attributes of Player model.
 * Spiff-up the menu across the top of the page; change it to a toolbar
   or tabs?
 * Factor out code in every layout that displays top-of-page menu.
@@ -102,6 +104,7 @@ AFTER 0.1 BETA RELEASE (Not needed before going live)
   both application.rb and application_helper.rb, because they are needed by
   BOTH controllers and views. How can avoid this duplication?
 * Make it look pretty: work on CSS.
+* Add cafe logo to appropriate pages
 
 
 
@@ -113,16 +116,18 @@ BEFORE 1.0 RELEASE (Released as public open source project)
   than every time it's read out and displayed. . . how do we do that?
 * Refactor add time
 * Tag searches
-* Check for standards validation
+* Check for standards validation on all pages.
 * Clean up user interfaces & CSS
 * Simple cash register: you enter hours and deal/rate, fomManager
   calculates cost for you and logs it.
 * Think through things like add_time/add_time_now et al; a better way?
-* Transaction protection
+* Transaction protection, where appropriate.
 * Should we allow nils in data fields in Customer?
 * Paginate account history.
 * Make sure no links cause destructive actions
-* Change templates to end most lines with -%> to clean up HTML output.
+* Change templates to end most lines with -%> to clean up HTML output. (or
+  change erb_trim_mode; see
+  http://railsexpress.de/blog/articles/2005/12/06/trim-your-output).
 * Consider changing GRID and STATION_INFO config to be in YAML
 * After resetting a password, the next time that user logs in they should be
   taken immediately to the change password page, with a flash that asks them
@@ -132,10 +137,8 @@ BEFORE 1.0 RELEASE (Released as public open source project)
   (so it can be used by controllers), and in users.rb (so it can be used
   in the User model). Is there a way to define it once so it can be used by
   both controllers and models?
-* Add cafe logo to appropriate pages
-* Add in IE7 hacks
+* Add in IE7 hacks to transparent PNGs, etc., work.
 * Logging
-* Add province, country, address2, etc. to customer creation pages.
 * Make sure we're using alt in image_tags, etc. for accessibility.
 * Is there a way to do a "database-down" check, so that if the DBMS is
   offline you can display a message to that effect, rather than dying?
@@ -229,9 +232,6 @@ FOR FUTURE RELEASES
 * Worry about an attacker resetting other people's passwords.
 * Consider a different type of history display, that combines check-in/check-outs
   and transfer-in/trasnfer-outs to just show visits, instead of journal entries.
-* I18n. Means using l8n of strings and Unicode (can we do it in Ruby?), as well
-  as variable (and multiple?) currencies, using config settings for time/money
-  displays, modify address/telephone info.
 * Allow arbitrary (non-grid) layouts of stations in game center.
 * Better algorithm for picking temporary passwords
   (look at http://sourceforge.net/projects/pwgen,
@@ -249,13 +249,6 @@ FOR FUTURE RELEASES
   part of a web services interface, too. The unique identification info
   would need to be combined with customer ID to create an ID code that
   couldn't be mistaken at another game center as being one of theirs.
-* Do a dirt-simple CMS in Rails, either as an interface to fomManager, or as a
-  standalone app, to replace PHP-Nuke. Functions needed:
-  - Login / user management (could be via fomManager web services)
-  - News stories; front page and archive
-  - Static content pages (prices, games, etc.)
-  - Syndication feeds
-  Everything else is optional (discussion forums, photo gallery, event calendar)
 * For player times remaining shown on grid, consider using Javascript to
   make the times dynamically count down.
 * If customer wants to change their email address, they should NOT be able
@@ -270,13 +263,17 @@ FOR FUTURE RELEASES
 FOR FAR FUTURE RELEASES:
 ------------------------
 * Multiple game centers
-
-
-
-FOMMANAGER KNOWN BUGS:
-----------------------
-* 
-
+* Multiple time zones
+* Do a dirt-simple CMS in Rails, either as an interface to fomManager, or as a
+  standalone app, to replace PHP-Nuke. Functions needed:
+  - Login / user management (could be via fomManager web services)
+  - News stories; front page and archive
+  - Static content pages (prices, games, etc.)
+  - Syndication feeds
+  Everything else is optional (discussion forums, photo gallery, event calendar)
+* I18n. Means using l8n of strings and Unicode (can we do it in Ruby?), as well
+  as variable (and multiple?) currencies, using config settings for time/money
+  displays, modify address/telephone info.
 
 
 Notes:

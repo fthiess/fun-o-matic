@@ -1,7 +1,8 @@
 <h1>Customer Check-In</h1>
 
 Customer: <%= @customer.display_name %><br />
-Time Balance: <%= color_time(display_time(@customer.default_payor.time_balance), @customer.default_payor.time_balance) %><br /><br />
+<% time_remaining = @customer.default_payor.total_time_remaining %>
+Default Payor's Time Balance: <%= color_time(display_time(time_remaining), time_remaining) %><br /><br />
 
 Time used will be charged to: 
 <%= text_field_tag 'payor_name',

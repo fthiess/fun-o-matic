@@ -33,7 +33,7 @@ class PlayerController < ApplicationController
     # Create a hash that lets us index players by the station they are on
     @seat = {}
     @no_station = []
-    Player.find(:all).each do |player|
+    Player.find_all.each do |player|
       if player.station == 0
         @no_station << player
       else
@@ -44,15 +44,53 @@ class PlayerController < ApplicationController
   end
 
   def render_player
+    # Called via AJAX to re-render a player into a grid cell after they move.
     player = Player.find(params[:id])
     render :partial => 'person', :locals => { :player => player }
   end
   
+  
+  ###################################################################
+	# Action Select methods (experimental)
+  
+	def action_select
+		@priviledge_level = session[:priviledge_level]
+  	return if request.get?
+
+		# POST
+		# WORK NEEDED: Not happy with how this is coded; if you change the
+		# button label in the view, this breaks because it relies on the text
+		# in the button being sent back. Maybe better to set up something
+		# like a dispatch table that is shared by the view and the controller?
+		method = params[:commit]
+		id = params[:id]
+		if not id
+			flash[:notice] = "No customer selected."
+			flash[:notice_type] = 'failed'
+			render :action => 'action_select'
+		else
+			@customer = Customer.find(id)
+    	
+			if method == 'Check-In'
+				render :action => 'checkin_form'  # Would rather use redirect_to
+			elsif method == 'Show'
+        redirect_to :controller => 'customer', :action => 'show', :id => id
+			elsif method == 'Add Time'
+			elsif method == 'Transfer'
+			elsif method == 'Correct Balance'
+			elsif method == 'Merge'
+			elsif method == 'Priviledges'
+			elsif method == 'Ban'
+			elsif method == 'Delete'
+			else
+				flash[:notice] = "Invalid action: #{method}"
+				flash[:notice_type] = 'failed'
+			end
+		end
+	end
+  
 	###################################################################
 	# Check-in methods
-	
-	def action_select
-	end
 	
 	def checkin_select
 		# Just render checkin_select if accessed via GET
@@ -198,7 +236,7 @@ class PlayerController < ApplicationController
     if request.get?
       # Come here if it's a GET--just display the dialog page
       @customer = @player.customer   
-      @time_remaining = @player.payor.time_balance - (Time.now - @player.check_in_on)
+      @time_remaining = @player.total_time_remaining
     else
       # Come here if it's a POST--go ahead and add the time
       

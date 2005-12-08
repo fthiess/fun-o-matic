@@ -2,4 +2,50 @@
 
 <p>Select customer:</p>
 
-<%= customer_select 'checkin_action', 'this.form.submit()' %>
+<%= start_form_tag({:action => 'action_select'},
+                    :name   => 'searchForm') %>
+  <p>Search by:</p>
+	<%# Is there a better way to attach labels to radio buttons? %>
+	<%= radio_button_tag :search_type, "login_name",
+                       'checked',
+                       :onchange => "clearAndFocus('name')" %>Login Name<br />
+	<%= radio_button_tag :search_type, "last_name",
+                       false,
+                       :onchange => "clearAndFocus('name')" %>Last Name<br />
+  <%= radio_button_tag :search_type, "first_name",
+                       false,
+                       :onchange => "clearAndFocus('name')" %>First Name<br />
+	<%= radio_button_tag :search_type, "tags",
+                       false,
+                       :onchange => "clearAndFocus('name')" %>Tags<br />
+	<br />
+	<div class="entry"><label for="name">Search for</label><br />
+	<%= text_field_tag :name %></div><br />
+	<div style="height:40px;padding-top:10px;">
+	  <p id="indicator" style="display:none;margin-top:0px;"><%= image_tag "indicator.gif" %> Updating...</p>
+	</div>
+	<%= observe_field :name,
+	                  :frequency => 0.5,
+	                  :with      => "'name='+$('name').value+'&'+
+                                   'search_type='+getCheckedValue(document.searchForm.search_type)",
+	                  :update    => :id,
+	                  :url       => {:controller => 'player', :action => :auto_customer_search },
+                    :loading  => "appear('indicator')",
+                    :complete => "fade('indicator')" %>
+	<%= select_tag "id", {}, :size => 10 %>
+	<br /><br />
+	<p>Select action to take with selected customer:</p>
+	<%= submit_tag "Check-In" %>
+	<%= submit_tag "Show" %>
+	<%= submit_tag "Add Time" %>
+	<%= submit_tag "Transfer", :disabled => true %>
+	<%= submit_tag "Correct Balance", :disabled => true %>
+	<br /><br />
+	<% if @priviledge_level > 20 %>
+		<%= submit_tag "Merge", :disabled => true %>
+		<%= submit_tag "Priviledges", :disabled => true %>
+		<%= submit_tag "Ban", :onclick => "return confirm('Are you sure?');", :disabled => true %>
+		<%= submit_tag "Delete", :onclick => "return confirm('Are you sure? This action cannot be reversed!');", :disabled => true %>
+	<% end %>
+<%= end_form_tag %>
+<%= focus :name %>
