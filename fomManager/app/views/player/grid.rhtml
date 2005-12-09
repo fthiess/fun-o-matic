@@ -67,7 +67,8 @@ on each drop_receiving_element, instead. %>
 			:accept     => "players",
 			:hoverclass => "noStationBin-active",
       :onDrop     => "function(element){location.href = \"" +
-                     url_for(:action => 'add_time') + "/\" + encodeURIComponent(element.id)}" %>
+                     url_for(:controller => 'customer', :action => 'add_time') +
+                     "/\" + encodeURIComponent(element.id)}" %>
 
 <%= image_tag "show", :id => 'showBin' %>
 <%= drop_receiving_element "showBin", 

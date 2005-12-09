@@ -1,9 +1,9 @@
 /*
 MySQL Backup
-Source Host:           localhost
-Source Server Version: 4.1.13a-nt
+Source Host:           dewey.cyberscapearena.net
+Source Server Version: 4.1.14
 Source Database:       fommanager_dev
-Date:                  2005/12/07 12:54:22
+Date:                  2005/12/09 11:12:33
 */
 
 SET FOREIGN_KEY_CHECKS=0;
@@ -66,8 +66,8 @@ CREATE TABLE `journal` (
   `payor_id` int(11) NOT NULL default '0',
   `entry_type` varchar(10) NOT NULL default '',
   `time_balance_delta` int(11) default '0',
-  `old_station` int(11) NOT NULL default '0',
-  `new_station` int(11) NOT NULL default '0',
+  `old_station` int(11) default '0',
+  `new_station` int(11) default '0',
   `employee_id` int(11) NOT NULL default '0',
   `comments` mediumtext,
   PRIMARY KEY  (`id`),

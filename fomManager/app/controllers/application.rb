@@ -99,7 +99,53 @@ class ApplicationController < ActionController::Base
 		return if date.nil?
 		return date.strftime("%Y-%b-%d %a %I:%M%p")
 	end
+	
+	###################################################################
+	# The "journalize" method was originally in the Player controller. When
+	# add_time was moved from Player to Customer, it was moved here, so
+	# both controllers could use it. It was then split in two temporarily
+	# to facilitate getting the moved add_time action to work. We need
+	# to refactor this back into a single method.
+	
+	def journalize_player(player, options={})
+	  # Creates a journal entry
+	  options.reverse_merge! :entry_type         => 'NOT SET',
+	                         :customer_id        => player.customer_id,
+	                         :payor_id           => player.payor_id,
+                           :employee_id        => session[:user_id],
+                           :time_balance_delta => 0,
+                           :old_station        => player.station,
+                           :new_station        => player.station,
+                           :comments           => nil
+
+    entry = JournalEntry.new(options)
+		entry.save
+	end
+	
+	def journalize_customer(customer, options={})
+	  # Creates a journal entry
+	  options.reverse_merge! :entry_type         => 'NOT SET',
+	                         :customer_id        => customer.id,
+	                         :payor_id           => customer.id,
+                           :employee_id        => session[:user_id],
+                           :time_balance_delta => 0,
+                           :old_station        => nil,
+                           :new_station        => nil,
+                           :comments           => nil
+
+    entry = JournalEntry.new(options)
+		entry.save
+	end
   
+	###################################################################
+	
+	def get_time_to_add
+    # Returns time, entered on form in hours and minutes, converted into seconds.
+    hours = params[:date][:hour].to_i
+    minutes = params[:date][:minute].to_i
+    return 3600 * hours + 60 * minutes
+  end
+	
   ###################################################################
   
   def random_string( length, alphabet = RANDOM_ALPHABET )

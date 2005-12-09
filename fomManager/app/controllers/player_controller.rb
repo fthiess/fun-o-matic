@@ -64,7 +64,7 @@ class PlayerController < ApplicationController
 		# like a dispatch table that is shared by the view and the controller?
 		method = params[:commit]
 		id = params[:id]
-		if not id
+		if id.blank?
 			flash[:notice] = "No customer selected."
 			flash[:notice_type] = 'failed'
 			render :action => 'action_select'
@@ -76,6 +76,7 @@ class PlayerController < ApplicationController
 			elsif method == 'Show'
         redirect_to :controller => 'customer', :action => 'show', :id => id
 			elsif method == 'Add Time'
+        redirect_to :controller => 'customer', :action => 'add_time', :id => id
 			elsif method == 'Transfer'
 			elsif method == 'Correct Balance'
 			elsif method == 'Merge'
@@ -135,9 +136,9 @@ class PlayerController < ApplicationController
         end
 
         # This creates a journal entry at check-in, even if we're not adding time
-			  journalize( @player, :entry_type         => 'check_in',
-    	                       :time_balance_delta => time_delta,
-		                         :comments           => params[:player][:comments] )  # Player comments at check-in
+			  journalize_player( @player, :entry_type         => 'check_in',
+    	                              :time_balance_delta => time_delta,
+		                                :comments           => params[:player][:comments] )  # Player comments at check-in
     
 			  flash[:notice] ="Customer #{@customer.display_name} checked in."
 			  flash[:notice_type] = 'done'
@@ -180,9 +181,9 @@ class PlayerController < ApplicationController
       end
 
       # This creates a journal entry at check-in, even if we're not adding time
-    	journalize( @player, :entry_type         => 'check_in',
-    	                     :time_balance_delta => time_delta,
-		                       :comments           =>  params[:player][:comments] )  # Player comments at check-in
+    	journalize_player( @player, :entry_type         => 'check_in',
+    	                            :time_balance_delta => time_delta,
+		                              :comments           =>  params[:player][:comments] )  # Player comments at check-in
     	
 			flash[:notice] ="Anonymous customer #{@customer.display_name} checked in."
 			flash[:notice_type] = 'done'
@@ -206,10 +207,10 @@ class PlayerController < ApplicationController
 		  @customer = @player.customer
       payor.update_attribute(:time_balance, @time_remaining)
 
-		  journalize( @player, :entry_type         => 'check_out',
-		                       :time_balance_delta => time_delta,
-		                       :new_station        => 0,
-		                       :comments           => @player.comments )
+		  journalize_player( @player, :entry_type         => 'check_out',
+		                              :time_balance_delta => time_delta,
+		                              :new_station        => 0,
+		                              :comments           => @player.comments )
 
 		  @player.destroy
 
@@ -227,37 +228,37 @@ class PlayerController < ApplicationController
 
 	###################################################################
 	
-  def add_time
-    # We can be called normally ("add_time/17"), or by Javascript on the
-    # grid ("add_time/player_17"), so this turns everything into a player id
-    player_id = params[:id].split("_")[-1]
-    @player = Player.find(player_id)
+  #def add_time
+    ## We can be called normally ("add_time/17"), or by Javascript on the
+    ## grid ("add_time/player_17"), so this turns everything into a player id
+    #player_id = params[:id].split("_")[-1]
+    #@player = Player.find(player_id)
     
-    if request.get?
-      # Come here if it's a GET--just display the dialog page
-      @customer = @player.customer   
-      @time_remaining = @customer.total_time_remaining
-    else
-      # Come here if it's a POST--go ahead and add the time
+    #if request.get?
+      ## Come here if it's a GET--just display the dialog page
+      #@customer = @player.customer   
+      #@time_remaining = @customer.total_time_remaining
+    #else
+      ## Come here if it's a POST--go ahead and add the time
       
-      # Should we change player comments?
+      ## Should we change player comments?
     
-		  # If the customer added time to their account, journal it and add to account
-		  time_delta = get_time_to_add()
-		  if time_delta != 0
-			  @player.payor.time_balance += time_delta
-			  @player.payor.save
+		  ## If the customer added time to their account, journal it and add to account
+		  #time_delta = get_time_to_add()
+		  #if time_delta != 0
+			  #@player.payor.time_balance += time_delta
+			  #@player.payor.save
 
-			  journalize( @player, :entry_type         => 'add_time',
-		                         :time_balance_delta => time_delta,
-		                         :comments           => params[:player][:comments] )
+			  #journalize( @player, :entry_type         => 'add_time',
+		                         #:time_balance_delta => time_delta,
+		                         #:comments           => params[:player][:comments] )
 
-			  flash[:notice] =  "Time added to account of #{@player.payor.display_name}."
-			  flash[:notice_type] = 'done'
-        redirect_to grid_url
-      end
-		end
-  end
+			  #flash[:notice] =  "Time added to account of #{@player.payor.display_name}."
+			  #flash[:notice_type] = 'done'
+        #redirect_to grid_url
+      #end
+		#end
+  #end
   
   ###################################################################
 
@@ -363,9 +364,9 @@ class PlayerController < ApplicationController
       occupant = Player.find_by_station(end_station)
       if occupant
         occupant.update_attributes(:station => 0)
-				journalize( occupant, :entry_type  => 'move',
-									            :old_station => end_station,
-									            :new_station => 0 )
+				journalize_player( occupant, :entry_type  => 'move',
+									                   :old_station => end_station,
+									                   :new_station => 0 )
       end
     end
 
@@ -373,9 +374,9 @@ class PlayerController < ApplicationController
     player.update_attributes(:station => end_station)
 
     # Journal the change
-		journalize( player, :entry_type  => 'move',
-		                    :old_station => start_station,
-		                    :new_station => end_station )
+		journalize_player( player, :entry_type  => 'move',
+		                           :old_station => start_station,
+		                           :new_station => end_station )
 		
     # Determine the correct partial template to send back to the AJAX requestor and send it
     if end_station == 0
@@ -387,34 +388,6 @@ class PlayerController < ApplicationController
                                                      :bumped => occupant }
     end
   end
-
-  
-  ###################################################################
-  # Utility methods
-  
-  private
-
-  def get_time_to_add
-    # Returns time, entered on form in hours and minutes, converted into seconds.
-    hours = @params[:date][:hour].to_i
-    minutes = @params[:date][:minute].to_i
-    return 3600 * hours + 60 * minutes
-  end
-
-	def journalize(player, options={})
-	  # Creates a journal entry
-	  options.reverse_merge! :entry_type         => 'NOT SET',
-	                         :customer_id        => player.customer_id,
-	                         :payor_id           => player.payor_id,
-                           :employee_id        => session[:user_id],
-                           :time_balance_delta => 0,
-                           :old_station        => player.station,
-                           :new_station        => player.station,
-                           :comments           => nil
-
-    entry = JournalEntry.new(options)
-		entry.save
-	end
   
 end
 

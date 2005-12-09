@@ -103,6 +103,49 @@ class CustomerController < ApplicationController
       render :action => 'edit'
     end
   end
+  
+  ###################################################################
+	
+  def add_time
+    # We can be called normally ("add_time/5") to add time to a given
+    # customer ID, or by Javascript on the grid ("add_time/player_17") to
+    # add time to a player ID.
+    if params[:id].starts_with?('player_')
+      # Adding time to a player's payor's account
+    	player_id = params[:id].split("_")[-1]
+    	@player = Player.find(player_id)
+    	@customer = @player.customer
+    	@payor = @player.payor   # Add time to designated payor
+    	@time_remaining = @payor.total_time_remaining
+    else
+      # Adding time to a customer's own account
+      @customer = Customer.find(params[:id])
+      @payor = @customer       # Add time to own account (is this what we want?)
+      @time_remaining = @customer.total_time_remaining
+    end
+
+    if request.post?
+      # Come here if it's a POST--go ahead and add the time; if it was a
+      # GET, just drop through and display the form
+      
+      # Should we change player comments?
+    
+		  # If the customer added time to their account, journal it and add to account
+		  time_delta = get_time_to_add()
+		  if time_delta != 0
+			  @payor.time_balance += time_delta
+			  @payor.save
+
+			  journalize_customer( @customer, :entry_type         => 'add_time',
+		                                    :time_balance_delta => time_delta,
+		                                    :comments           => params[:player][:comments] )
+
+			  flash[:notice] =  "Time added to account of #{@payor.display_name}."
+			  flash[:notice_type] = 'done'
+        redirect_to grid_url
+      end
+		end
+  end
 
   ###################################################################
   
@@ -121,5 +164,5 @@ class CustomerController < ApplicationController
   auto_complete_for :customer, :city
   auto_complete_for :customer, :school
 
-
+  
 end

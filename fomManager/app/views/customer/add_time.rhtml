@@ -1,9 +1,10 @@
 <h1>Add Time to a Customer Account</h1>
 
 <p>Customer: <%= @customer.display_name %></p>
+<p>Account to add time to: <%= @payor.display_name %></p>
 <p>Current Time Remaining: <%=color_time(display_time(@time_remaining), @time_remaining) %></p>
 
-<%= start_form_tag :action => 'add_time', :id => @player %>
+<%= start_form_tag :action => 'add_time', :id => @customer %>
 		<div class="entry"><label>Time to add to account</label><br />
 		<%= select_hour 0 %> : <%= select_minute 0, :minute_step => 15 %></div>
 		<div class="entry">
