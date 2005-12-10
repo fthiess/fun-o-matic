@@ -6,19 +6,8 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 * customer/show and customer/edit don't check for multi-model errors correctly;
   if you change user parameters, you don't get errors. (See if this applies
   to member/edit, too).
-* Revamp customer_select into action_select, and allow the following actions:
-  - Staff:
-    o Check-in
-    o Transfer time from
-    o Show
-    o Add Time to
-    o Time balance correction
-  - Administrators:
-    o Ban/unban customer
-    o Disable customer (probably no re-enable)
-    o Change priviledge level
-    o Merge from
-* Convert player/add_time into customer/add_time
+* Finish action_select functions.
+
 
 
 BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
@@ -105,6 +94,10 @@ AFTER 0.1 BETA RELEASE (Not needed before going live)
   BOTH controllers and views. How can avoid this duplication?
 * Make it look pretty: work on CSS.
 * Add cafe logo to appropriate pages
+* When changing the account a player will charge to, it would be nice to
+  display the balance in the new account.
+* There ought to be a way to change the account a player is charging to
+  without checking them out first--a real-time way to do it from the grid.
 
 
 
