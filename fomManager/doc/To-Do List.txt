@@ -7,6 +7,7 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
   if you change user parameters, you don't get errors. (See if this applies
   to member/edit, too).
 * Finish action_select functions.
+* Finish code to wire up bulk anonymous friend check-ins.
 
 
 
@@ -15,18 +16,12 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 * How do you convert an anonymous player into a regular customer?
 * Time rules: Give customer 1-5 minutes on either side of check-in/out,
   round times off to nearest 5 minutes.
-* Finish code to wire up bulk anonymous friend check-ins.
 * Check-in (and check-in anon) need to create TWO journal entries: one for
-  checkin, one for add time.
+  checkin, one for add time (or do they?).
 * How should telephone numbers be saved? Formatted, or just as strings of
   digits, which we later format using a helper method?
 * Modify error_messages_for to become error_messages_for_multiple; use it
   to display errors on login form.
-* Figure out how to migrate current PHP-Nuke site to either a new CMS
-  or to hack it to use fomManager for authentication and user management.
-  CMS alternatives: Plone, or a very simple Rails CMS we would do ourselves.
-  Hacking PHP-Nuke: modify modules/Your_Account to do a web services query
-  to fomManager for authentication.
 * Set up schema migrations.
 * If you try to check in someone who's already checked in, things break
 * What should we do if we try to check out someone who has negative time?
@@ -48,6 +43,11 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 
 AFTER 0.1 BETA RELEASE (Not needed before going live)
 -----------------------------------------------------
+* Figure out how to migrate current PHP-Nuke site to either a new CMS
+  or to hack it to use fomManager for authentication and user management.
+  CMS alternatives: Plone, or a very simple Rails CMS we would do ourselves.
+  Hacking PHP-Nuke: modify modules/Your_Account to do a web services query
+  to fomManager for authentication.
 * Admin interface:
   - List customers with extra fields displayed
   - Audit fomManager journal
@@ -108,15 +108,12 @@ BEFORE 1.0 RELEASE (Released as public open source project)
   And: it generally would be better to escape text once, when it's saved, rather
   than every time it's read out and displayed. . . how do we do that?
 * Refactor add time
-* Tag searches
 * Check for standards validation on all pages.
-* Clean up user interfaces & CSS
 * Simple cash register: you enter hours and deal/rate, fomManager
   calculates cost for you and logs it.
 * Think through things like add_time/add_time_now et al; a better way?
 * Transaction protection, where appropriate.
 * Should we allow nils in data fields in Customer?
-* Paginate account history.
 * Make sure no links cause destructive actions
 * Change templates to end most lines with -%> to clean up HTML output. (or
   change erb_trim_mode; see
