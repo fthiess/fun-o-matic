@@ -63,4 +63,12 @@ class MemberController < ApplicationController
       render :action => 'edit'
     end
   end
+
+
+	###################################################################
+  # AJAX methods -- called from inside of webpages
+
+  auto_complete_for :customer, :city
+  auto_complete_for :customer, :school
+  
 end
