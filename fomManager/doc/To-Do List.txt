@@ -9,10 +9,13 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 * Finish action_select functions.
 * Finish code to wire up bulk anonymous friend check-ins.
 * Correct spelling of "privilege".
+* Is there a way to customize the "Rails Error" page?
 
 
 BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 -------------------------------------------------------------
+* fomManager on Dewey seems to quietly die overnight, with no usage and no
+  errors in logs--what's going on?
 * How do you convert an anonymous player into a regular customer?
 * Time rules: Give customer 1-5 minutes on either side of check-in/out,
   round times off to nearest 5 minutes.
@@ -37,6 +40,8 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
 	o Customer history display (for customers logging in to their account)
 	o Change staff history display; only show events affecting time balance.
 * Validations for IM addresses, website fields in Customer model.
+* Comments shown in customer/list should be truncated; if someone wants to
+  see the whole thing, they can click "Show".
 
 
 
@@ -127,7 +132,9 @@ BEFORE 1.0 RELEASE (Released as public open source project)
   (so it can be used by controllers), and in users.rb (so it can be used
   in the User model). Is there a way to define it once so it can be used by
   both controllers and models?
-* Add in IE7 hacks to transparent PNGs, etc., work.
+* Add in IE7 hacks to transparent PNGs, etc., work. Or at least a warning
+  to browsers that aren't standards-compliant (incl. cookies & Javascript)
+  cf. http://www.4guysfromrolla.com/webtech/082400-1.shtml.
 * Logging
 * Make sure we're using alt in image_tags, etc. for accessibility.
 * Is there a way to do a "database-down" check, so that if the DBMS is

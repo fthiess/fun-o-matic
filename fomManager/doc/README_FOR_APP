@@ -6,8 +6,12 @@ edit the file to set the correct database access information.
 
 Dependencies:
 * Gem acts_as_taggable
-* us_state_select plugin from
-  http://techno-weenie.net/svn/projects/plugins/us_states/
+
 * asset_timestamping plugin from
   http://svn.aviditybytes.com/rails/plugins/asset_timestamping
+
 * metaphone.rb from http://raa.ruby-lang.org/project/metaphone/
+
+We were using, but backed out of:
+* us_state_select plugin from
+  http://techno-weenie.net/svn/projects/plugins/us_states/

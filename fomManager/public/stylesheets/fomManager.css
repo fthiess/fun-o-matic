@@ -42,6 +42,10 @@ input:focus, textarea:focus {
 	border-color: #C68040;
 }
 
+select {
+	text-transform: none;
+}
+
 /* Formatting for alternate rows of tables */
 
 .odd {
