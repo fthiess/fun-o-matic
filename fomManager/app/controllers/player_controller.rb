@@ -54,7 +54,7 @@ class PlayerController < ApplicationController
 	# Action Select methods (experimental)
   
 	def action_select
-		@priviledge_level = session[:priviledge_level]
+		@privilege_level = session[:privilege_level]
   	return if request.get?
 
 		# POST
@@ -80,8 +80,8 @@ class PlayerController < ApplicationController
 			elsif method == 'Transfer'
 			elsif method == 'Correct Balance'
 			elsif method == 'Merge'
-			elsif method == 'Priviledges'
-				redirect_to :controller => 'admin', :action => 'change_priviledge', :id => id
+			elsif method == 'Privileges'
+				redirect_to :controller => 'admin', :action => 'change_privilege', :id => id
 			elsif method == 'Ban'
 			elsif method == 'Delete'
 			else

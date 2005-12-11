@@ -26,10 +26,10 @@ class AuthController < ApplicationController
 		    
 		      # Establish "home" page and menu based on authority level
 		      # WORK NEEDED: This ought to be configured from environment.rb
-		      session[:priviledge_level] = @user.priviledge_level
-		      if @user.priviledge_level < 20      # User is a member
+		      session[:privilege_level] = @user.privilege_level
+		      if @user.privilege_level < 20      # User is a member
 		        session[:home] = {:controller => 'member'}
-				  elsif @user.priviledge_level < 30   # User is an employee
+				  elsif @user.privilege_level < 30   # User is an employee
 				    session[:home] = {:controller => 'player', :action => 'grid'}
 				  else                               # User is a manager
 				    session[:home] = {:controller => 'player', :action => 'grid'}

@@ -16,7 +16,7 @@
 
 <%# This is kind of crude; is there a better way? %>
 | 
-<% for item in MENUS[session[:priviledge_level]] %>
+<% for item in MENUS[session[:privilege_level]] %>
 <%= link_to item[0], item[1] %> | 
 <% end %>
 

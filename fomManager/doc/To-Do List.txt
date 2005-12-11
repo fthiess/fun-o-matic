@@ -6,9 +6,13 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 * customer/show and customer/edit don't check for multi-model errors correctly;
   if you change user parameters, you don't get errors. (See if this applies
   to member/edit, too).
-* Finish action_select functions.
+* Finish action_select functions:
+  o Transfer
+  o Correct Balance
+  o Merge
+  o Ban
+  o Delete
 * Finish code to wire up bulk anonymous friend check-ins.
-* Correct spelling of "privilege".
 * Is there a way to customize the "Rails Error" page?
 
 
@@ -81,9 +85,9 @@ AFTER 0.1 BETA RELEASE (Not needed before going live)
 * Resize photos to standard dimensions (maybe just specify size in HTML?)
 * Customer.photo_image_tag should add the asset_timestamping feature; it
   can't just use image_tag because that's not available in a model.
-* Sort out how priviledge levels, home page, and menus should work. Right
-  now, we sometimes check User.find_by_id(session[:user_id]).priviledge_level,
-  and sometimes session[:priviledge_level].
+* Sort out how privilege levels, home page, and menus should work. Right
+  now, we sometimes check User.find_by_id(session[:user_id]).privilege_level,
+  and sometimes session[:privilege_level].
 * Photos are stored in a separate table so they don't have to be fetched every
   time we fetch a customer record. . . but they seem to be fetched every
   time, anyway.  Why?
@@ -257,8 +261,8 @@ FOR FUTURE RELEASES
 * Record reservations--for example, birthday parties--and stop allowing new
   check-ins if doing so would result in not enough PCs being available to
   meet reservation requirements.
-* Should we get rid of admin/change_priviledge and just put the selector
-  for priviledge level on the customer/edit page if the user's priviledge
+* Should we get rid of admin/change_privilege and just put the selector
+  for privilege level on the customer/edit page if the user's privilege
   is high enough?
 
 

@@ -143,16 +143,16 @@ UNSUBSCRIBE_SALT      = 'CHANGE_ME'  # Something random, but unchanging
 
 GRID_REFRESH = 5.minutes  # How frequently grid display will auto-refresh
 
-# Mapping between names of priviledge levels and the numeric encodings used
+# Mapping between names of privilege levels and the numeric encodings used
 # to represent them
-PRIVILEDGE_LEVELS = {
+PRIVILEGE_LEVELS = {
   10 => 'Cust',
   20 => 'Staff',
   30 => 'Mgr',
 }
 
 # Menus displayed across the top of each page; the keys in this hash are
-# the priviledge level for which each menu will be displayed. The arrays for
+# the privilege level for which each menu will be displayed. The arrays for
 # each menu item are the parameters that will be fed to the link_to helper.
 MENUS = {
   10 => [['Home', {:controller => 'member'}],

@@ -21,7 +21,7 @@ class ApplicationController < ActionController::Base
     authorize(30)
   end
 
-  def authorize(min_priviledge)
+  def authorize(min_privilege)
     purge_expired_sessions
     # Check that user is logged in
 		unless session[:user_id]
@@ -35,10 +35,10 @@ class ApplicationController < ActionController::Base
       return false
     end
 
-    # Check that user has sufficient priviledge level
+    # Check that user has sufficient privilege level
     user = User.find(session[:user_id])
-    unless user and user.priviledge_level >= min_priviledge
-      flash[:notice] = 'You have insufficient priviledges to access that page'
+    unless user and user.privilege_level >= min_privilege
+      flash[:notice] = 'You have insufficient privileges to access that page'
       flash[:notice_type] = 'failed'
       redirect_to(:controller => 'auth', :action => 'auth_failure')
       return false

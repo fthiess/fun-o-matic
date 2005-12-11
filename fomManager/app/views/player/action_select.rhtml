@@ -41,9 +41,9 @@
 	<%= submit_tag "Transfer", :disabled => true %>
 	<%= submit_tag "Correct Balance", :disabled => true %>
 	<br /><br />
-	<% if @priviledge_level > 20 %>
+	<% if @privilege_level > 20 %>
 		<%= submit_tag "Merge", :disabled => true %>
-		<%= submit_tag "Priviledges" %>
+		<%= submit_tag "Privileges" %>
 		<%= submit_tag "Ban", :onclick => "return confirm('Are you sure?');", :disabled => true %>
 		<%= submit_tag "Delete", :onclick => "return confirm('Are you sure? This action cannot be reversed!');", :disabled => true %>
 	<% end %>

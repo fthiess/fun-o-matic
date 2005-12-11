@@ -1,9 +1,9 @@
 /*
 MySQL Backup
-Source Host:           dewey.cyberscapearena.net
-Source Server Version: 4.1.14
+Source Host:           localhost
+Source Server Version: 4.1.13a-nt
 Source Database:       fommanager_dev
-Date:                  2005/12/09 11:12:33
+Date:                  2005/12/11 16:54:23
 */
 
 SET FOREIGN_KEY_CHECKS=0;
@@ -179,7 +179,7 @@ CREATE TABLE `users` (
   `login_name` varchar(15) NOT NULL default '',
   `password_salt` varchar(50) NOT NULL default '',
   `password_hash` varchar(50) NOT NULL default '',
-  `priviledge_level` int(11) NOT NULL default '10',
+  `privilege_level` int(11) NOT NULL default '10',
   `email_address` varchar(40) NOT NULL default '',
   `activation_code` varchar(50) default NULL COMMENT 'Code to activate if not activated; NULL otherwise',
   `created_on` datetime NOT NULL default '0000-00-00 00:00:00' COMMENT 'Also known as "registration date"',
