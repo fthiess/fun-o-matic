@@ -8,7 +8,7 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
   to member/edit, too).
 * Finish action_select functions.
 * Finish code to wire up bulk anonymous friend check-ins.
-
+* Correct spelling of "privilege".
 
 
 BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
