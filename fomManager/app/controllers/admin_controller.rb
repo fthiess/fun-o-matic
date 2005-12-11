@@ -5,49 +5,21 @@ class AdminController < ApplicationController
 
 	before_filter :authorize_manager
 	
-  def index
-    list
-    render :action => 'list'
-  end
-
-  def list
-    @employee_pages, @employees = paginate :users, :per_page => 10
-  end
-
-  def show
-    @employee = Employee.find(params[:id])
-  end
-
-  def new
-    @employee = Employee.new
-  end
-
-  def create
-    @employee = Employee.new(params[:employee])
-    if @employee.save
-      flash[:notice] = 'Employee was successfully created.'
-      redirect_to :action => 'list'
-    else
-      render :action => 'new'
+	def change_priviledge
+    @customer = Customer.find(params[:id])
+    @user = @customer.user
+    if request.post?
+      @user.priviledge_level = params[:user][:priviledge_level]  # Protected from bulk operations
+      if @user.save
+    	  flash[:notice] = "#{@customer.display_name} priviledge successfully changed."
+			  flash[:notice_type] = 'done'
+			  redirect_to :grid_url
+      else
+        # Not sure how you could get here, but just in case. . .
+      	flash[:notice] = "Priviledge change failed."
+			  flash[:notice_type] = 'failed'
+      end
     end
   end
-
-  def edit
-    @employee = Employee.find(params[:id])
-  end
-
-  def update
-    @employee = Employee.find(params[:id])
-    if @employee.update_attributes(params[:employee])
-      flash[:notice] = 'Employee was successfully updated.'
-      redirect_to :action => 'show', :id => @employee
-    else
-      render :action => 'edit'
-    end
-  end
-
-  def destroy
-    Employee.find(params[:id]).destroy
-    redirect_to :action => 'list'
-  end
+  
 end

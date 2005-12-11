@@ -36,8 +36,7 @@ BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
     tab appearance?
 	o Customer history display (for customers logging in to their account)
 	o Change staff history display; only show events affecting time balance.
-* Add supplementary information into customer info forms: IM accounts, website,
-  etc. (the necessary fields have already been added to Customer).
+* Validations for IM addresses, website fields in Customer model.
 
 
 
@@ -98,6 +97,7 @@ AFTER 0.1 BETA RELEASE (Not needed before going live)
   display the balance in the new account.
 * There ought to be a way to change the account a player is charging to
   without checking them out first--a real-time way to do it from the grid.
+* Add country, address2, etc. into customer info forms.
 
 
 
@@ -247,6 +247,12 @@ FOR FUTURE RELEASES
   but once created, they can change it to anything they want, valid or not.
 * Consider letting customers pick avatars, and use the avatar icons instead
   of generic icons in the grid display.
+* Record reservations--for example, birthday parties--and stop allowing new
+  check-ins if doing so would result in not enough PCs being available to
+  meet reservation requirements.
+* Should we get rid of admin/change_priviledge and just put the selector
+  for priviledge level on the customer/edit page if the user's priviledge
+  is high enough?
 
 
   
@@ -264,6 +270,8 @@ FOR FAR FUTURE RELEASES:
 * I18n. Means using l8n of strings and Unicode (can we do it in Ruby?), as well
   as variable (and multiple?) currencies, using config settings for time/money
   displays, modify address/telephone info.
+* Track both time and cash for accounts, so a cafe can operate on a cash
+  basis instead of a time basis, if they want.
 
 
 Notes:

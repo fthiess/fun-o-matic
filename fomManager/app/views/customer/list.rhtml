@@ -3,15 +3,17 @@
 <table>
 	<tr>
 		<th>Name</th>
-		<th>Registered</th>
+		<th>Reg Date</th>
+		<th>Priv</th>
 		<th>Time Balance</th>
 		<th>Comments</th>
 		</tr>
 	<% for @customer in @customers %>
 		<tr class="<%= cycle('odd', 'even') %>">
 			<td><%= @customer.display_name %></td>
-			<td><%= @customer.user.created_on.strftime('%a %b %d, %Y') if @customer.has_user? %></td>
-			<% time_remaining = @customer.total_time_remaining %>
+			<td><%= @customer.user.created_on.strftime('%m/%d/%y') if @customer.has_user? %></td>
+			<td><%= @customer.priviledge_name %></td>
+			<% time_remaining = @customer.total_time_remaining %><%# UGLY -- Fix this later %>
 			<td><%= color_time(display_time(time_remaining), time_remaining) %></td>
 			<td><%= in_place_editor_field :customer, :comments %></td>
 			<td><%= link_to 'Show', :action => 'show', :id => @customer %></td>

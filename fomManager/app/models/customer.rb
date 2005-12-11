@@ -133,6 +133,14 @@ class Customer < ActiveRecord::Base
     end
     return balance
   end
+  
+  def priviledge_name
+    if self.has_user?
+      return PRIVILEDGE_LEVELS[self.user.priviledge_level]
+    else
+      return PRIVILEDGE_LEVELS[10]  # This should be cleaned up later
+    end
+  end
 	
 	private
 

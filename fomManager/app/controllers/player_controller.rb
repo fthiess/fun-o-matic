@@ -81,6 +81,7 @@ class PlayerController < ApplicationController
 			elsif method == 'Correct Balance'
 			elsif method == 'Merge'
 			elsif method == 'Priviledges'
+				redirect_to :controller => 'admin', :action => 'change_priviledge', :id => id
 			elsif method == 'Ban'
 			elsif method == 'Delete'
 			else
@@ -225,40 +226,6 @@ class PlayerController < ApplicationController
 		  redirect_to grid_url
     end
 	end
-
-	###################################################################
-	
-  #def add_time
-    ## We can be called normally ("add_time/17"), or by Javascript on the
-    ## grid ("add_time/player_17"), so this turns everything into a player id
-    #player_id = params[:id].split("_")[-1]
-    #@player = Player.find(player_id)
-    
-    #if request.get?
-      ## Come here if it's a GET--just display the dialog page
-      #@customer = @player.customer   
-      #@time_remaining = @customer.total_time_remaining
-    #else
-      ## Come here if it's a POST--go ahead and add the time
-      
-      ## Should we change player comments?
-    
-		  ## If the customer added time to their account, journal it and add to account
-		  #time_delta = get_time_to_add()
-		  #if time_delta != 0
-			  #@player.payor.time_balance += time_delta
-			  #@player.payor.save
-
-			  #journalize( @player, :entry_type         => 'add_time',
-		                         #:time_balance_delta => time_delta,
-		                         #:comments           => params[:player][:comments] )
-
-			  #flash[:notice] =  "Time added to account of #{@player.payor.display_name}."
-			  #flash[:notice_type] = 'done'
-        #redirect_to grid_url
-      #end
-		#end
-  #end
   
   ###################################################################
 

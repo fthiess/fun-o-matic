@@ -78,47 +78,47 @@ require_gem 'acts_as_taggable'   # See about making this into a plugin, later
 # integer being the station number, and zero being grid positions with
 # no station.
 GRID = [
-    [ 1,  0,  0,  0],
-    [ 2,  9, 16, 23],
-    [ 3, 10, 17, 24],
-    [ 4, 11, 18,  0],
-    [ 5, 12, 19, 25],
-    [ 6, 13, 20, 26],
-    [ 7, 14, 21,  0],
-    [ 8, 15, 22, 27],
-    ]
+  [ 1,  0,  0,  0],
+  [ 2,  9, 16, 23],
+  [ 3, 10, 17, 24],
+  [ 4, 11, 18,  0],
+  [ 5, 12, 19, 25],
+  [ 6, 13, 20, 26],
+  [ 7, 14, 21,  0],
+  [ 8, 15, 22, 27],
+  ]
 
 # Data on stations in game center (note that station '0' can not be used)
 # [0] = station name, [1] = IP address, [2] = MAC address
 STATION_INFO = [
-            [],               # No station 0
-            ['Cyber-01', '66.80.219.161', '00:20:ED:71:15:E7'],
-            ['Cyber-02', '66.80.219.162', '00:20:ED:67:3F:CC'],
-            ['Cyber-03', '66.80.219.163', '00:20:ED:71:21:57'],
-            ['Cyber-04', '66.80.219.164', '00:20:ED:6F:55:FF'],
-            ['Cyber-05', '66.80.219.165', '00:20:ED:75:DA:55'],
-            ['Cyber-06', '66.80.219.166', '00:20:ED:71:21:56'],
-            ['Cyber-07', '66.80.219.167', '00:20:ED:71:15:E5'],
-            ['Cyber-08', '66.80.219.168', '00:20:ED:77:0A:33'],
-            ['Cyber-09', '66.80.219.169', '00:20:ED:72:64:85'],
-            ['Cyber-10', '66.80.219.170', '00:20:ED:6F:CF:A9'],
-            ['Cyber-11', '66.80.219.171', '00:20:ED:77:0A:48'],
-            ['Cyber-12', '66.80.219.172', '00:20:ED:6F:6A:21'],
-            ['Cyber-13', '66.80.219.173', '00:20:ED:77:05:E3'],
-            ['Cyber-14', '66.80.219.174', '00:20:ED:71:15:F2'],
-            ['Cyber-15', '66.80.219.175', '00:20:ED:71:21:55'],
-            ['Cyber-16', '66.80.219.176', '00:20:ED:6F:CF:A8'],
-            ['Cyber-17', '66.80.219.177', '00:20:ED:71:21:5C'],
-            ['Cyber-18', '66.80.219.178', '00:04:5A:8D:05:8F'],
-            ['Cyber-19', '66.80.219.179', '00:20:ED:75:DA:4B'],
-            ['Cyber-20', '66.80.219.180', '00:20:ED:71:21:5E'],
-            ['Cyber-21', '66.80.219.181', '00:20:ED:75:DA:45'],
-            ['Cyber-22', '66.80.219.182', '00:20:ED:6A:1A:DA'],
-            ['Cyber-23', '66.80.219.183', '00:20:ED:77:0A:2B'],
-            ['Cyber-24', '66.80.219.184', '00:20:ED:6F:56:01'],
-            ['Cyber-25', '66.80.219.185', '00:20:ED:71:21:4D'],
-            ['Cyber-26', '66.80.219.186', '00:20:ED:71:15:E6'],
-            ['Cyber-27', '66.80.219.187', '00:20:ED:71:15:E8'],
+  [],               # No station 0
+  ['Cyber-01', '66.80.219.161', '00:20:ED:71:15:E7'],
+  ['Cyber-02', '66.80.219.162', '00:20:ED:67:3F:CC'],
+  ['Cyber-03', '66.80.219.163', '00:20:ED:71:21:57'],
+  ['Cyber-04', '66.80.219.164', '00:20:ED:6F:55:FF'],
+  ['Cyber-05', '66.80.219.165', '00:20:ED:75:DA:55'],
+  ['Cyber-06', '66.80.219.166', '00:20:ED:71:21:56'],
+  ['Cyber-07', '66.80.219.167', '00:20:ED:71:15:E5'],
+  ['Cyber-08', '66.80.219.168', '00:20:ED:77:0A:33'],
+  ['Cyber-09', '66.80.219.169', '00:20:ED:72:64:85'],
+  ['Cyber-10', '66.80.219.170', '00:20:ED:6F:CF:A9'],
+  ['Cyber-11', '66.80.219.171', '00:20:ED:77:0A:48'],
+  ['Cyber-12', '66.80.219.172', '00:20:ED:6F:6A:21'],
+  ['Cyber-13', '66.80.219.173', '00:20:ED:77:05:E3'],
+  ['Cyber-14', '66.80.219.174', '00:20:ED:71:15:F2'],
+  ['Cyber-15', '66.80.219.175', '00:20:ED:71:21:55'],
+  ['Cyber-16', '66.80.219.176', '00:20:ED:6F:CF:A8'],
+  ['Cyber-17', '66.80.219.177', '00:20:ED:71:21:5C'],
+  ['Cyber-18', '66.80.219.178', '00:04:5A:8D:05:8F'],
+  ['Cyber-19', '66.80.219.179', '00:20:ED:75:DA:4B'],
+  ['Cyber-20', '66.80.219.180', '00:20:ED:71:21:5E'],
+  ['Cyber-21', '66.80.219.181', '00:20:ED:75:DA:45'],
+  ['Cyber-22', '66.80.219.182', '00:20:ED:6A:1A:DA'],
+  ['Cyber-23', '66.80.219.183', '00:20:ED:77:0A:2B'],
+  ['Cyber-24', '66.80.219.184', '00:20:ED:6F:56:01'],
+  ['Cyber-25', '66.80.219.185', '00:20:ED:71:21:4D'],
+  ['Cyber-26', '66.80.219.186', '00:20:ED:71:15:E6'],
+  ['Cyber-27', '66.80.219.187', '00:20:ED:71:15:E8'],
 ]
 
 # Read "bad" words into an array constant; used by auth controller
@@ -143,34 +143,41 @@ UNSUBSCRIBE_SALT      = 'CHANGE_ME'  # Something random, but unchanging
 
 GRID_REFRESH = 5.minutes  # How frequently grid display will auto-refresh
 
+# Mapping between names of priviledge levels and the numeric encodings used
+# to represent them
+PRIVILEDGE_LEVELS = {
+  10 => 'Cust',
+  20 => 'Staff',
+  30 => 'Mgr',
+}
+
 # Menus displayed across the top of each page; the keys in this hash are
 # the priviledge level for which each menu will be displayed. The arrays for
 # each menu item are the parameters that will be fed to the link_to helper.
-MENUS = {10 => [['Home', {:controller => 'member'}],
-                ['Account History', {:action => 'edit'}],
-                ['Change My Info', {:controller => 'member', :action => 'edit'}],
-                ['Change My Password', {:controller => 'member', :action => 'password'}],
-                ['Log Out', {:controller => 'logout'}],
-                ],
-         20 => [['Grid', {:controller => 'player', :action => 'grid'}],
-                ['Cust Action', {:controller => 'player', :action => 'action_select'}],
-                #['Cust Checkin', {:controller => 'player', :action => 'checkin_select'}],
-                ['Check-In Anon', {:controller => 'player', :action => 'checkin_anon'}],
-                ['New Cust', {:controller => 'customer', :action => 'new'}],
-                ['Cust List', {:controller => 'customer', :action => 'list'}],
-                ['Change My Info', {:controller => 'member', :action => 'edit'}],
-                ['Change My Password', {:controller => 'member', :action => 'password'}],
-                ['Log Out', {:controller => 'logout'}],
-                ],
-         30 => [['Grid', {:controller => 'player', :action => 'grid'}],
-                ['Cust Action', {:controller => 'player', :action => 'action_select'}],
-                #['Cust Checkin', {:controller => 'player', :action => 'checkin_select'}],
-                ['Check-In Anon', {:controller => 'player', :action => 'checkin_anon'}],
-                ['New Cust', {:controller => 'customer', :action => 'new'}],
-                ['Cust List', {:controller => 'customer', :action => 'list'}],
-                ['Change My Info', {:controller => 'member', :action => 'edit'}],
-                ['Change My Password', {:controller => 'member', :action => 'password'}],
-                ['Log Out', {:controller => 'logout'}],
-                ],
-       }
+MENUS = {
+  10 => [['Home', {:controller => 'member'}],
+			  ['Account History', {:action => 'edit'}],
+			  ['Change My Info', {:controller => 'member', :action => 'edit'}],
+			  ['Change My Password', {:controller => 'member', :action => 'password'}],
+			  ['Log Out', {:controller => 'logout'}],
+			  ],
+  20 => [['Grid', {:controller => 'player', :action => 'grid'}],
+			  ['Cust Action', {:controller => 'player', :action => 'action_select'}],
+			  ['Check-In Anon', {:controller => 'player', :action => 'checkin_anon'}],
+			  ['New Cust', {:controller => 'customer', :action => 'new'}],
+			  ['Cust List', {:controller => 'customer', :action => 'list'}],
+			  ['Change My Info', {:controller => 'member', :action => 'edit'}],
+			  ['Change My Password', {:controller => 'member', :action => 'password'}],
+			  ['Log Out', {:controller => 'logout'}],
+			  ],
+  30 => [['Grid', {:controller => 'player', :action => 'grid'}],
+			  ['Cust Action', {:controller => 'player', :action => 'action_select'}],
+			  ['Check-In Anon', {:controller => 'player', :action => 'checkin_anon'}],
+			  ['New Cust', {:controller => 'customer', :action => 'new'}],
+			  ['Cust List', {:controller => 'customer', :action => 'list'}],
+			  ['Change My Info', {:controller => 'member', :action => 'edit'}],
+			  ['Change My Password', {:controller => 'member', :action => 'password'}],
+			  ['Log Out', {:controller => 'logout'}],
+			  ],
+}
 
