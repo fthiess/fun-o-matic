@@ -46,7 +46,7 @@ module ApplicationHelper
 
 	def focus(field_id)
 	  # Set focus to the field on the page with the specified DOM id
-	  javascript_tag( "$('#{field_id}').focus()" )
+	  javascript_tag( "Field.focus('#{field_id}')" )
 	end
 
   def customer_select(send_selection_to, action)

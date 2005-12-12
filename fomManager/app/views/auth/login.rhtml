@@ -3,20 +3,27 @@
 <p><strong>Please log in:</strong></p>
 
 <%= form_tag %>
-  <table>
-    <tr>
-      <td>User name:</td>
-      <td><%= text_field_tag("login_name") %></td>
-		</tr>
-		<tr>
-		  <td>Password:</td>
-		  <td><%= password_field_tag("password") %></td>
-		</tr>
-		<tr>
-		  <td></td>
-		    <td><input type="submit" value=" Login " /></td>
-			</tr>
-	</table>
+
+<fieldset>
+  <legend>Login Information</legend>
+
+  <label for="login_name" class="req">
+    User name:
+    <%= text_field_tag("login_name") %>
+  </label>
+
+  <br />
+
+  <label for="password" class="req">
+    Password:
+    <%= password_field_tag("password") %>
+  </label>
+
+  <br />
+</fieldset>
+
+<input type="submit" value=" Login " /></td>
+
 <%= end_form_tag %>
 <%= focus 'login_name' %>
 
