@@ -113,6 +113,7 @@ my %defaultProcesses =
     'c:\cygwin\usr\sbin\sshd.exe' => 1, 
     'c:\windows\system32\aticav~1.scr' => 1,
     'c:\program files\java\j2re1.4.2_04\bin\jusched.exe' => 1,
+    'c:\program files\java\jre1.5.0_05\bin\jucheck.exe' => 1,
     'c:\windows\system32\wisptis.exe' => 1,
     'c:\program files\steam\lsclient.exe' => 1,
     'c:\program files\microsoft games\rise of nations\rise.exe' => 1,
