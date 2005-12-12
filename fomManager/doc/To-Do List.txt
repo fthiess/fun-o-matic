@@ -13,7 +13,6 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
   o Ban
   o Delete
 * Finish code to wire up bulk anonymous friend check-ins.
-* Is there a way to customize the "Rails Error" page?
 
 
 BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
@@ -170,6 +169,10 @@ BEFORE 1.0 RELEASE (Released as public open source project)
   http://www.alistapart.com/articles/perfect404.
 * Redirect_tos at the end of each action should probably go to :home_url,
   instead of :grid_url.
+* Is there a way to customize the "Application error (Rails)" page?
+* Add a way to track promotional data--for example, free hours received
+  in return for signing up for a fomManager login account; free hours for
+  high grades in on school report cards, etc.
 
 
 
@@ -283,6 +286,8 @@ FOR FAR FUTURE RELEASES:
   displays, modify address/telephone info.
 * Track both time and cash for accounts, so a cafe can operate on a cash
   basis instead of a time basis, if they want.
+* Paypal or credit card gateway, so that customers can use fomManager to add
+  time to their accounts online.
 
 
 Notes:

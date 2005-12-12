@@ -5,12 +5,17 @@ NOTE: In config directory, copy database-example.yml to database.yml, then
 edit the file to set the correct database access information.
 
 Dependencies:
-* Gem acts_as_taggable
+* Gem acts_as_taggable (Ruby License)
 
 * asset_timestamping plugin from
-  http://svn.aviditybytes.com/rails/plugins/asset_timestamping
+  http://svn.aviditybytes.com/rails/plugins/asset_timestamping (MIT License)
 
-* metaphone.rb from http://raa.ruby-lang.org/project/metaphone/
+* metaphone.rb by Paul Battley (algorithm by Lawrence Philips),
+  from http://raa.ruby-lang.org/project/metaphone
+
+* Nuvola icons by David Vignoni, from http://www.icon-king.com (LGPL License)
+
+
 
 We were using, but backed out of:
 * us_state_select plugin from
