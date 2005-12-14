@@ -1,12 +1,14 @@
-<h1>Editing customer</h1>
+<h1>Edit an Existing Customer</h1>
 
 <%# 1. We need to position this subpanel better %>
 <%# 2. See if we can factor some of this out; it's used by new & edit %>
 <%# 3. Subpanel should probably go inside the helper %>
-<div id="selectSubPanel" style="display:none;"><div>
-<%= link_to_function "[X]", "new Effect.SlideUp('selectSubPanel')" %>
-<%= customer_select '', "panelSelect()" %>
-</div></div>
+<div id="selectSubPanel" style="display:none;">
+	<div>
+    <%= link_to_function "[X]", "new Effect.SlideUp('selectSubPanel')" %>
+    <%= customer_select '', "panelSelect()" %>
+  </div>
+</div>
 
 <%= start_form_tag({:action => 'update', :id => @customer}, :multipart => true) %>
   <%= error_messages_for 'customer' %>
@@ -14,84 +16,8 @@
     <%= error_messages_for 'user' %>
   <% end %>
 
-  <div class="entry"><label for="customer_last_name">Last name</label><br />
-  <%= text_field 'customer', 'last_name' %></div>
-
-  <div class="entry"><label for="customer_first_name">First name</label><br />
-  <%= text_field 'customer', 'first_name' %></div>
-
-  <div class="entry"><label for="payor_name">Default Payor</label><br />
-  <%= text_field_tag 'payor_name',
-                     @customer.default_payor.display_name,
-                     :disabled => true,
-                     :size => 30 %>
-  <%= link_to_function "Change payor", "new Effect.SlideDown('selectSubPanel');clearAndFocus('name')" %>
-  </div><br />
-  <%= hidden_field_tag :payor, @customer.default_payor.id %>
-
-  <div class="entry"><label for="customer_street_address">Street address</label><br />
-  <%= text_field 'customer', 'street_address_1' %></div>
-
-  <div class="entry"><label for="customer_city">City</label><br />
-  <%= text_field_with_auto_complete :customer, :city, {}, :skip_style => true %></div>
-
-  <div class="entry"><label for="customer_state">State</label><br />
-  <%= text_field 'customer', 'state' %></div>
-
-  <div class="entry"><label for="customer_zip">Zip</label><br />
-  <%= text_field 'customer', 'zip' %></div><br />
-
-  <div class="entry"><label for="customer_telephone">Telephone</label><br />
-  <%= text_field 'customer', 'telephone' %></div><br />
-
-  <div class="entry"><label for="customer_school">School</label><br />
-  <%= text_field_with_auto_complete :customer, :school, {}, :skip_style => true %></div>
-
-  <div class="entry"><label for="customer_grad_year">Grad year</label><br />
-  <%= text_field 'customer', 'grad_year' %></div>
-
-  <div class="entry"><label for="customer_website">Website</label><br />
-  <%= text_field 'customer', 'website' %></div>
-
-  <div class="entry"><label for="customer_tag_string">Tags</label><br />
-  <%= text_field 'customer', 'tag_string' %></div><br />
-  
-  <div class="entry"><label for="customer_icq_account">ICQ</label><br />
-  <%= text_field 'customer', 'icq_account' %></div>
-  
-  <div class="entry"><label for="customer_aim_account">AIM</label><br />
-  <%= text_field 'customer', 'aim_account' %></div>
-  
-  <div class="entry"><label for="customer_YIM_account">YIM</label><br />
-  <%= text_field 'customer', 'yim_account' %></div><br />
-  
-  <div class="entry"><label for="customer_msnm_account">MSNM</label><br />
-  <%= text_field 'customer', 'msnm_account' %></div>
-  
-  <div class="entry"><label for="customer_jabber_account">Jabber</label><br />
-  <%= text_field 'customer', 'jabber_account' %></div>
-  
-  <div class="entry"><label for="customer_googletalk_account">GoogleTalk</label><br />
-  <%= text_field 'customer', 'googletalk_account' %></div><br />
-
-  <div class="entry"><label for="photo">Photo</label><br />
-  <%= @customer.photo_image_tag %></div>
-
-  <div class="entry"><label for="customer_comments">Comments</label><br />
-  <%= text_area 'customer', 'comments', 'cols' => 70 %></div><br />
-
-  <br />
-
-	Upload Photo: <%= file_field 'customer', 'pix' %><br />
+  <%= render :partial => 'customer' %>
 	
-	<% if @user %>
-	  <div class="entry"><label for="user_login_name">Login Name</label><br />
-	  <%= text_field 'user', 'login_name' %></div>
-
-	  <div class="entry"><label for="user_email_address">Email Address</label><br />
-	  <%= text_field 'user', 'email_address' %></div><br />
-	<% end %>
-	
-  <%= submit_tag 'Save' %>
+  <%= submit_tag 'Save Changes' %>
 <%= end_form_tag %>
 

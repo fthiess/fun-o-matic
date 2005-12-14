@@ -1,0 +1,166 @@
+<%# Common template for presenting and editing customer information %>
+
+<fieldset>
+	<legend>Customer Name</legend>
+	  
+	<label for="customer_last_name" class="required">
+		Last name *
+		<%= text_field 'customer', 'last_name' %>
+	</label>
+
+	<label for="customer_first_name" class="required">
+		First name *
+		<%= text_field 'customer', 'first_name' %>
+	</label>
+    
+	<% if @user %>
+		<label for="user_login_name" class="required">
+			Login Name *
+			<%= text_field 'user', 'login_name' %>
+		</label>
+	<% end %>
+    
+</fieldset>
+  
+  
+<fieldset>
+	<legend>Accounting</legend>
+  
+	<label for="payor_name" class="required">
+		Default Account to Be Charged *
+		<%= text_field_tag 'payor_name',
+											 @default_payor_name,
+											 :disabled => true,
+											 :size => 30 %>
+		<%= link_to_function "Change payor", "new Effect.SlideDown('selectSubPanel');clearAndFocus('name')" %>
+		<%= hidden_field_tag :payor, @default_payor_id %>
+	</label>
+  
+</fieldset>
+
+  
+<fieldset>
+	<legend>Customer Address</legend>
+  
+	<label for="customer_street_address">
+		Street address
+		<%= text_field 'customer', 'street_address_1' %>
+	</label>
+	<br />
+
+	<label for="customer_city">
+		City
+		<%= text_field_with_auto_complete :customer, :city, {}, :skip_style => true %>
+	</label>
+
+	<label for="customer_state">
+		State / Province
+		<%= text_field 'customer', 'state' %>
+	</label>
+
+	<label for="customer_zip">
+		Zip
+		<%= text_field 'customer', 'zip', :size => 10 %>
+	</label>
+	<br />
+    
+	<label for="customer_telephone">
+		Telephone
+		<%= text_field 'customer', 'telephone' %>
+	</label>
+	
+	<% if @user %>
+		<label for="user_email_address" class="required">
+			Email Address *
+			<%= text_field 'user', 'email_address' %>
+		</label>
+	<% end %>
+  
+	<label for="customer_website">
+		Website
+		<%= text_field 'customer', 'website' %>
+	</label>
+  
+</fieldset>
+  
+  
+<fieldset>
+	<legend>School Information</legend>
+    
+	<label for="customer_school">
+		School
+		<%= text_field_with_auto_complete :customer, :school, {}, :skip_style => true %>
+	</label>
+
+	<label for="customer_grad_year">
+		Graduation year
+		<%= text_field 'customer', 'grad_year' %>
+	</label>
+    
+</fieldset>
+  
+  
+<fieldset>
+	<legend>Instant Messaging</legend>
+  
+	<label for="customer_icq_account">
+		ICQ
+		<%= text_field 'customer', 'icq_account' %>
+	</label>
+  
+	<label for="customer_aim_account">
+		AOL Instant Messenger (AIM)
+		<%= text_field 'customer', 'aim_account' %>
+	</label>
+  
+	<label for="customer_YIM_account">
+		Yahoo! Instant Messenger
+		<%= text_field 'customer', 'yim_account' %>
+	</label>
+	<br />
+  
+	<label for="customer_msnm_account">
+		MSN Messenger
+		<%= text_field 'customer', 'msnm_account' %>
+	</label>
+  
+	<label for="customer_jabber_account">
+		Jabber
+		<%= text_field 'customer', 'jabber_account' %>
+	</label>
+  
+	<label for="customer_googletalk_account">
+		GoogleTalk
+		<%= text_field 'customer', 'googletalk_account' %>
+	</label>
+	<br />
+    
+</fieldset>
+  
+  
+<fieldset>
+	<legend>Miscellaneous</legend>
+    
+	<label for="photo">
+		Photo
+		<%= @customer.photo_image_tag %>
+	</label>
+
+	<label for="customer_comments">
+		Comments
+		<%= text_area 'customer', 'comments', :cols => 50, :rows => 10 %>
+	</label>
+  
+	<label for="customer_tag_string">
+		Category Tags
+		<%= text_field 'customer', 'tag_string' %>
+	</label>
+	<br />
+
+	<label for="customer_pix">
+		Upload Photo
+		<%= file_field 'customer', 'pix', :size => 20 %>
+	</label>
+	
+</fieldset>
+

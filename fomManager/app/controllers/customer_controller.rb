@@ -20,6 +20,13 @@ class CustomerController < ApplicationController
     # Show customer information.
     @customer = Customer.find(params[:id])
     @user = @customer.user
+    if @user.nil?
+    	@default_payor_id   = 0
+    	@default_payor_name = 'Self'
+    else
+    	@default_payor_id   = @customer.default_payor.id
+    	@default_payor_name = @customer.default_payor.display_name
+    end
   end
 
   def history_player
@@ -77,6 +84,13 @@ class CustomerController < ApplicationController
   def edit
     @customer = Customer.find(params[:id])
     @user = @customer.user
+		if @user.nil?
+    	@default_payor_id   = 0
+    	@default_payor_name = 'Self'
+    else
+    	@default_payor_id   = @customer.default_payor.id
+    	@default_payor_name = @customer.default_payor.display_name
+    end
   end
   
 	def update
