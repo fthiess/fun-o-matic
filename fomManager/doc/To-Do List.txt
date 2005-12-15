@@ -9,7 +9,8 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 * Finish action_select functions:
   o Transfer
   o Correct Balance
-  o Merge
+  o Merge two accounts
+  o Link Customer to Existing User (give this some thought)
   o Ban
   o Delete
 * Finish code to wire up bulk anonymous friend check-ins.
@@ -106,7 +107,8 @@ AFTER 0.1 BETA RELEASE (Not needed before going live)
 * There ought to be a way to change the account a player is charging to
   without checking them out first--a real-time way to do it from the grid.
 * Add country, address2, etc. into customer info forms.
-
+* Look at shifting priviledge level selection from drop-down select box
+  to radio buttons. Probably better UI design.
 
 
 BEFORE 1.0 RELEASE (Released as public open source project)
@@ -267,6 +269,7 @@ FOR FUTURE RELEASES
 * Should we get rid of admin/change_privilege and just put the selector
   for privilege level on the customer/edit page if the user's privilege
   is high enough?
+* Consider shifting to User to use OpenID (http://openid.net)
 
 
   
