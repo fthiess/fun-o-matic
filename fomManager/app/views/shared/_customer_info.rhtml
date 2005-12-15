@@ -1,4 +1,5 @@
-<%# Common template for presenting and editing customer information %>
+<%# Common template for presenting and editing customer information.
+    Certain fields will different if the local :non_privileged is set. %>
 
 <fieldset>
 	<legend>Customer Name</legend>
@@ -13,31 +14,51 @@
 		<%= text_field 'customer', 'first_name' %>
 	</label>
     
-	<% if @user %>
-		<label for="user_login_name" class="required">
+</fieldset>
+
+<% if @user %>
+  <fieldset>
+    <legend>Login Information</legend>
+    
+    <label for="user_login_name" class="required">
 			Login Name *
 			<%= text_field 'user', 'login_name' %>
 		</label>
-	<% end %>
-    
-</fieldset>
-  
-  
-<fieldset>
-	<legend>Accounting</legend>
-  
-	<label for="payor_name" class="required">
-		Default Account to Be Charged *
-		<%= text_field_tag 'payor_name',
-											 @default_payor_name,
-											 :disabled => true,
-											 :size => 30 %>
-		<%= link_to_function "Change payor", "new Effect.SlideDown('selectSubPanel');clearAndFocus('name')" %>
-		<%= hidden_field_tag :payor, @default_payor_id %>
-	</label>
-  
-</fieldset>
+		<br />
+		
+		<%# Password must be reset on the password change page %>
+		<% if non_privileged and @user.password.blank? %>
+		  <label for="user_password" class="required">
+		    Password *
+		    <%= password_field 'user', 'password' %>
+		  </label>
 
+      <label for="user_password_confirmation" class="required">
+        Confirm Password *
+        <%= password_field 'user', 'password_confirmation' %>
+      </label>
+    <% end %>
+
+  </fieldset>
+<% end %>
+
+<%# The following area is only displayed on staff forms %>
+<% if non_privileged.nil? %>
+  <fieldset>
+	  <legend>Accounting</legend>
+  
+	  <label for="payor_name" class="required">
+		  Default Account to Be Charged *
+		  <%= text_field_tag 'payor_name',
+											   @default_payor_name,
+											   :disabled => true,
+											   :size => 30 %>
+		  <%= link_to_function "Change payor", "new Effect.SlideDown('selectSubPanel');clearAndFocus('name')" %>
+		  <%= hidden_field_tag :payor, @default_payor_id %>
+	  </label>
+  
+  </fieldset>
+<% end %>
   
 <fieldset>
 	<legend>Customer Address</legend>
@@ -59,22 +80,22 @@
 	</label>
 
 	<label for="customer_zip">
-		Zip
+		Zip or Postal Code
 		<%= text_field 'customer', 'zip', :size => 10 %>
 	</label>
 	<br />
-    
-	<label for="customer_telephone">
-		Telephone
-		<%= text_field 'customer', 'telephone' %>
-	</label>
-	
+  
 	<% if @user %>
 		<label for="user_email_address" class="required">
 			Email Address *
 			<%= text_field 'user', 'email_address' %>
 		</label>
 	<% end %>
+	
+	<label for="customer_telephone">
+		Telephone
+		<%= text_field 'customer', 'telephone' %>
+	</label>
   
 	<label for="customer_website">
 		Website
@@ -137,29 +158,32 @@
     
 </fieldset>
   
-  
-<fieldset>
-	<legend>Miscellaneous</legend>
+
+<%# The following area is only displayed on staff forms %>
+<% if non_privileged.nil? %>
+  <fieldset>
+	  <legend>Miscellaneous</legend>
     
-	<label for="photo">
-		Photo
-		<%= @customer.photo_image_tag %>
-	</label>
+	  <label for="photo">
+		  Photo
+		  <%= @customer.photo_image_tag %>
+	  </label>
 
-	<label for="customer_comments">
-		Comments
-		<%= text_area 'customer', 'comments', :cols => 50, :rows => 10 %>
-	</label>
+	  <label for="customer_comments">
+		  Comments
+		  <%= text_area 'customer', 'comments', :cols => 50, :rows => 10 %>
+	  </label>
   
-	<label for="customer_tag_string">
-		Category Tags
-		<%= text_field 'customer', 'tag_string' %>
-	</label>
-	<br />
+	  <label for="customer_tag_string">
+		  Category Tags
+		  <%= text_field 'customer', 'tag_string' %>
+	  </label>
+	  <br />
 
-	<label for="customer_pix">
-		Upload Photo
-		<%= file_field 'customer', 'pix', :size => 20 %>
-	</label>
+	  <label for="customer_pix">
+		  Upload Photo
+		  <%= file_field 'customer', 'pix', :size => 20 %>
+	  </label>
 	
-</fieldset>
+  </fieldset>
+<% end %>

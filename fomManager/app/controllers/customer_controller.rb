@@ -62,6 +62,8 @@ class CustomerController < ApplicationController
 
   def new
     @customer = Customer.new
+    @default_payor_name = 'Self'
+    @default_payor_id = 0
   end
 
   def create

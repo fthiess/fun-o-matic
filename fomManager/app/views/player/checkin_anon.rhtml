@@ -11,18 +11,18 @@
     
 	  <label>
 	    Time Purchased
-	    <%= select_hour 0 %> : <%= select_minute 0, :minute_step => 15 %>
-	  </label>
-	  
-	  <label for="friends">
-	    Anon Friends
-	    <%= select_tag :friends, options_for_select(0..30, @params[:friends])  %>
+	    <span class="date"><%= select_hour 0 %> : <%= select_minute 0, :minute_step => 15 %></span>
 	  </label>
 	  <br />
 	  
 	  <label for="player_comments">
 	    Comments
 	    <%= text_field 'player', 'comments', "size" => 50  %>
+	  </label>
+	  
+	  <label for="friends">
+	    Anon Friends
+	    <%= select_tag :friends, options_for_select(0..30, @params[:friends])  %>
 	  </label>
 	  <br />
 	  

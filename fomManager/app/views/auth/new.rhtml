@@ -10,7 +10,8 @@ information and history online.</p>
   <%= error_messages_for 'customer' %>
   <%= error_messages_for 'user' %>
 
-  <%= render :partial => 'shared/customer_info' %>
+  <%= render :partial => 'shared/customer_info',
+             :locals  => {:non_privileged => true} %>
 
   <%= submit_tag "Create My Login Account" %>
 <%= end_form_tag %>
