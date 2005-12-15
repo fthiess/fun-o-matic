@@ -16,7 +16,7 @@ when finished.</p>
 <%= start_form_tag({:action => 'create'}, :multipart => true) %>
 	<%= error_messages_for 'customer' %>
 
-  <%= render :partial => 'customer' %>
+  <%= render :partial => 'shared/customer_info' %>
 	
   <%= submit_tag "Create Customer Record" %>
 <%= end_form_tag %>
