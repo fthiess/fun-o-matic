@@ -1,6 +1,8 @@
 <%# Common template for presenting and editing customer information.
     Certain fields will different if the local :non_privileged is set. %>
 
+<% non_privileged ||= nil    # So we don't get undef errors%>
+
 <fieldset>
 	<legend>Customer Name</legend>
 	  
