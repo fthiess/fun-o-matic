@@ -127,6 +127,7 @@ my %defaultProcesses =
     'c:\windows\lycos-~1.exe' => 1,
     'c:\windows\lycos-~1.scr' => 1,
     'c:\program files\java\j2re1.4.2_04\bin\jucheck.exe' => 1,
+    'c:\program files\java\jre1.5.0_05\bin\jucheck.exe' => 1,
     'c:\program files\java\jre1.5.0_05\bin\jusched.exe' => 1,
     'c:\program files\alcohol soft\alcohol 120\starwind\starwindservice.exe' => 1,
     'c:\windows\system32\macromed\flash\getflash.exe' => 1,
