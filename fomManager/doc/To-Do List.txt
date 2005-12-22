@@ -109,6 +109,7 @@ AFTER 0.1 BETA RELEASE (Not needed before going live)
 * Add country, address2, etc. into customer info forms.
 * Look at shifting priviledge level selection from drop-down select box
   to radio buttons. Probably better UI design.
+* CSS style for printing (as opposed to displaying) customer list and history
 
 
 BEFORE 1.0 RELEASE (Released as public open source project)
@@ -155,7 +156,6 @@ BEFORE 1.0 RELEASE (Released as public open source project)
 * Need to parameterize grid view so that it can produce two versions of
   itself: one that's for use by attendent, the other than has no AJAX functions,
   and is display-only.
-* Add some more fields to user or customer: website, AIM, YIM, MSNM, etc.
 * See if we can make customer selection widget respond to double-clicking
   on a customer name, instead of requiring the "Select" button to be pushed.
 * Normal logging records POSTed parameters--including each user's password
