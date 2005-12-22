@@ -1,0 +1,107 @@
+/* Form CSS; original basis taken from http://code.redflavor.com/bpp
+   Copyright (c) 2005 Eivind Uggedal, MIT License
+   (and then subsequently modified) */
+
+form {
+	margin-bottom: 20px;
+}
+
+fieldset {
+	_position : relative;  /* Fix for IE */
+	_display : block; /* Fix for IE */
+	border: 2px solid #e0e7b8;
+	background-color: #fdfdf8;
+	padding: .5em 1em 1em 1.2em;
+	margin-bottom: 1.4em;
+}
+
+legend {
+	_position : absolute; /* Fix for IE */
+	_top : -10px; /* Fix for IE */
+	padding: 0 .3em;
+	font-family: "Lucida Grande", "Trebuchet MS", Verdana;
+	font-size: 16px;
+	font-weight: bold;
+	color: #88bd03;
+}
+
+label {
+	font-family: "Lucida Grande", "Trebuchet MS", Verdana;
+	font-size: 13px;
+	font-style: italic;
+	color: #38c;
+	display: block;
+	margin-top: .5em;
+	margin-left: .5em;
+	float: left;
+}
+
+label.required {
+	font-style: normal;
+}
+
+form br {
+	clear: left;
+}
+
+label img {
+	display: block;
+}
+
+form span {
+	margin: 0;
+	padding: 0;
+}
+
+input[type=button], input[type=submit], input[type=reset] {
+	background: #f2f2f2;
+	color: #555;
+	border: 1px outset #ccc;
+	padding: .4em .8em;
+	display: inline;
+}
+
+input[type=button]:hover, input[type=submit]:hover, input[type=reset]:hover {
+	background: #ddd;
+}
+
+input[type=button][disabled], input[type=submit][disabled], input[type=reset][disabled] {
+	background: #f6f6f6;
+	border-style: solid;
+	color: #999;
+}
+
+input[type=radio] {
+	margin: 0;
+	display: inline;
+}
+
+input[type=hidden] {
+	display: none;
+}
+
+input, textarea, select {
+	margin: .2em .3em;
+	display: block;
+}
+
+span.date {
+	display: block;
+}
+
+li input, span.date select, p.date select, p.date input {
+	display: inline;
+}
+
+input, textarea {
+	border: 1px solid #ddd;
+}
+
+input {
+	padding: .2em .5em;
+}
+
+input[type=text]:focus, input[type=password]:focus, textarea:focus {
+	border: 1px solid #999;
+}
+

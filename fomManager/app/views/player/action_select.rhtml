@@ -1,51 +1,96 @@
 <h1>Customer Action</h1>
 
-<p>Select customer:</p>
-
 <%= start_form_tag({:action => 'action_select'},
                     :name   => 'searchForm') %>
-  <p>Search by:</p>
-	<%# Is there a better way to attach labels to radio buttons? %>
-	<%= radio_button_tag :search_type, "login_name",
-                       'checked',
-                       :onchange => "clearAndFocus('name')" %>Login Name<br />
-	<%= radio_button_tag :search_type, "last_name",
-                       false,
-                       :onchange => "clearAndFocus('name')" %>Last Name<br />
-  <%= radio_button_tag :search_type, "first_name",
-                       false,
-                       :onchange => "clearAndFocus('name')" %>First Name<br />
-	<%= radio_button_tag :search_type, "tags",
-                       false,
-                       :onchange => "clearAndFocus('name')" %>Tags<br />
-	<br />
-	<div class="entry"><label for="name">Search for</label><br />
-	<%= text_field_tag :name %></div><br />
-	<div style="height:40px;padding-top:10px;">
+	
+	<fieldset>
+    <legend>Search for customer by</legend>
+
+	  <label for="search_type_login_name" class="required">
+	    <%= radio_button_tag :search_type, "login_name",
+                           'checked',
+                           :id        => 'search_type_login_name',
+                           :accesskey => '1',
+                           :onchange  => "changeSearch('search_for', 'login name', 'name')" %>
+		  Login Name
+    </label>
+	  <br />
+	
+	  <label for="search_type_last_name" class="required">
+	    <%= radio_button_tag :search_type, "last_name",
+                           false,
+                           :id        => 'search_type_last_name',
+                           :accesskey => '2',
+                           :onchange  => "changeSearch('search_for', 'last name', 'name')" %>
+      Last Name
+    </label>
+    <br />
+  
+    <label for="search_type_first_name" class="required">
+      <%= radio_button_tag :search_type, "first_name",
+                           false,
+                           :id        => 'search_type_first_name',
+                           :accesskey => '3',
+                           :onchange  => "changeSearch('search_for', 'first name', 'name')" %>
+      First Name
+    </label>
+    <br />
+  
+    <label for="search_type_tags" class="required">
+	    <%= radio_button_tag :search_type, "tags",
+                           false,
+                           :id        => 'search_type_tags',
+                           :accesskey => '4',
+                           :onchange  => "changeSearch('search_for', 'tags', 'name')" %>
+      Category Tags
+    </label>
+  </fieldset>
+
+  
+	<fieldset>
+	<legend>Search For</legend>
+	  <label for="name" class="required">
+	    <span id='search_for'>Search for login name like</span>
+	    <%= text_field_tag :name %>
+	  </label>
+	  <div style="height:40px;padding-top:10px;">
 	  <p id="indicator" style="display:none;margin-top:0px;"><%= image_tag "indicator.gif" %> Updating...</p>
-	</div>
-	<%= observe_field :name,
-	                  :frequency => 0.5,
-	                  :with      => "'name='+$('name').value+'&'+
-                                   'search_type='+getCheckedValue(document.searchForm.search_type)",
-	                  :update    => :id,
-	                  :url       => {:controller => 'player', :action => :auto_customer_search },
-                    :loading  => "appear('indicator')",
-                    :complete => "fade('indicator')" %>
-	<%= select_tag "id", {}, :size => 10 %>
-	<br /><br />
-	<p>Select action to take with selected customer:</p>
-	<%= submit_tag "Check-In" %>
-	<%= submit_tag "Show" %>
-	<%= submit_tag "Add Time" %>
-	<%= submit_tag "Transfer", :disabled => true %>
-	<%= submit_tag "Correct Balance", :disabled => true %>
-	<br /><br />
-	<% if @privilege_level > 20 %>
-		<%= submit_tag "Merge", :disabled => true %>
-		<%= submit_tag "Privileges" %>
-		<%= submit_tag "Ban", :onclick => "return confirm('Are you sure?');", :disabled => true %>
-		<%= submit_tag "Delete", :onclick => "return confirm('Are you sure? This action cannot be reversed!');", :disabled => true %>
-	<% end %>
+	  </div>
+	</fieldset>
+	
+	
+	<fieldset>
+	  <legend>Select Customer</legend>
+	  
+	  <%= observe_field :name,
+	                    :frequency => 0.5,
+	                    :with      => "'name='+$('name').value+'&'+
+                                     'search_type='+getCheckedValue(document.searchForm.search_type)",
+	                    :update    => :id,
+	                    :url       => {:controller => 'player', :action => :auto_customer_search },
+                      :loading  => "appear('indicator')",
+                      :complete => "fade('indicator')" %>
+	  <%= select_tag "id", {}, :size => 10 %>
+	</fieldset>
+	
+	
+	<fieldset>
+	  <legend>Action to take with selected customer</legend>
+	  
+	  <%= submit_tag "Check-In" %>
+	  <%= submit_tag "Show" %>
+	  <%= submit_tag "Add Time" %>
+	  <%= submit_tag "Transfer", :disabled => true %>
+	  <%= submit_tag "Correct Balance", :disabled => true %>
+	  <% if @privilege_level > 20 %>
+	  	<br />
+		  <%= submit_tag "Merge", :disabled => true %>
+		  <%= submit_tag "Privileges" %>
+		  <%= submit_tag "Ban", :onclick => "return confirm('Are you sure?');", :disabled => true %>
+		  <%= submit_tag "Delete", :onclick => "return confirm('Are you sure? This action cannot be reversed!');", :disabled => true %>
+	  <% end %>
+	</fieldset>
+	
+	
 <%= end_form_tag %>
 <%= focus :name %>

@@ -1,32 +1,49 @@
 <h1>Customer Check-In</h1>
 
-Customer: <%= @customer.display_name %><br />
-<% time_remaining = @customer.default_payor.total_time_remaining %>
-Default Payor's Time Balance: <%= color_time(display_time(time_remaining), time_remaining) %><br /><br />
-
-Time used will be charged to: 
-<%= text_field_tag 'payor_name',
-                   @customer.default_payor.display_name,
-                   :disabled => true,
-                   :size => 30 %>
-<%= link_to_function "Change payor", "new Effect.SlideDown('selectSubPanel');clearAndFocus('name')" %>
+<fieldset>
+  <legend>Accounting</legend>
+  
+  Customer: <%= @customer.display_name %><br />
+  <% time_remaining = @customer.default_payor.total_time_remaining %>
+  Default Payor's Time Balance: <%= color_time(display_time(time_remaining), time_remaining) %>
+  
+  <label for="payor_name">
+    Time used will be charged to: 
+    <%= text_field_tag 'payor_name',
+                       @customer.default_payor.display_name,
+                       :disabled => true,
+                       :size => 30 %>
+  <%= link_to_function "Change payor", "new Effect.SlideDown('selectSubPanel');clearAndFocus('name')" %>
+  </label>
+</fieldset>
 
 <div id="selectSubPanel" style="display:none;"><div>
 <%= link_to_function "[X]", "new Effect.SlideUp('selectSubPanel')" %>
 <%= customer_select '', "panelSelect()" %>
 </div></div>
 
-<br /><br /><br />
 <%= start_form_tag({:action => 'checkin', :id => @customer}) %>
 	<%= hidden_field_tag :payor, @customer.default_payor.id %>
-	<div class="entry"><label>Time to add to account</label><br />
-		<%= select_hour 0 %> : <%= select_minute 0, :minute_step => 15 %></div>
-	<div class="entry"><label>Anon Friends</label><br />
-	<%= select_tag :friends, options_for_select(0..30, @params[:friends])  %></div>
-	<br />
-	<div class="entry">
-	<label for="player_comments">Comments</label><br/>
-	<%= text_field 'player', 'comments', "size" => 50 %></div><br />
+	<fieldset>
+	  <legend>Check-In Information</legend>
+	  
+	  <label>
+	    Time to add to account
+		  <span class="date"><%= select_hour 0 %> : <%= select_minute 0, :minute_step => 15 %></span>
+		</label>
+		<br />
+		
+	  <label>
+	    Anonymous Friends
+	    <%= select_tag :friends, options_for_select(0..30, @params[:friends])  %>
+	  </label>
+	  <br />
+	  
+	  <label for="player_comments">Comments
+	    <%= text_field 'player', 'comments', "size" => 50 %>
+	  </label>
+	</fieldset>
+	
   <%= submit_tag 'Check-In Customer Now' %>
 <%= end_form_tag %>
 

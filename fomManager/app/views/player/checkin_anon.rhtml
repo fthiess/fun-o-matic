@@ -1,14 +1,32 @@
 <h1>Anonymous Customer Check-In</h1>
 
 <%= start_form_tag :action => 'checkin_anon_now', :id => @customer %>
-  <div class="entry"><label>Name</label><br /><%= text_field 'customer', 'first_name'  %></div>
-	<div class="entry"><label>Time Purchased</label><br />
-	<%= select_hour 0 %> : <%= select_minute 0, :minute_step => 15 %></div>
-	<div class="entry"><label>Anon Friends</label><br />
-	<%= select_tag :friends, options_for_select(0..30, @params[:friends])  %></div>
-	<br />
-	<div class="entry">
-	<label for="player_comments">Comments</label><br/>
-	<%= text_field 'player', 'comments', "size" => 50  %></div><br />
-  <%= submit_tag 'Check-In Customer Now' %>
+  <fieldset>
+  <legend>Anonymous Customer Information</legend>
+  
+    <label for="customer_first_name">
+      Name
+      <%= text_field 'customer', 'first_name'  %>
+    </label>
+    
+	  <label>
+	    Time Purchased
+	    <span class="date"><%= select_hour 0 %> : <%= select_minute 0, :minute_step => 15 %></span>
+	  </label>
+	  <br />
+	  
+	  <label for="player_comments">
+	    Comments
+	    <%= text_field 'player', 'comments', "size" => 50  %>
+	  </label>
+	  
+	  <label for="friends">
+	    Anonymous Friends
+	    <%= select_tag :friends, options_for_select(0..30, @params[:friends])  %>
+	  </label>
+	  <br />
+	  
+	</fieldset>
+	
+  <%= submit_tag 'Check-In Anonymous Customer' %>
 <%= end_form_tag %>

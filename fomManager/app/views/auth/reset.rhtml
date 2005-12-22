@@ -3,16 +3,15 @@
 <p><strong>Please enter your user name:</strong></p>
 
 <%= form_tag %>
-  <table>
-    <tr>
-      <td>User name:</td>
-      <td><%= text_field_tag("login_name") %></td>
-		</tr>
-		<tr>
-		  <td></td>
-		    <td><input type="submit" value=" Reset Password " /></td>
-			</tr>
-	</table>
+	  
+	<label for="login_name" class="required">
+		User Name *
+		<%= text_field_tag 'login_name' %>
+	</label>
+	<br />
+
+  <%= submit_tag "Reset Password" %>
+
 <%= end_form_tag %>
 <%= focus 'login_name' %>
 

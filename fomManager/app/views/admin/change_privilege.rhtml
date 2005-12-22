@@ -4,10 +4,12 @@
 <p>Current Privilege Level: <%= @customer.privilege_name %></p>
 
 <%= start_form_tag :action => 'change_privilege', :id => @customer %>
-		<div class="entry"><label>New Privilege Level</label><br />
-		<%= select :user,
-               :privilege_level,
-               PRIVILEGE_LEVELS.sort.collect {|x| x.reverse} %></div>
+		<label for="user_privilege_level">
+		  New Privilege Level
+		  <%= select :user,
+                 :privilege_level,
+                 PRIVILEGE_LEVELS.sort.collect {|x| x.reverse} %>
+    </label>
 		<br /><br />
   <%= submit_tag 'Change' %>
 <%= end_form_tag %>

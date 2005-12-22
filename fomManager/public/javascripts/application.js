@@ -47,7 +47,15 @@ function getCheckedValue(radioObj) {
 // and then set focus to it
 function clearAndFocus(id) {
 	$(id).value = ""
-	$(id).focus()
+	Field.focus(id)
+}
+
+// Changes the label on the user entry field when the
+// search type is changed; then clears and sets focus
+// to the entry field.
+function changeSearch(searchTypeLabel, searchTypeText, id) {
+	$(searchTypeLabel).innerHTML = 'Search for ' + searchTypeText + ' like'
+	clearAndFocus(id)
 }
 
 // Used by customer select subpanel to populate both
