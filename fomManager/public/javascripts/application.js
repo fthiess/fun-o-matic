@@ -50,6 +50,14 @@ function clearAndFocus(id) {
 	$(id).focus()
 }
 
+// Changes the label on the user entry field when the
+// search type is changed; then clears and sets focus
+// to the entry field.
+function changeSearch(searchTypeLabel, searchTypeText, id) {
+	$(searchTypeLabel).innerHTML = 'Search for ' + searchTypeText + ' like'
+	clearAndFocus(id)
+}
+
 // Used by customer select subpanel to populate both
 // visible display of selected payor name, as well as
 // a hidden form field containing selected payor's customer id.
