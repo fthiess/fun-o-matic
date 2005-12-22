@@ -47,7 +47,7 @@ function getCheckedValue(radioObj) {
 // and then set focus to it
 function clearAndFocus(id) {
 	$(id).value = ""
-	$(id).focus()
+	Field.focus(id)
 }
 
 // Changes the label on the user entry field when the

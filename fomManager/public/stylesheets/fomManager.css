@@ -184,8 +184,8 @@ select {
 
 #selectSubPanel {
   position: absolute;
-  width: 300px;
-  height: 500px;
+  width: 330px;
+  height: 575px;
   margin-left: 50px;
   z-index: 101;
   border-top: 1px solid #ddd;

@@ -46,6 +46,7 @@
     </label>
   </fieldset>
 
+  
 	<fieldset>
 	<legend>Search For</legend>
 	  <label for="name" class="required">
@@ -54,11 +55,13 @@
 	  </label>
 	  <div style="height:40px;padding-top:10px;">
 	  <p id="indicator" style="display:none;margin-top:0px;"><%= image_tag "indicator.gif" %> Updating...</p>
-	</div>
+	  </div>
 	</fieldset>
+	
 	
 	<fieldset>
 	  <legend>Select Customer</legend>
+	  
 	  <%= observe_field :name,
 	                    :frequency => 0.5,
 	                    :with      => "'name='+$('name').value+'&'+
@@ -70,21 +73,24 @@
 	  <%= select_tag "id", {}, :size => 10 %>
 	</fieldset>
 	
+	
 	<fieldset>
 	  <legend>Action to take with selected customer</legend>
+	  
 	  <%= submit_tag "Check-In" %>
 	  <%= submit_tag "Show" %>
 	  <%= submit_tag "Add Time" %>
 	  <%= submit_tag "Transfer", :disabled => true %>
 	  <%= submit_tag "Correct Balance", :disabled => true %>
-	  <br />
 	  <% if @privilege_level > 20 %>
+	  	<br />
 		  <%= submit_tag "Merge", :disabled => true %>
 		  <%= submit_tag "Privileges" %>
 		  <%= submit_tag "Ban", :onclick => "return confirm('Are you sure?');", :disabled => true %>
 		  <%= submit_tag "Delete", :onclick => "return confirm('Are you sure? This action cannot be reversed!');", :disabled => true %>
 	  <% end %>
 	</fieldset>
+	
 	
 <%= end_form_tag %>
 <%= focus :name %>
