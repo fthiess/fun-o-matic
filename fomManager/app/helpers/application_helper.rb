@@ -48,6 +48,12 @@ module ApplicationHelper
 	  # Set focus to the field on the page with the specified DOM id
 	  javascript_tag( "Field.focus('#{field_id}')" )
 	end
+	
+	def absolute_url(file)
+    # Returns an absolute URL to a specified file in the application's
+    # public directory. Used to provide a correct link to favicon.ico.
+    return "#{request.protocol}#{request.host_with_port}/#{file}"
+  end
 
   def customer_select(send_selection_to, action)
     # Reusable helper to render a customer selection "widget".
