@@ -3,6 +3,8 @@ class MemberController < ApplicationController
 	# by customers. These function include creating a login account so
 	# they can use fomManager, viewing their account history, changing
 	# their password or account particulars, etc.
+	
+	layout 'application'
 
 	before_filter :authorize_member
 

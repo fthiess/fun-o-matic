@@ -1,6 +1,8 @@
 class CustomerController < ApplicationController
 	# The Customer controller handles actions related to the Customer model
 
+	layout 'application'
+	
 	before_filter :authorize_employee
 
   def index

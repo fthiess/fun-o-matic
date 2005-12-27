@@ -2,6 +2,8 @@ class AdminController < ApplicationController
 	# The Admin controller provides actions that only managers are allowed
 	# to perform, such as setting user privilege levels, manipulating customer
 	# records, etc.
+	
+	layout 'application'
 
 	before_filter :authorize_manager
 	

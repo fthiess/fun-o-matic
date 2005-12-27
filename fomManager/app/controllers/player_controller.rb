@@ -4,6 +4,8 @@ class PlayerController < ApplicationController
 	# The Player controller handles actions related to customers who are
 	# currently checked in to the game center, including checking in and out,
 	# adding time, changing station, etc.
+	
+	layout 'application'
 
 	before_filter :authorize_employee
 
@@ -40,7 +42,7 @@ class PlayerController < ApplicationController
         @seat[player.station] = player
       end
     end
-    render :layout => 'player_grid'  # Special layout includes meta "refresh"
+    @refresh = true   # Causes application layout to include a meta "refresh"
   end
 
   def render_player

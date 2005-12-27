@@ -2,6 +2,8 @@ class AuthController < ApplicationController
 	# The auth controller handles the authentication interface: logins, logouts,
 	# password resets, etc. These are in their own controller because they are
 	# the only actions that can be accomplished without being authenticated.
+	
+	layout 'application'
 
 	def login
 	  # WORK NEEDED: This is getting really busy; can we simplify?

@@ -3,7 +3,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
 
 <head>
-  <title>Admin: <%= controller.action_name %></title>
+  <title><%= controller.controller_name %>: <%= controller.action_name %></title>
   <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
   <link rel="icon" href="/favicon.ico" type="image/x-icon" />
   <%= stylesheet_link_tag "scaffold" %>
@@ -11,13 +11,18 @@
   <%= stylesheet_link_tag "test" %>
   <%= javascript_include_tag :defaults %>
   <meta name="robots" content="noindex,nofollow">
+  <% if defined? @refresh %>
+  	<meta http-equiv="refresh" content="<%= GRID_REFRESH %>" />
+	<% end %>
 </head>
 <body>
 
-<%# This is kind of crude; is there a better way? %>
+<%# Display a menu bar as long as we're NOT in the Auth Controller %>
+<% if controller.controller_name != 'auth' %>
 | 
-<% for item in MENUS[session[:privilege_level]] %>
-<%= link_to item[0], item[1] %> | 
+  <% for item in MENUS[session[:privilege_level]] %>
+  <%= link_to item[0], item[1] %> | 
+  <% end %>
 <% end %>
 
 <p><%= display_alert(flash[:notice_type], flash[:notice]) %></p>
