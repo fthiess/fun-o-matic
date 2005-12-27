@@ -1,45 +1,196 @@
+/* Rails scaffolding CSS */
+
+body { background-color: #fff; color: #333; }
+
+body, p, ol, ul, td {
+  font-family: verdana, arial, helvetica, sans-serif;
+  font-size:   13px;
+  line-height: 18px;
+}
+
+pre {
+  background-color: #eee;
+  padding: 10px;
+  font-size: 11px;
+}
+
+a { color: #000; }
+a:visited { color: #666; }
+a:hover { color: #fff; background-color:#000; }
+
+.fieldWithErrors {
+  padding: 2px;
+  background-color: red;
+  display: table;
+}
+
+/* Edited by FT: ErrorExplanation -> errorExplanation
+   'red' -> red */
+#errorExplanation {
+  width: 400px;
+  border: 2px solid red;
+  padding: 7px;
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+  background-color: #f0f0f0;
+}
+
+#errorExplanation h2 {
+  text-align: left;
+  font-weight: bold;
+  padding: 5px 5px 5px 15px;
+  font-size: 12px;
+  margin: -7px;
+  background-color: #c00;
+  color: #fff;
+}
+
+#errorExplanation p {
+  color: #333;
+  margin-bottom: 0;
+  padding: 5px;
+}
+
+#errorExplanation ul li {
+  font-size: 12px;
+  list-style: square;
+}
+
+div.uploadStatus {
+  margin: 5px;
+}
+
+div.progressBar {
+  margin: 5px;
+}
+
+div.progressBar div.border {
+  background-color: #fff;
+  border: 1px solid grey;
+  width: 100%;
+}
+
+div.progressBar div.background {
+  background-color: #333;
+  height: 18px;
+  width: 0%;
+}
+
+
+
+/****************************************************
+  Custom CSS
+****************************************************/
+
 body {
 	font-family: Verdana, Arial, Helvetica, sans-serif;
 }
 
-/* Form formatting */
+/* Form CSS; original basis taken from http://code.redflavor.com/bpp
+   Copyright (c) 2005 Eivind Uggedal, MIT License
+   (and then subsequently modified) */
 
-form .entry{
-	font-size: 10px;
-	color: #4799CC;
-	font-size: 10px;
+form {
+	margin-bottom: 20px;
+}
+
+fieldset {
+	_position : relative;  /* Fix for IE */
+	_display : block; /* Fix for IE */
+	border: 2px solid #e0e7b8;
+	background-color: #fdfdf8;
+	padding: .5em 1em 1em 1.2em;
+	margin-bottom: 1.4em;
+}
+
+legend {
+	_position : absolute; /* Fix for IE */
+	_top : -10px; /* Fix for IE */
+	padding: 0 .3em;
+	font-family: "Lucida Grande", "Trebuchet MS", Verdana;
+	font-size: 16px;
 	font-weight: bold;
-	line-height: 8px;
-	text-transform: uppercase;
-}
-
-.entry {
-	float: left;
-	margin-bottom: 6px;
-	width: 225px;
-}
-
-form br {
-	clear: both;
+	color: #88bd03;
 }
 
 label {
+	font-family: "Lucida Grande", "Trebuchet MS", Verdana;
+	font-size: 13px;
+	font-style: italic;
+	color: #38c;
+	display: block;
+	margin-top: .5em;
+	margin-left: .5em;
+	float: left;
+}
+
+label.required {
+	font-style: normal;
+}
+
+form br {
+	clear: left;
+}
+
+label img {
 	display: block;
 }
 
+form span {
+	margin: 0;
+	padding: 0;
+}
+
+input[type=button], input[type=submit], input[type=reset] {
+	background: #f2f2f2;
+	color: #555;
+	border: 1px outset #ccc;
+	padding: .4em .8em;
+	display: inline;
+}
+
+input[type=button]:hover, input[type=submit]:hover, input[type=reset]:hover {
+	background: #ddd;
+}
+
+input[type=button][disabled], input[type=submit][disabled], input[type=reset][disabled] {
+	background: #f6f6f6;
+	border-style: solid;
+	color: #999;
+}
+
+input[type=radio] {
+	margin: 0;
+	display: inline;
+}
+
+input[type=hidden] {
+	display: none;
+}
+
+input, textarea, select {
+	margin: .2em .3em;
+	display: block;
+}
+
+span.date {
+	display: block;
+}
+
+li input, span.date select, p.date select, p.date input {
+	display: inline;
+}
+
+input, textarea {
+	border: 1px solid #ddd;
+}
+
 input {
-	border: 1px solid #CCC;
-	font-size: 14px;
+	padding: .2em .5em;
 }
 
-textarea {
-	color: black;
-	font: normal 12px Verdana, Arial, Helvetica, sans-serif;
-	border: 1px solid #CCC;
-}
-
-input:focus, textarea:focus {
-	border-color: #C68040;
+input[type=text]:focus, input[type=password]:focus, textarea:focus {
+	border: 1px solid #999;
 }
 
 select {

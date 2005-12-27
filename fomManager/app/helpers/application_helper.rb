@@ -1,7 +1,7 @@
 # Methods added to this helper will be available to all templates in the application.
 module ApplicationHelper
   
-    def display_time(seconds)
+  def display_time(seconds)
 	  # Displays a time measured in seconds at the equivalent hours:minutes.
 	  # We can't use standard time functions, because the number of hours might
 	  # be more than 24.
