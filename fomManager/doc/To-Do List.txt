@@ -18,7 +18,6 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
   o Editing customer without a user
 * Some quickies:
   o image caching
-  o menu bar
   o migrations
 
 
@@ -72,10 +71,7 @@ AFTER 0.1 BETA RELEASE (Not needed before going live)
   - Import accounts from CSV
   - Change account balances
 * Factor time_left and total_time_remaining pseudo-attributes of Player model.
-* Spiff-up the menu across the top of the page; change it to a toolbar
-  or tabs?
 * Factor out code in every layout that displays top-of-page menu.
-* Factor view layouts.
 * Additional staff-level functions:
   - Display historical view: who was in store at a particular time
   - Display accounts not yet activated, with time until expiration
@@ -106,13 +102,17 @@ AFTER 0.1 BETA RELEASE (Not needed before going live)
 * The display_time, color_time, and display_date helpers are duplicated in
   both application.rb and application_helper.rb, because they are needed by
   BOTH controllers and views. How can avoid this duplication?
-* Make it look pretty: work on CSS.
 * Add cafe logo to appropriate pages
 * When changing the account a player will charge to, it would be nice to
   display the balance in the new account.
 * There ought to be a way to change the account a player is charging to
   without checking them out first--a real-time way to do it from the grid.
 * Add country, address2, etc. into customer info forms.
+* Navbar:
+  o In the navbar, li item corresponding to the current page should
+    have id="active".
+  o Where does the blank line above the navbar come from?
+  o The notice box overlaps with the navbar, extending above it.
 
 
 

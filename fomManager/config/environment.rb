@@ -130,15 +130,19 @@ end
 BAD_WORDS = bad_words
 
 # Contact information to use in automatically-generated emails
-CAFE_NAME    = 'Cyberscape Arena'
-CAFE_EMAIL   = 'info@cyberscapearena.com'
-CAFE_WEBSITE = 'cyberscapearena.com'
-CAFE_LOGO    = 'cafe_logo.png'
+CAFE_NAME       = 'Cyberscape Arena'
+CAFE_SHORT_NAME = 'Cyberscape'
+CAFE_EMAIL      = 'info@cyberscapearena.com'
+CAFE_WEBSITE    = 'cyberscapearena.com'
+CAFE_LOGO       = 'cafe_logo.png'
+
+# Short string unique to this cafe; used to create unique user ids for customer
+# ID barcodes and such.
+CAFE_ID = 'Cyberscape'
 
 SESSION_EXPIRE        = 12.hours           # Maximum lifetime of a session
 RANDOM_ALPHABET       = ('a'..'z').to_a + ('0'..'9').to_a  # For passwords, etc.
 ACTIVATION_TIME_LIMIT = 24.hours   # After which unactivated accounts are deleted
-
 UNSUBSCRIBE_SALT      = 'CHANGE_ME'  # Something random, but unchanging
 
 GRID_REFRESH = 5.minutes  # How frequently grid display will auto-refresh
