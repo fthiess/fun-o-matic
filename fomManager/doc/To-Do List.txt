@@ -13,6 +13,13 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
   o Ban
   o Delete
 * Finish code to wire up bulk anonymous friend check-ins.
+* See if the following bugs are still there; fix as necessary:
+  o auth/auth_failure
+  o Editing customer without a user
+* Some quickies:
+  o image caching
+  o menu bar
+  o migrations
 
 
 BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)

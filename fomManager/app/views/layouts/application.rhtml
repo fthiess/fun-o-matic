@@ -15,12 +15,15 @@
 </head>
 <body>
 
-<%# Display a menu bar as long as we're NOT in the Auth Controller %>
-<% if controller.controller_name != 'auth' %>
-| 
-  <% for item in MENUS[session[:privilege_level]] %>
-  <%= link_to item[0], item[1] %> | 
-  <% end %>
+<%# Display a menu bar only if user is logged in %>
+<% if session[:user_id] %>
+  <div id="navcontainer">
+    <ul id="navlist">
+    	<% for item in MENUS[session[:privilege_level]] %>
+        <li><%= link_to item[0], item[1] %></li>
+      <% end %>
+    </ul>
+  </div>
 <% end %>
 
 <p><%= display_alert(flash[:notice_type], flash[:notice]) %></p>
