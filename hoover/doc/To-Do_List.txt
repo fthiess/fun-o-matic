@@ -1,0 +1,30 @@
+Initial requirements:
+
+* Be able to handle both images and documents and their associated [[wikipedia:Metadata|metadata]]
+* Data structure should have the flexibility to add other types of assets later (video, audio, etc.)
+* Documents will generally be in Microsoft Word format
+* Access via login/password; RBAC security.
+* Some metadata should be read-only, except for administrators; for example, ID of the person who uploaded an item.
+* Different metadata fields can have different levels of access priviledge required for read and write; the administrator (highest level) can set these.
+* Photos should be viewable by thumbnail
+* Search by metadata or (for documents) content
+* Photo [[wikipedia:Exchangeable image file format|EXIF]] data should be extracted to metadata upon upload
+* Uploaded assets stored in the filesystem
+* Should be able to send assets to others via email--either by sending the asset as an attachement, or by sending a link to it. (If you send links, how do you control use?)
+* Maybe allow email loading of assets?
+* Workflow?
+* Tags
+* Download assets
+* RSS feed for new assets
+* Consider extracting zipped assets--so you can upload a zip containing photos and docs together, for example.
+* Consider FTP and WebDAV access
+* Consider watermarking displayed images (not downloaded images)
+* Look at [http://www.i3a.org/i_flashpix.html FlashPix]
+* Consider [http://www.flickr.com/services/api/ Flickr] integration
+* Track asset usage: when and how each asset is used, for royalty and search purposes.
+* Desirable to control access on a per-object basis?
+* Option to allow user self-registration, or to require admin account activation (some applications would be on an intranet, or open to the public)
+* Multiple asset libraries with independent access (access to one doesn't give you access to another)
+* Zoomable images in light table view ([http://www.agilepartners.com/blog/2005/12/07/iphoto-image-resizing-using-javascript/ here] is how to do it; see also another example [http://www.photostream.info/image-scaler/ here] and [http://www.interplod.com/index.gallery.php?gid=61&dsp= here]).
+* Web services API that allows you to use a different front end
+* Use [http://sean.treadway.info/demo/upload/ Upload Progress Bar]

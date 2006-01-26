@@ -1,0 +1,27 @@
+<h1>Listing assets</h1>
+
+<table>
+  <tr>
+  <% for column in Asset.content_columns %>
+    <th><%= column.human_name %></th>
+  <% end %>
+  </tr>
+  
+<% for asset in @assets %>
+  <tr>
+  <% for column in Asset.content_columns %>
+    <td><%=h asset.send(column.name) %></td>
+  <% end %>
+    <td><%= link_to 'Show', :action => 'show', :id => asset %></td>
+    <td><%= link_to 'Edit', :action => 'edit', :id => asset %></td>
+    <td><%= link_to 'Destroy', { :action => 'destroy', :id => asset }, :confirm => 'Are you sure?' %></td>
+  </tr>
+<% end %>
+</table>
+
+<%= link_to 'Previous page', { :page => @asset_pages.current.previous } if @asset_pages.current.previous %>
+<%= link_to 'Next page', { :page => @asset_pages.current.next } if @asset_pages.current.next %> 
+
+<br />
+
+<%= link_to 'New asset', :action => 'new' %>
