@@ -1,5 +1,3 @@
-require 'metaphone'
-
 class Customer < ActiveRecord::Base
   # Objects of this ActiveRecord model class represent game center customers
   # and keeps track of their personal information. These objects do NOT
@@ -14,8 +12,8 @@ class Customer < ActiveRecord::Base
   has_one    :user,             :dependent => true
   has_many   :journal_entries
   belongs_to :default_payor,   # Points back into the Customer model
-                  :class_name  => "Customer",
-                  :foreign_key => "default_payor_id"
+               :class_name  => "Customer",
+               :foreign_key => "default_payor_id"
   acts_as_taggable
 
   attr_protected :mailing_list, :is_anonymous, :registered_on, :time_balance,

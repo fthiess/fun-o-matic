@@ -1,5 +1,3 @@
-require 'metaphone'
-
 class PlayerController < ApplicationController
 	# The Player controller handles actions related to customers who are
 	# currently checked in to the game center, including checking in and out,

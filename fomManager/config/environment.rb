@@ -70,6 +70,7 @@ end
 # end
 
 require_gem 'acts_as_taggable'   # See about making this into a plugin, later
+require     'metaphone'
 
 
 # Include your application configuration below

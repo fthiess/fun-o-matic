@@ -143,12 +143,24 @@ form span {
 	padding: 0;
 }
 
+/* Button CSS based on
+   http://www.themaninblue.com/writing/perspective/2004/04/28 */
 input[type=button], input[type=submit], input[type=reset] {
-	background: #f2f2f2;
+	/*background: #f2f2f2;
 	color: #555;
 	border: 1px outset #ccc;
-	padding: .4em .8em;
+	padding: .4em .8em;*/
 	display: inline;
+	border: 3px double #999999;
+  border-top-color: #CCCCCC;
+  border-left-color: #CCCCCC;
+  padding: 0.25em;
+  background-color: #FFFFFF;
+  background-repeat: repeat-x;
+  color: #333333;
+  font-size: 75%;
+  font-weight: bold;
+  font-family: Verdana, Helvetica, Arial, sans-serif;
 }
 
 input[type=button]:hover, input[type=submit]:hover, input[type=reset]:hover {
@@ -159,6 +171,12 @@ input[type=button][disabled], input[type=submit][disabled], input[type=reset][di
 	background: #f6f6f6;
 	border-style: solid;
 	color: #999;
+}
+
+input[type=button]:active, input[type=submit]:active, input[type=reset]:active {
+  border: 3px double #CCCCCC;
+  border-top-color: #999999;
+  border-left-color: #999999;
 }
 
 input[type=radio] {

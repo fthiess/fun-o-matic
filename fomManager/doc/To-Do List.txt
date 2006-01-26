@@ -1,8 +1,8 @@
 FOMMANAGER THINGS TO DO:
 
 
-BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
------------------------
+BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
+-------------------------------------------------------------
 * customer/show and customer/edit don't check for multi-model errors correctly;
   if you change user parameters, you don't get errors. (See if this applies
   to member/edit, too).
@@ -16,15 +16,6 @@ BEFORE 0.1 ALPHA RELEASE (CSA staff can mess around with it)
 * See if the following bugs are still there; fix as necessary:
   o auth/auth_failure
   o Editing customer without a user
-* Some quickies:
-  o image caching
-  o migrations
-
-
-BEFORE 0.1 BETA RELEASE (Actual production use at Cyberscape)
--------------------------------------------------------------
-* fomManager on Dewey seems to quietly die overnight, with no usage and no
-  errors in logs--what's going on?
 * How do you convert an anonymous player into a regular customer?
 * Time rules: Give customer 1-5 minutes on either side of check-in/out,
   round times off to nearest 5 minutes.
@@ -111,7 +102,8 @@ AFTER 0.1 BETA RELEASE (Not needed before going live)
 * Navbar:
   o In the navbar, li item corresponding to the current page should
     have id="active".
-  o Where does the blank line above the navbar come from?
+  o Where does the blank line above the navbar come from? (it appears
+    to come from the float:left in the #navcontainer ul CSS)
   o The notice box overlaps with the navbar, extending above it.
 
 
@@ -274,6 +266,9 @@ FOR FUTURE RELEASES
 * Should we get rid of admin/change_privilege and just put the selector
   for privilege level on the customer/edit page if the user's privilege
   is high enough?
+* Tracking of "frequent customer" benefits--for example, a free hour for
+  every 10 hours paid.
+* Employee timesheet; keep track of when employees are working.
 
 
   
@@ -290,7 +285,9 @@ FOR FAR FUTURE RELEASES:
   Everything else is optional (discussion forums, photo gallery, event calendar)
 * I18n. Means using l8n of strings and Unicode (can we do it in Ruby?), as well
   as variable (and multiple?) currencies, using config settings for time/money
-  displays, modify address/telephone info.
+  displays, modify address/telephone info. Maybe need to track user time zones,
+  or cafe time zone (in case we're managing multiple cafes in differnet
+  time zones).
 * Track both time and cash for accounts, so a cafe can operate on a cash
   basis instead of a time basis, if they want.
 * Paypal or credit card gateway, so that customers can use fomManager to add

@@ -49,7 +49,7 @@ class User < ActiveRecord::Base
 
 
 	def password=(password)
-	  # Save a users's password; this is a"pseudo-attribute that, when called,
+	  # Save a users's password; this is a "pseudo-attribute that, when called,
 	  # generates a random "salt", hashes the combined salt/password, then write
 	  # the salt and password hash into the underlying table.
 
