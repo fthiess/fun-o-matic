@@ -28,3 +28,7 @@ Initial requirements:
 * Zoomable images in light table view ([http://www.agilepartners.com/blog/2005/12/07/iphoto-image-resizing-using-javascript/ here] is how to do it; see also another example [http://www.photostream.info/image-scaler/ here] and [http://www.interplod.com/index.gallery.php?gid=61&dsp= here]).
 * Web services API that allows you to use a different front end
 * Use [http://sean.treadway.info/demo/upload/ Upload Progress Bar]
+* Think about integration with Flikr or a related service--for publishing, leeching, ordering prints, etc.
+* Multiple "albums". Albums are internally handled just like tags, but orthogonal to normal tags. Users are
+  granted access permission to albums: they could have RW access to one album, RO to another, and none
+  to a third, for example. Because Album assignments are tags, assets can be in multiple albums.
