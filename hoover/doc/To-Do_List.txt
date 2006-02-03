@@ -32,3 +32,12 @@ Initial requirements:
 * Multiple "albums". Albums are internally handled just like tags, but orthogonal to normal tags. Users are
   granted access permission to albums: they could have RW access to one album, RO to another, and none
   to a third, for example. Because Album assignments are tags, assets can be in multiple albums.
+* Drag-and-drop of tags onto photos, or photos onto tags
+* Select by minimum star rating
+* Control panels can be slid off of window to make more room for photo, and vice versa
+* Filmstrip-type view of other assets on the bottom/top/side when focused in on a single asset
+  in the main part of the window.
+* The main light table view has assets in a grid; maybe have an alternate light table view in which
+  there are no constraints on following a grid: asset thumbnails can be dragged and dropped anywhere
+  in the window, so you can visually "group" assets, or "pile" them on top of each other.
+
