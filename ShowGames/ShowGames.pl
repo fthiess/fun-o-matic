@@ -132,6 +132,7 @@ my %defaultProcesses =
     'c:\program files\alcohol soft\alcohol 120\starwind\starwindservice.exe' => 1,
     'c:\windows\system32\macromed\flash\getflash.exe' => 1,
     'c:\windows\system32\savedump.exe' => 1,
+    'c:\program files\ati technologies\ati.ace\cli.exe' => 1,
 
 );
 
