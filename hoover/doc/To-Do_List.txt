@@ -40,4 +40,5 @@ Initial requirements:
 * The main light table view has assets in a grid; maybe have an alternate light table view in which
   there are no constraints on following a grid: asset thumbnails can be dragged and dropped anywhere
   in the window, so you can visually "group" assets, or "pile" them on top of each other.
+* Image pre-loads and transitions
 
