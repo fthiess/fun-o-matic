@@ -11,7 +11,6 @@ Fun-o-Matic is released under the [MIT License](LICENSE). The files below were w
 | metaphone.rb | `fomManager/lib/`, `fomManager/vendor/`, `hoover/vendor/` | Paul Battley | Permissive; see the file header |
 | Form styles | Part of `fomManager/public/stylesheets/fomManager.css` | Eivind Uggedal | MIT |
 | Ruby on Rails generated files | `fomManager/`, `hoover/` | Rails contributors | MIT |
-| bintoscalar.pl | `CsaSave-old/`, `FomSaver/` | Michael Carey | No license stated in the file |
 
 ## Earlier versions
 
